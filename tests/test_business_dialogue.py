@@ -155,7 +155,8 @@ class BusinessDialog(unittest.IsolatedAsyncioTestCase):
             async def interpret(self, context, text, allowed_effects):
                 return SemanticProposal(action='correct', quote='16000 рублей за тонну',
                         address=FieldAddress(table_key='offers', item_id='wheat', field_key='price'))
-        controller = DialogueController(view, self.scope, ModelThatMustNotGuess(), initial_card=base)
+        # No model is needed for an unambiguous imperative, ordinal and value.
+        controller = DialogueController(view, self.scope, initial_card=base)
         await controller.on_delivery((await controller.start_call()).response_id)
         await controller.on_delivery((await controller.on_final('нет')).response_id)
         reply = await controller.on_final('Исправьте цену первой позиции на 16000 рублей за тонну')
@@ -255,6 +256,22 @@ class BusinessDialog(unittest.IsolatedAsyncioTestCase):
         capture = await controller.finish()
         self.assertEqual(len(capture.tool_receipts), 2)
         self.assertFalse(any(issue.startswith('tool_conflict:') for issue in capture.issues))
+
+    async def test_semantic_wire_reference_and_literal_validation(self):
+        from app.llm import SemanticWireProposal, _resolve_semantic_proposal, _semantic_addresses
+        card = {'requests': [{'item_id': 'first', 'machine': 'трактор', 'duration': 5},
+                             {'item_id': 'second', 'machine': 'комбайн', 'duration': 2}]}
+        refs, labels = _semantic_addresses({'schema': self.snapshot.blocks['schema'], 'card': card})
+        utterance = 'Исправьте длительность первой позиции на 7 часов'
+        proposal = _resolve_semantic_proposal(SemanticWireProposal(action='correct', quote=utterance,
+                                               address_ref='requests/first/duration'), refs, utterance)
+        self.assertEqual(proposal.address, FieldAddress(table_key='requests', item_id='first', field_key='duration'))
+        self.assertEqual(proposal.quote, '7 часов')
+        self.assertIn({'ref': 'requests/second/duration', 'label': 'длительность',
+                       'table': 'requests', 'row_number': 2}, labels)
+        with self.assertRaises(ValueError):
+            _resolve_semantic_proposal(SemanticWireProposal(action='correct', quote='7 часов',
+                                       address_ref='requests/foreign/duration'), refs, utterance)
 
     async def test_tool_receipt_requires_external_identity(self):
         with self.assertRaises(ValueError):

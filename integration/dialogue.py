@@ -27,7 +27,7 @@ from integration.contracts import (
 )
 
 
-_CORRECTION_TARGET = re.compile(r'\bна\s+|:\s*', re.I)
+_CORRECTION_TARGET = re.compile(r'\bна\s+|:\s+', re.I)
 _ROW_WORD = r'(?:позици\w*|строк\w*|элемент\w*)'
 _ROW_NUMBER = re.compile(rf'\b{_ROW_WORD}\s*(?:номер\s*)?[1-9]\d?\b')
 _CORRECTION = re.compile(r'\b(?:исправ[ьилт]\w*|поправ\w*|уточн\w*|измен\w*|замен\w*|ошиб\w*|неверно)\b')
@@ -35,6 +35,10 @@ _BUSY = re.compile(r'\b(?:я занят[а]?|мы заняты|сейчас (?:�
 _CALLBACK = re.compile(r'\b(?:перезвон\w*|позвон\w*|набер\w*|свяж\w*)\b')
 _NON_TARGET = re.compile(r'\b(?:не (?:наш|наша|наше) (?:профиль|сфера|деятельность)|не занимаемся этим|нецелев\w*|не производим и не продаем|не оказываем такие услуги)\b')
 _EXPLICIT_OUTSIDE_PROFILE = re.compile(r'\b(?:не занимаемся|не специализируемся|не работаем с|не оказываем|не производим и не продаем)\b')
+_PUBLISHED_KB = 'published_knowledge_search'
+_REFERENCE_REQUEST = re.compile(r'\b(?:что такое|что означает|что значит|расскаж\w* (?:про|о)|подскаж\w*|какие условия|как работает|где находится|какой порядок|что говорится)\b')
+_REFERENCE_QUERY = re.compile(r'^\s*(?:что такое|что означает|что значит|расскажите про|подскажите про)\s+(.+?)\s*[?!.]*\s*$', re.I)
+_COMMERCIAL = re.compile(r'\b(?:цен[аыуеойн]\w*|стоимост\w*|ндс|руб(?:ль|ля|лей|л\w*)?|прайс\w*|тариф\w*)\b|₽', re.I)
 _DIRECT_ACTION = re.compile(r'\b(?:проверь\w*|узнай\w*|подскаж\w*|заброниру\w*|закаж\w*|получ\w* данные|сколько стоит|какая цена)\b')
 _UNCERTAIN = re.compile(r'\b(?:или|либо|наверное|возможно|не уверен\w*|не знаю|не помню|неизвестно)\b')
 _RELATIVE = re.compile(r'\b(?:сегодня|завтра|послезавтра) в (?:[01]?[0-9]|2[0-3])(?::[0-5][0-9])?(?: час(?:а|ов)?)?\b', re.I)
@@ -439,7 +443,45 @@ class DialogueController:
         return self._response(phrase)
 
     def _declared_tools(self):
-        return available_tools(self.snapshot.profile.get('skills', []), self.snapshot.blocks['actions'].get('tools', []))
+        return [tool for tool in available_tools(self.snapshot.profile.get('skills', []),
+                                                  self.snapshot.blocks['actions'].get('tools', []))
+                if tool['id'] != _PUBLISHED_KB]
+
+    def _knowledge_enabled(self):
+        return any(self.snapshot.kb_versions.get(key, 0) > 0
+                   for key in (self.snapshot.manager_id, self.snapshot.campaign_id))
+
+    def _knowledge_request(self, transcript, query):
+        if (not self._knowledge_enabled() or not isinstance(query, str) or not 1 <= len(query) <= 200 or
+                query != query.strip() or query not in transcript.text or transcript.text.count(query) != 1 or
+                _COMMERCIAL.search(transcript.text)):
+            return self._response('Для этого вопроса нужна проверяемая запись справочника. ' + self._resume_prompt())
+        evidence = self._quote(transcript, query)
+        intent = ToolIntent(tool_call_id=_id(), scope=self.scope, turn_id=self._current_turn,
+                            tool_id=_PUBLISHED_KB, mode='read', inputs={'query': query})
+        self._intents[intent.tool_call_id] = intent
+        return self._effect('read', intent=intent, evidence_refs=[evidence])
+
+    def _resume_prompt(self):
+        # A reference lookup cannot detach a pending confirmation from the
+        # exact wording that must be delivered and acknowledged before assent.
+        pending = self._pending
+        if pending is None:
+            return self._question_text()
+        if pending.kind == 'field':
+            return 'Повторю сверку: ' + self._readback(pending.candidate)
+        if pending.kind == 'callback':
+            # Callback proof requires an isolated, exact spoken readback.
+            self._pending = None
+            return self._question_text()
+        if pending.kind == 'write':
+            labels = ', '.join(f'{key}: {value}' for key, value in pending.inputs.items())
+            return f'Выполнить операцию {pending.tool_id}: {labels}? Подтверждаете?'
+        if pending.kind == 'option':
+            phrases = [f'Вариант {i}: ' + ', '.join(f'{key}: {value}' for key, value in option.items())
+                       for i, option in enumerate(pending.options, 1)]
+            return '. '.join(phrases) + '. Какой вариант выбрать?'
+        return self._question_text()
 
     def _tool(self, tool_id, proposed_inputs, mode):
         tool = next((t for t in self._declared_tools() if t['id'] == tool_id and t['mode'] == mode), None)
@@ -458,6 +500,10 @@ class DialogueController:
 
     def _read_or_write(self, transcript, proposal):
         mode = 'read' if proposal.action == 'read' else 'write'
+        if proposal.tool_id == _PUBLISHED_KB:
+            if mode != 'read' or proposal.inputs.keys() - {'query'}:
+                return self._failed('forbidden_knowledge_mode')
+            return self._knowledge_request(transcript, proposal.inputs.get('query', proposal.quote))
         try:
             tool, inputs = self._tool(proposal.tool_id, proposal.inputs, mode)
             if not proposal.quote:
@@ -549,9 +595,13 @@ class DialogueController:
             current = {'question_id': self._question.id, 'kind': self._question.kind,
                        'address': self._question.address.model_dump(mode='json') if self._question.address else None,
                        'text': self._question_text() if self._question.kind != 'write' else 'Подтверждение операции'}
+        supported = [{'id': t['id'], 'mode': t['mode'], 'inputs': t['inputs']} for t in self._declared_tools()]
+        if self._knowledge_enabled():
+            supported.append({'id': _PUBLISHED_KB, 'mode': 'read', 'inputs': ['query'],
+                              'description': 'Обычные справочные сведения из опубликованной БЗ, без коммерческих цен'})
         return {'dialogue': deepcopy(self.snapshot.blocks['dialogue']), 'schema': deepcopy(self.schema),
                 'card': deepcopy(self.card), 'current_question': current,
-                'supported_actions': [{'id': t['id'], 'mode': t['mode'], 'inputs': t['inputs']} for t in self._declared_tools()],
+                'supported_actions': supported,
                 'history': [t.text for t in self._transcripts[-4:]],
                 'started_at': self.started_at.isoformat(), 'timezone': self.timezone}
 
@@ -582,6 +632,13 @@ class DialogueController:
             if not self.semantic_model:
                 return self._callback(transcript, '')
             return None
+        if self._knowledge_enabled() and _REFERENCE_REQUEST.search(spoken):
+            direct = _REFERENCE_QUERY.fullmatch(transcript.text)
+            if direct and not _COMMERCIAL.search(transcript.text):
+                return self._knowledge_request(transcript, direct.group(1).strip(' ?!.'))
+            if self.semantic_model:
+                return None
+            return self._response('Уточните, какую запись справочника нужно найти. ' + self._resume_prompt())
         if _CORRECTION.search(spoken):
             result = self._explicit_correction(transcript)
             if result is not None:
@@ -840,14 +897,63 @@ class DialogueController:
             options.append(values)
         return options
 
+    def _published_knowledge_reply(self, receipt):
+        receipt_ref = self._receipt_ref(receipt)
+        prefix = ('В опубликованном справочнике подходящей записи не найдено. ' if receipt.outcome == 'succeeded'
+                  else 'Не удалось получить подтверждённые сведения из справочника. ')
+        query = self._intents[receipt.tool_call_id].inputs['query'].casefold()
+        sources = [receipt_ref]
+        if receipt.outcome == 'succeeded':
+            rows = (receipt.result or {}).get('rows', [])
+            valid = []
+            if isinstance(rows, list):
+                for row in rows:
+                    if not isinstance(row, dict):
+                        continue
+                    resource = (self.snapshot.manager_id if row.get('scope') == 'manager' else
+                                self.snapshot.campaign_id if row.get('scope') == 'campaign' else None)
+                    fragment = row.get('fragment')
+                    if (resource is None or row.get('owner_id') != resource or
+                            type(row.get('version')) is not int or row['version'] != self.snapshot.kb_versions.get(resource) or
+                            row.get('commercial') is not False or not isinstance(fragment, str) or
+                            not fragment.strip() or query not in fragment.casefold() or _COMMERCIAL.search(fragment) or
+                            not isinstance(row.get('document_id'), str) or not row['document_id'] or
+                            not isinstance(row.get('locator'), str) or not row['locator']):
+                        continue
+                    fragment = fragment.strip()
+                    if len(fragment) > 320:
+                        # Preserve a complete literal sentence instead of
+                        # clipping a value, unit, qualification or instruction.
+                        starts = [0, *(match.end() for match in re.finditer(r'[.!?](?=\s|$)', fragment)), len(fragment)]
+                        excerpts = [fragment[left:right].strip() for left, right in zip(starts, starts[1:])
+                                    if 25 <= right - left <= 320 and query in fragment[left:right].casefold()]
+                        if not excerpts:
+                            continue
+                        fragment = excerpts[0]
+                    valid.append((row, resource, fragment))
+            if valid:
+                row, resource, fragment = valid[0]
+                ref = EvidenceRef(evidence_id=_id(), kind='knowledge_fragment', scope=self.scope,
+                                  source_id=f'{resource}:{row["document_id"]}', version=row['version'],
+                                  document_id=row['document_id'], locator=row['locator'],
+                                  content_ref=receipt.result_ref or receipt.receipt_id,
+                                  source_ref=receipt_ref, quote=fragment)
+                self._evidence.append(ref)
+                sources.append(ref.evidence_id)
+                prefix = (('В опубликованном справочнике найдено несколько записей. Одна из них: «' if len(valid) > 1
+                           else 'В опубликованном справочнике указано: «') + fragment + '». ')
+        return self._response(prefix + self._resume_prompt(), sources=sources)
+
     def _tool_reply(self, receipt):
         intent = self._intents[receipt.tool_call_id]
+        if intent.tool_id == _PUBLISHED_KB and receipt.mode == 'read':
+            return self._published_knowledge_reply(receipt)
         tool = next(t for t in self._declared_tools() if t['id'] == intent.tool_id)
         ref = self._receipt_ref(receipt)
         if receipt.outcome == 'succeeded':
             prefix = (f'Операция подтверждена. Номер: {receipt.external_id}. ' if receipt.mode == 'write'
                       else self._read_phrase(tool, intent, receipt))
-            return self._response(prefix + self._question_text(), sources=[ref])
+            return self._response(prefix + self._resume_prompt(), sources=[ref])
         if receipt.outcome == 'conflict':
             options = self._conflict_options(tool, intent, receipt)
             if options:
@@ -862,7 +968,7 @@ class DialogueController:
         if receipt.mode == 'write' and receipt.outcome in ('unknown', 'timeout'):
             return self._review('tool_outcome_unknown:' + receipt.tool_call_id)
         self._issues.append('tool_' + receipt.outcome + ':' + receipt.tool_call_id)
-        return self._response('Не удалось получить подтверждение инструмента. ' + self._question_text())
+        return self._response('Не удалось получить подтверждение инструмента. ' + self._resume_prompt())
 
     async def on_tool_result(self, receipt):
         async with self._lock:

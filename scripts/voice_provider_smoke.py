@@ -48,6 +48,47 @@ async def llm_interpret(services):
     return {'total_ms': ms(start), 'literal_valid': True, 'action': result.action}
 
 
+async def llm_correction(services):
+    from agrobot.agro_template import build_agro_blocks
+    from integration.contracts import CallScope, CampaignSnapshot, FieldAddress
+    from integration.dialogue import DialogueController
+
+    scope = CallScope(owner_id='smoke', manager_id='m', campaign_id='c', snapshot_id='snapshot',
+                      attempt_id='test', session_id='session', mode='browser_test',
+                      config_version=1, manager_version=1)
+    snapshot = CampaignSnapshot(owner_id='smoke', manager_id='m', campaign_id='c', snapshot_id='snapshot',
+                                config_version=1, manager_version=1, profile={'skills': ['prices']},
+                                blocks=build_agro_blocks())
+    base = {'enterprise': 'Тестовое хозяйство', 'stock': 'есть', 'offers': [
+        {'item_id': 'wheat', 'product': 'пшеница', 'volume': 10, 'price': 15000,
+         'vat': 'включён', 'quality': '3 класс', 'shipment': 'самовывоз'},
+        {'item_id': 'barley', 'product': 'ячмень', 'volume': 20, 'price': 12000,
+         'vat': 'без НДС', 'quality': '2 класс', 'shipment': 'доставка'}]}
+    controller = DialogueController(snapshot, scope, services.dialogue.llm, initial_card=base)
+    await controller.on_delivery((await controller.start_call()).response_id)
+    await controller.on_delivery((await controller.on_final('нет')).response_id)
+    text = 'Исправьте цену первой позиции на 16000 рублей за тонну'
+    expected = FieldAddress(table_key='offers', item_id='wheat', field_key='price')
+    start = perf_counter()
+    model = await services.dialogue.llm.interpret(controller._context(), text, ('correct', 'clarify', 'unknown'))
+    provider_ms = ms(start)
+    model_valid = (model.action == 'correct' and model.address == expected and model.quote in text
+                   and '16000' in model.quote)
+    start = perf_counter()
+    response = await controller.on_final(text)
+    controller_ms = ms(start)
+    if controller.card['offers'][0]['price'] != 15000 or '16000' not in response.text:
+        raise ValueError('Correction was not pending with a spoken readback')
+    await controller.on_delivery(response.response_id)
+    await controller.on_final('да')
+    capture = await controller.finish()
+    corrected = capture.card['offers'][0]['price'] == 16000 and capture.card['offers'][1] == base['offers'][1]
+    if not corrected or not model_valid:
+        raise ValueError('Correction failed or provider proposed an invalid address')
+    return {'model_ms': provider_ms, 'model_action': model.action, 'verified_address': True,
+            'controller_ms': controller_ms, 'confirmed_value': 16000, 'second_row_untouched': True}
+
+
 async def llm_stream(services):
     request = AnswerRequest(question=Question(text='Как называется столица России?'), history=(),
                             pages=(Page(id=1, title='Россия', url='https://ru.wikipedia.org/wiki/Россия',
@@ -123,7 +164,8 @@ async def probe(args):
     async with httpx.AsyncClient() as client:
         async with build_services(client, settings) as services:
             calls = {'llm_interpret': lambda: llm_interpret(services), 'llm_stream': lambda: llm_stream(services),
-                     'tts': lambda: tts(services), 'stt': lambda: stt(services, args.wav)}
+                     'tts': lambda: tts(services), 'stt': lambda: stt(services, args.wav),
+                     'llm_correction': lambda: llm_correction(services)}
             for name in args.only or calls:
                 entries = []
                 for _ in range(args.repeat):
@@ -146,7 +188,7 @@ async def probe(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--wav', type=Path, default=ROOT / 'agro_tests' / 'correction_16000.wav', help='mono PCM16LE/16kHz WAV fixture')
-    parser.add_argument('--only', action='append', choices=('llm_interpret', 'llm_stream', 'tts', 'stt'))
+    parser.add_argument('--only', action='append', choices=('llm_interpret', 'llm_stream', 'tts', 'stt', 'llm_correction'))
     parser.add_argument('--repeat', type=int, default=1)
     parser.add_argument('--timeout', type=float, default=90)
     args = parser.parse_args()
