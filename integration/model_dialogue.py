@@ -26,6 +26,7 @@ class ModelDialogueController(DialogueController):
         self._queued_readbacks = []
         self._skipped_fields = set()
         self._reply_hints = {}
+        self._accepted_corrections = {}
         self._rendered_responses = set()
 
     def _context(self):
@@ -44,6 +45,12 @@ class ModelDialogueController(DialogueController):
                     elif speech.response_id in self._invalidated:
                         history.append({'speaker': 'manager', 'interrupted': True})
         result['history'] = history[-30:]
+        recent = {}
+        for observation in reversed(self._observations):
+            if observation.address.path() not in recent:
+                recent[observation.address.path()] = {'address': observation.address.model_dump(mode='json'),
+                                                     'status': observation.status}
+        result['recent_fields'] = list(recent.values())[:12]
         result['dialogue_status'] = self._status
         if self._question:
             current = result['current_question']
@@ -88,7 +95,7 @@ class ModelDialogueController(DialogueController):
         more = question is not None and question.kind == 'more' and pending is None
         if not more:
             allowed.difference_update(('new_item','more','close_table'))
-        if not pending and not more:
+        if not pending:
             allowed.difference_update(('confirm','decline'))
         if not pending or pending.kind != 'option':
             allowed.discard('select_option')
@@ -245,7 +252,12 @@ class ModelDialogueController(DialogueController):
                 self._row(address)[address.field_key] = value
                 self._last_fact[address.path()] = observation.observation_id
                 self._failures.pop(address.path(), None)
-        return self._next()
+        response = self._next()
+        if correction_target and not self._pending:
+            fact, spec, value, _ = parsed[0]
+            self._accepted_corrections[response.response_id] = {'field': spec.get('label', fact.address.field_key),
+                                                               'value': value, 'unit': spec.get('unit')}
+        return response
 
     def _new_or_close_row(self, transcript, proposal, *, add):
         if not self._question or self._question.kind != 'more' or self._question.response_id not in self._delivered:
@@ -383,6 +395,10 @@ class ModelDialogueController(DialogueController):
         action = proposal.action
         if self._terminal and action not in ('refusal_do_not_call', 'refusal_non_target'):
             return self._response('Разговор завершён.', terminal=True)
+        if action == 'clarify' and proposal.reply.strip().endswith('?') and proposal.reply.count('?') == 1:
+            response = self._response(proposal.reply.strip())
+            self._rendered_responses.add(response.response_id)
+            return response
         if action == 'clarify' and not proposal.reply.strip():
             return self._failed('unclear_value')
         if action in ('chat', 'clarify'):
@@ -453,7 +469,9 @@ class ModelDialogueController(DialogueController):
                 raise StaleTurn('Response was superseded before wording')
             context = self._context()
             context['reply_hint'] = self._reply_hints.pop(response.response_id, '')
-            context['allow_spoken_answer'] = bool(response.turn_id == 'opening' or response.sources or context['reply_hint'])
+            context['accepted_correction'] = self._accepted_corrections.pop(response.response_id, None)
+            context['allow_spoken_answer'] = bool(response.turn_id == 'opening' or response.sources or
+                                                  context['reply_hint'] or context['accepted_correction'])
             # Exact readbacks and receipts must remain part of the actual audio.
             knowledge = any(ref.kind == 'knowledge_fragment' and ref.evidence_id in response.sources for ref in self._evidence)
             cited_receipts = {ref.receipt_id for ref in self._evidence if ref.kind=='tool_receipt' and ref.evidence_id in response.sources}
@@ -479,7 +497,8 @@ class ModelDialogueController(DialogueController):
             if (not isinstance(text, str) or not text.strip() or len(text) > 1000 or
                     (required and not text.strip().endswith(required)) or
                     (needs_question and (not text.strip().endswith('?') or text.count('?') != 1)) or
-                    set(re.findall(r'\d+', text)) - set(re.findall(r'\d+', response.text))):
+                    set(re.findall(r'\d+', text)) - set(re.findall(r'\d+', response.text +
+                                                                   str(context['accepted_correction'] or '')))):
                 return response
             rendered = response.model_copy(update={'text': text.strip()})
             self._speech[self._speech.index(response)] = rendered

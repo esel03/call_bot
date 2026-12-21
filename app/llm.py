@@ -45,6 +45,7 @@ class CampaignTurnPlan(ContractModel):
     tool_id: str
     inputs: dict[str, str | int | float | bool | None]
     option_index: Annotated[int, Field(ge=1, le=50)] | None = None
+    correction_ref: str = ""
 
 
 class CampaignExtraction(ContractModel):
@@ -303,6 +304,8 @@ class LlamaCpp:
         if history and history[-1].get('speaker') == 'contact' and history[-1].get('text') == text:
             history = history[:-1]
         compact.update(addresses=compact_labels, history=history)
+        recent = [compact_address(item['address']) for item in context.get('recent_fields', [])]
+        compact['recent_fields'] = [ref for ref in recent if ref]
         if compact.get('current_question'):
             current = dict(compact['current_question'])
             current['address_ref'] = compact_address(current.pop('address', None))
@@ -316,19 +319,20 @@ class LlamaCpp:
             compact['pending_confirmation'] = pending
         pending = compact.get('pending_confirmation')
         current = compact.get('current_question') or {}
-        if pending is None and current.get('kind') == 'more':
-            pending = {'kind':'more','readback':current['text'],'delivered':current.get('delivered')}
         if pending and pending['kind'] != 'option' and ('confirm' in allowed_effects or 'decline' in allowed_effects):
             confirmation_schema = CampaignConfirmation.model_json_schema()
             confirmation_schema['properties']['action']['enum'] = [
                 action for action in ('confirm', 'decline', 'other') if action=='other' or action in allowed_effects]
             confirmation = await self._structured(self._campaign_payload('campaign_confirmation', confirmation_schema,
-                {'pending_confirmation':pending, 'history':history[-4:], 'text':text}, max_tokens=60), CampaignConfirmation)
+                {'pending_confirmation':pending, 'history':history[-8:], 'text':text}, max_tokens=60), CampaignConfirmation)
             if confirmation.action in ('confirm', 'decline') and confirmation.action in allowed_effects:
                 return SemanticProposal(action=confirmation.action, quote=text)
         schema = CampaignTurnPlan.model_json_schema()
         schema['properties']['action']['enum'] = list(allowed_effects)
         schema['properties']['tool_id']['enum'] = ['', *[tool['id'] for tool in compact['supported_actions']]]
+        correction_refs = [d['ref'] for d in compact_labels if d['value'] is not None or
+                           d['ref'] in compact['recent_fields']]
+        schema['properties']['correction_ref']['enum'] = ['', *correction_refs]
         plan = await self._structured(self._campaign_payload('campaign_plan', schema,
             {'context': compact, 'text': text}, max_tokens=260), CampaignTurnPlan)
         with http_boundary(Component.LLM):
@@ -352,8 +356,13 @@ class LlamaCpp:
                     (not d['required_before_call'] or d['ref']==current) and
                     (not current_address or not current_address.item_id or
                      not addresses[d['ref']].item_id or addresses[d['ref']].item_id == current_address.item_id)]
+            selected_correction = (extract_action in ('correct', 'revoke') and
+                                   plan.correction_ref in correction_refs)
+            if selected_correction:
+                eligible = [d for d in eligible if d['ref'] == plan.correction_ref]
             facts, target_quote = await self._extract_campaign_fields(
-                context, compact, eligible, addresses, text, history, extract_action)
+                context, compact, eligible, addresses, text, history, extract_action,
+                selected_correction=bool(selected_correction))
             if facts and extract_action in ('answer','collect') and current:
                 # When a multi-value answer contains later parameters, the
                 # extractor sometimes neglects the very field that was asked.
@@ -373,7 +382,7 @@ class LlamaCpp:
             if len(facts) == 1:
                 fact = facts[0]
                 return SemanticProposal(action=plan.action, address=fact.address, quote=fact.quote, value=fact.value,
-                    target_quote=target_quote)
+                    target_quote=target_quote or (text if selected_correction else ''))
             if not recover_answer:
                 # The planner may have mistaken a conversational acknowledgement
                 # for an answer. Empty literal extraction must keep the active
@@ -381,7 +390,7 @@ class LlamaCpp:
                 if extract_action in ('answer','collect'):
                     plan = plan.model_copy(update={'action':'chat','reply':'','inputs':{},'tool_id':''})
                 else:
-                    return SemanticProposal(action='clarify')
+                    return SemanticProposal(action='clarify', reply=plan.reply)
 
         # Resolve contextual REST requests only after checking whether the
         # contact was actually answering a business question.
@@ -424,7 +433,8 @@ class LlamaCpp:
         return SemanticProposal(action=plan.action, quote=quote, tool_id=tool_id,
                                 inputs=inputs, reply=plan.reply, option_index=plan.option_index)
 
-    async def _extract_campaign_fields(self, context, compact, eligible, addresses, text, history, extract_action):
+    async def _extract_campaign_fields(self, context, compact, eligible, addresses, text, history, extract_action,
+                                       *, selected_correction=False):
         from agrobot.field_values import field_spec, normalize_quote
         from integration.contracts import SemanticFieldProposal
 
@@ -462,7 +472,8 @@ class LlamaCpp:
                     for start in range(len(words)) for end in range(start, min(start+8,len(words))))
                 extraction_schema['properties']['target_quote']['enum'] = ['', *literal_spans]
         extraction_context = {'addresses':eligible, 'current_question':compact.get('current_question'),
-                              'history':history[-4:], 'role':context['dialogue'].get('role', ''),
+                              'recent_fields':compact.get('recent_fields', []),
+                              'selected_correction':selected_correction, 'history':history[-8:], 'role':context['dialogue'].get('role', ''),
                               'goal':context['dialogue'].get('goal', '')}
         extraction = await self._structured(self._campaign_payload('campaign_extract', extraction_schema,
                 {'context': extraction_context, 'text': text, 'action': extract_action},
@@ -507,7 +518,7 @@ class LlamaCpp:
                     if value is not None and value in field['options']:
                         facts.append(SemanticFieldProposal(address=addresses[field['ref']], quote=field['quote'], value=value))
             target = extraction.target_quote
-            if len(facts)==1 and extract_action in ('correct','revoke') and not target and literal_spans:
+            if len(facts)==1 and extract_action in ('correct','revoke') and not target and literal_spans and not selected_correction:
                 fact = facts[0]
                 ref = next(ref for ref in candidates if addresses[ref]==fact.address)
                 options = [span for span in literal_spans if extract_action=='revoke' or
@@ -515,7 +526,8 @@ class LlamaCpp:
                 target_schema = CampaignCorrectionTarget.model_json_schema()
                 target_schema['properties']['target_quote']['enum'] = ['', *options]
                 target = (await self._structured(self._campaign_payload('campaign_correction_target', target_schema,
-                    {'text':text,'field':next(f for f in eligible if f['ref']==ref),'value_quote':fact.quote},
+                    {'text':text,'field':next(f for f in eligible if f['ref']==ref),'value_quote':fact.quote,
+                     'history':history[-8:], 'recent_fields':compact.get('recent_fields', [])},
                     max_tokens=100), CampaignCorrectionTarget)).target_quote
             return facts, target
 
@@ -531,10 +543,13 @@ class LlamaCpp:
                 'manager_name':context.get('manager_name', ''),
                 'current_question':current, 'dialogue_status':context.get('dialogue_status'),
                 'history':context.get('history', [])[-6:], 'reply_hint':context.get('reply_hint', ''),
-                'must_ask':ask, 'allow_answer':allow_answer, 'authoritative_outcome':outcome, 'required_text':required_text}
+                'must_ask':ask, 'allow_answer':allow_answer, 'authoritative_outcome':outcome, 'required_text':required_text,
+                'accepted_correction':context.get('accepted_correction')}
         schema = CampaignSpokenReply.model_json_schema()
         if not allow_answer:
             schema['properties']['answer']['enum'] = ['']
+        elif data['accepted_correction']:
+            schema['properties']['answer']['minLength'] = 1
         if not ask:
             schema['properties']['question']['enum'] = ['']
         else:
@@ -560,7 +575,7 @@ class LlamaCpp:
                 {'role':data['role'],'goal':data['goal'],'manager_name':data['manager_name'],
                  'current_question':current,'authoritative_outcome':outcome,
                  'last_contact':next((h['text'] for h in reversed(data['history']) if h.get('speaker')=='contact'),''),
-                 'answer':answer,'question':question}, max_tokens=60), CampaignQuestionCheck)
+                 'answer':answer,'question':question,'accepted_correction':data['accepted_correction']}, max_tokens=60), CampaignQuestionCheck)
             if not check.valid:
                 return outcome
         return spoken
