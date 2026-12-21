@@ -37,7 +37,10 @@ _NON_TARGET = re.compile(r'\b(?:не (?:наш|наша|наше) (?:профи�
 _EXPLICIT_OUTSIDE_PROFILE = re.compile(r'\b(?:не занимаемся|не специализируемся|не работаем с|не оказываем|не производим и не продаем)\b')
 _PUBLISHED_KB = 'published_knowledge_search'
 _REFERENCE_REQUEST = re.compile(r'\b(?:что такое|что означает|что значит|расскаж\w* (?:про|о)|подскаж\w*|какие условия|как работает|где находится|какой порядок|что говорится)\b')
-_REFERENCE_QUERY = re.compile(r'^\s*(?:что такое|что означает|что значит|расскажите про|подскажите про)\s+(.+?)\s*[?!.]*\s*$', re.I)
+_REFERENCE_QUERY = re.compile(r'^\s*(?:что такое|что означает|что значит|расскажите(?:\s+(?:про|о))?|подскажите(?:\s+(?:про|о))?)(?:\s*,?\s*пожалуйста,?)?[\s,]+(.+?)\s*[?!.]*\s*$', re.I)
+_WRITE_IMPERATIVE = re.compile(r'^(?:пожалуйста[ ,]+)?(?:забронируйте|зарезервируйте|закажите|оформите|запишите|назначьте|создайте|сохраните)\b')
+_WRITE_WORD = re.compile(r'\b(?:брониру\w*|заброниру\w*|резервир\w*|зарезервир\w*|заказыва\w*|закаж\w*|оформ\w*|запиш\w*|назнач\w*|созда\w*|сохран\w*)\b')
+_WRITE_UNCERTAIN = re.compile(r'\b(?:не|нет|ни|пока|если|может|возможно|наверное|или|либо|отмена|отмените|не уверен\w*)\b')
 _COMMERCIAL = re.compile(r'\b(?:цен[аыуеойн]\w*|стоимост\w*|ндс|руб(?:ль|ля|лей|л\w*)?|прайс\w*|тариф\w*)\b|₽', re.I)
 _DIRECT_ACTION = re.compile(r'\b(?:проверь\w*|узнай\w*|подскаж\w*|заброниру\w*|закаж\w*|получ\w* данные|сколько стоит|какая цена)\b')
 _UNCERTAIN = re.compile(r'\b(?:или|либо|наверное|возможно|не уверен\w*|не знаю|не помню|неизвестно)\b')
@@ -476,6 +479,10 @@ class DialogueController:
                    for key in (self.snapshot.manager_id, self.snapshot.campaign_id))
 
     def _knowledge_request(self, transcript, query):
+        if isinstance(query, str) and query in transcript.text:
+            direct = _REFERENCE_QUERY.fullmatch(query)
+            if direct:
+                query = direct.group(1).strip(' ?!.')
         if (not self._knowledge_enabled() or not isinstance(query, str) or not 1 <= len(query) <= 200 or
                 query != query.strip() or query not in transcript.text or transcript.text.count(query) != 1 or
                 _COMMERCIAL.search(transcript.text)):
@@ -522,8 +529,37 @@ class DialogueController:
         inputs = matches[0]
         return tool, inputs
 
+    def _write_declined(self):
+        if self._pending and self._pending.kind in ('write', 'option'):
+            self._pending, self._question = None, self._previous_question
+        return self._response('Операция не будет выполнена без явного согласия. ' + self._resume_prompt())
+
+    def _explicit_write(self, transcript, spoken):
+        if not _WRITE_IMPERATIVE.search(spoken):
+            return None
+        if '?' in transcript.text or _WRITE_UNCERTAIN.search(spoken):
+            return self._write_declined()
+        compatible = []
+        for candidate in self._declared_tools():
+            if candidate['mode'] != 'write':
+                continue
+            try:
+                tool, inputs = self._tool(candidate['id'], {}, 'write')
+            except ValueError:
+                continue
+            compatible.append((tool, inputs))
+        if len(compatible) != 1:
+            return self._response('Уточните, какую доступную операцию нужно выполнить. ' + self._resume_prompt())
+        tool, inputs = compatible[0]
+        # Only the existing unique card binding is proposed; affirmative
+        # confirmation of a delivered readback remains the only write trigger.
+        return self._read_or_write(transcript, SemanticProposal(action='prepare_write', quote=transcript.text,
+                                    tool_id=tool['id'], inputs=inputs))
+
     def _read_or_write(self, transcript, proposal):
         mode = 'read' if proposal.action == 'read' else 'write'
+        if mode == 'write' and ('?' in transcript.text or _WRITE_UNCERTAIN.search(canonical(transcript.text))):
+            return self._write_declined()
         if proposal.tool_id == _PUBLISHED_KB:
             if mode != 'read' or proposal.inputs.keys() - {'query'}:
                 return self._failed('forbidden_knowledge_mode')
@@ -656,6 +692,12 @@ class DialogueController:
             if not self.semantic_model:
                 return self._callback(transcript, '')
             return None
+        if _WRITE_WORD.search(spoken) and ('?' in transcript.text or _WRITE_UNCERTAIN.search(spoken)):
+            return self._write_declined()
+        if _WRITE_IMPERATIVE.search(spoken):
+            result = self._explicit_write(transcript, spoken)
+            if result is not None:
+                return result
         if _REFERENCE_REQUEST.search(spoken):
             direct = _REFERENCE_QUERY.fullmatch(transcript.text)
             if self._knowledge_enabled() and direct and not _COMMERCIAL.search(transcript.text):

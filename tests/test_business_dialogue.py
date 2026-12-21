@@ -288,7 +288,7 @@ class BusinessDialog(unittest.IsolatedAsyncioTestCase):
             store = KnowledgeStore(path)
             try:
                 store.publish('manager', 'manager', 0, [dict(id='md', format='markdown', commercial=False,
-                              content='Видеосвязь доступна по расписанию.')])
+                              content='Видеосвязь доступна по расписанию.\n\nРегламент технического обслуживания описан в инструкции.')])
                 store.publish('campaign', 'campaign', 0, [
                     dict(id='data', format='json', commercial=False, content='{"calendar":"Календарь работает ежедневно."}'),
                     dict(id='csv', format='csv', commercial=False, content='topic,description\nПочта,Почта проверяется утром.'),
@@ -315,10 +315,16 @@ class BusinessDialog(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(controller.card['duration'], 5)
             self.assertIn('работает ежедневно', (await controller.on_final('Что такое Календарь?')).text)
             self.assertIn('проверяется утром', (await controller.on_final('Что такое Почта?')).text)
+            reply = await controller.on_final('Подскажите регламент')
+            self.assertIn('Регламент технического обслуживания', reply.text)
             capture = await controller.finish()
             refs = [ref for ref in capture.evidence if ref.kind == 'knowledge_fragment']
             self.assertEqual({ref.document_id for ref in refs}, {'md', 'data', 'csv'})
             self.assertEqual({ref.version for ref in refs}, {1})
+            last_read = capture.tool_receipts[-1]
+            self.assertEqual(last_read.result['query'], 'регламент')
+            self.assertTrue(any(ref.kind == 'transcript_quote' and ref.quote == 'регламент'
+                                for ref in capture.evidence))
 
     async def test_wait_phrase_is_distinct_from_confirmed_business_readback(self):
         view = self.snapshot.model_dump(mode='json')
@@ -381,6 +387,50 @@ class BusinessDialog(unittest.IsolatedAsyncioTestCase):
         capture = await controller.finish()
         self.assertEqual([receipt.receipt_id for receipt in capture.tool_receipts], ['late'])
         self.assertEqual(len(capture.speech), 2)
+
+    async def test_explicit_positive_write_uses_one_card_binding_and_new_consent(self):
+        view = self.snapshot.model_dump(mode='json')
+        view['profile']['skills'] = ['service']
+        view['blocks']['schema'] = {'fields': [{'key': 'priority', 'type': 'string'}]}
+        view['blocks']['funnel'] = {'stages': ['new']}
+        tool = dict(id='reserve', skill='service', kind='rest', mode='write', method='POST',
+                    url='https://example.org/reserve', secret_ref='test', inputs=['priority'], params={'priority':'priority'},
+                    result_paths={'status':'status','external_id':'id'}, success_status='ok', consent_required=True,
+                    retry_policy='same_key', idempotency_header='Idempotency-Key', conflict_policy='reconfirm')
+        view['blocks']['actions']['tools'] = [tool]
+        effects = []
+        async def execute(effect):
+            intent = effect.intent
+            effects.append(intent)
+            return ToolReceipt(receipt_id='done', tool_call_id=intent.tool_call_id, scope=self.scope,
+                               mode='write', outcome='succeeded', operation_key=intent.idempotency_key,
+                               external_id='reserve-1')
+        controller = DialogueController(view, self.scope, effects=execute, initial_card={'priority':'плановое'})
+        await controller.on_delivery((await controller.start_call()).response_id)
+        negated = await controller.on_final('Не бронируйте обслуживание')
+        self.assertIn('не будет выполнена', negated.text)
+        self.assertFalse(effects)
+        request = await controller.on_final('Забронируйте обслуживание')
+        self.assertIn('плановое', request.text)
+        self.assertIn('Подтверждаете', request.text)
+        self.assertFalse(effects)
+        await controller.on_interrupt(request.response_id)
+        self.assertFalse(await controller.on_delivery(request.response_id))
+        again = await controller.on_final('да')
+        self.assertFalse(effects)
+        self.assertIn('Подтверждаете', again.text)
+        await controller.on_delivery(again.response_id)
+        result = await controller.on_final('да')
+        self.assertIn('reserve-1', result.text)
+        self.assertEqual(len(effects), 1)
+        self.assertEqual(effects[0].inputs, {'priority':'плановое'})
+        self.assertTrue(effects[0].idempotency_key and effects[0].consent_ref)
+        view['blocks']['actions']['tools'].append(dict(tool, id='reserve_other'))
+        controller = DialogueController(view, self.scope, effects=execute, initial_card={'priority':'плановое'})
+        await controller.on_delivery((await controller.start_call()).response_id)
+        result = await controller.on_final('Забронируйте обслуживание')
+        self.assertIn('Уточните', result.text)
+        self.assertEqual(len(effects), 1)
 
     async def test_tool_receipt_requires_external_identity(self):
         with self.assertRaises(ValueError):
