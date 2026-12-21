@@ -14,6 +14,7 @@ async def main():
             response.raise_for_status()
             return response.json()
         tree=await api('GET','/api/tree')
+        assert tree['studio']['mode']=='observation', 'Run mock acceptance only in a dedicated observation instance'
         client.headers['x-csrf-token']=tree['csrf']
         m=await api('POST','/api/managers',dict(name='Диспетчер сервиса · синтетический тест',template='blank',command_id=uuid4().hex))
         m['profile']['skills']=['external']

@@ -1,0 +1,20 @@
+{
+  "profile": "zero-code-equipment",
+  "container": "call-bot-zero-test, observation-only, separate test state and mock fixture",
+  "campaign_id": "1589e9a583c44304ab1e239c870a197b",
+  "attempt_id": "28a0071a5c5546b5b7222a772bddf58f",
+  "published": 1,
+  "import_accepted": 1,
+  "import_duplicates": 1,
+  "kb_formats": 3,
+  "kb_search_hits": 1,
+  "requests": 2,
+  "durations": [7, 2],
+  "axes": {"technical_status":"answered","stage":"Принята","next_action":"complete","refusal_status":"active"},
+  "kb_voice_verified": true,
+  "mock_write_verified": true,
+  "wait_phrase": true,
+  "tool_receipts": 2,
+  "provider_valid": true,
+  "method":"Profile and fields, funnel, knowledge documents, tool declaration, publish and CSV import created through the normal management HTTP API; actual Wiki TTS and DeepSeek; deliberate 1500 ms browser-only mock response; no external write and no live dial."
+}
