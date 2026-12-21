@@ -1,0 +1,13 @@
+{
+  "method": "Authenticated Chromium repeat start of the same published synthetic equipment campaign; only one local SIP fixture",
+  "campaignId": "cd2ef62191db472da1ae3095afa5ca11",
+  "runId": "bd0d44749a48409a8973c92478d18cf9",
+  "fixture": "+12025550180",
+  "publishedVersion": 1,
+  "previousRuns": [
+    "748d8c5c15d54a10a61d4515e0b902d6"
+  ],
+  "sourceConfigurationUnchanged": true,
+  "apiReadsOnly": true,
+  "errors": []
+}
