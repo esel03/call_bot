@@ -518,6 +518,10 @@ function conversation(){
 }
 function dialoguePanel(){
   const studio=S.tree.studio||{};
+  if(studio.campaign_test){
+    const link=S.c.published_version ? `<a class="btn main" href="/campaign-test?campaign=${enc(S.c.id)}" target="_blank" rel="noopener">${icon('wave')}Открыть голосовой тест</a>` : '<p>Опубликуйте кампанию для проверки разговора.</p>';
+    return panel('Проверка диалога',`<p>Голосовой тест и текстовые реплики используют опубликованный сценарий. Результаты сохраняются отдельно от очереди реальных звонков.</p>${link}`);
+  }
   if(!studio.llm&&!studio.asr)return panel('Проверка диалога','<p>Сервер запущен без локальных голосовых моделей. Здесь можно проверить правила карточки. Для диалога откройте стенд с подключёнными моделями.</p>');
   const audio=studio.asr?`<div class="actions"><label class="filebutton">${icon('wave')} Распознать WAV
     <input type="file" id="studio-wav" accept=".wav,audio/wav"></label><span class="hint">Выберите учебный WAV без личных данных. Один канал, PCM 16 бит, до 30 с.</span></div>`:'';
@@ -2729,7 +2733,7 @@ function qDelivery(){
     </details></section>
     <aside class="box pad stack"><h2>Тестовый канал</h2><p class="state sm">${ic('off')}${esc(qNoDial())}</p>
       <p>${help}</p>
-      <div>${qBtn('q-test',dialogue?'Проверить разговор':'Проверить правила','wave','btn','',S.c.published_version?'':'disabled')}</div>
+      <div>${S.tree.studio?.campaign_test&&S.c.published_version?`<a class="btn" href="/campaign-test?campaign=${enc(S.c.id)}" target="_blank" rel="noopener">${icon('wave')} Проверить разговор</a>`:qBtn('q-test',dialogue?'Проверить разговор':'Проверить правила','wave','btn','',S.c.published_version?'':'disabled')}</div>
       <p class="tip">Проверка использует опубликованную версию кампании и не создаёт звонков.</p>
       <div>${qBtn('tab','Лимиты и время','clock','btn','limits')}</div>
     </aside></div>`;

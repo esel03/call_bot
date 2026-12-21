@@ -10,7 +10,7 @@
 </head>
 <body>
   <main>
-    <header><span class="brand">Вики<span class="brand-dot">.</span></span><span class="eyebrow">Голосовой собеседник</span></header>
+    <header><span class="brand" id="brand">Вики<span class="brand-dot">.</span></span><span class="eyebrow">Голосовой собеседник</span><a class="secondary" href="/manager">Кампания и очередь</a></header>
     <section class="conversation">
       <div id="orb" class="orb" data-state="idle" aria-hidden="true"><div></div><i></i><i></i><i></i><i></i><i></i></div>
       <h1 id="status" role="status">Начнём разговор?</h1>
@@ -28,6 +28,12 @@
         <input id="question" aria-label="Вопрос текстом" maxlength="2000" placeholder="Или напиши вопрос…" autocomplete="off" disabled>
         <button id="send" type="submit" disabled aria-label="Отправить">↑</button>
       </form>
+    </section>
+    <section class="transcript" id="test-result" hidden aria-live="polite">
+      <h2>Результат тестовой попытки</h2>
+      <p id="test-status">Ожидает окончания разговора.</p>
+      <div id="test-audio"></div>
+      <pre id="test-data" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
     </section>
   </main>
 </body>

@@ -13,6 +13,44 @@ const labels = {
   text: ["Готов к вопросу", "Напиши вопрос в поле ниже."],
 };
 
+const campaign = location.pathname === "/campaign-test" ? new URLSearchParams(location.search).get("campaign") : null;
+if (campaign) {
+  document.title = "Call Bot · Тест кампании";
+  $("brand").textContent = "Call Bot";
+  labels.idle = ["Тест кампании", "Голосом или текстом отвечайте менеджеру по опубликованному сценарию."];
+  labels.searching = ["Уточняю информацию", "Обращаюсь к разрешённым источникам."];
+  labels.answering = ["Готовлю ответ", "Учитываю данные кампании."];
+  $("status").textContent = labels.idle[0];
+  $("description").textContent = labels.idle[1];
+  $("test-result").hidden = false;
+}
+
+async function showTestResult(attemptId) {
+  const base = `/api/campaigns/${encodeURIComponent(campaign)}/test-results/${encodeURIComponent(attemptId)}`;
+  $("test-status").textContent = "Сохраняю материалы и формирую результат…";
+  for (let count = 0; count < 90; count++) {
+    try {
+      const response = await fetch(base, {cache: "no-store"});
+      if (!response.ok) throw new Error("Результат недоступен");
+      const item = await response.json();
+      if (item.result) {
+        $("test-status").textContent = "Результат принят. Состояние очереди: " + item.job.state;
+        $("test-data").textContent = JSON.stringify({decision:item.result, provenance:item.materials?.provenance,
+          conflicts:item.materials?.conflicts, transcript:item.materials?.capture?.transcripts}, null, 2);
+        $("test-audio").replaceChildren();
+        for (const track of item.materials?.packet?.materials?.audio_refs || []) {
+          const audio = document.createElement("audio"); audio.controls = true; audio.src = base + "/audio/" + encodeURIComponent(track);
+          $("test-audio").append(audio);
+        }
+        return;
+      }
+      if (item.job) $("test-status").textContent = "Обработка: " + item.job.state + (item.job.last_error ? " · " + item.job.last_error : "");
+    } catch (error) { $("test-status").textContent = error.message; }
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  $("test-status").textContent = "Обработка продолжается. Запись попытки сохранена.";
+}
+
 let session = null;
 let legacyVAD;
 
@@ -321,13 +359,27 @@ async function start() {
   } catch {}
   if (session !== current) return;
   const version = current.serverVAD ? "/v3" : current.streaming ? "/v2" : "";
-  const socket = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/ws${version}`);
+  if (campaign && !current.serverVAD) {
+    await end("Для теста кампании необходим непрерывный голосовой режим.");
+    return;
+  }
+  const path = campaign ? `/ws/campaign/${encodeURIComponent(campaign)}` : `/ws${version}`;
+  const socket = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}${path}`);
   socket.binaryType = current.streaming ? "arraybuffer" : "blob";
   current.socket = socket;
   socket.onclose = () => { if (session === current) end("Связь с сервером завершилась. Начни разговор снова."); };
   socket.onmessage = async ({ data }) => {
     if (session !== current) return;
     if (current.serverVAD) {
+      if (campaign && typeof data === "string") {
+        const event = JSON.parse(data);
+        if (event.type === "test_started") {
+          current.testAttemptId = event.attempt_id;
+          $("test-status").textContent = "Тестовая попытка: " + event.attempt_id;
+          $("test-data").textContent = "";
+          return;
+        }
+      }
       await handleV3(current, data);
       return;
     }
@@ -440,6 +492,7 @@ async function end(message = "") {
   state("idle");
   $("partial").textContent = "";
   notice(message);
+  if (current?.testAttemptId) showTestResult(current.testAttemptId);
 }
 
 $("toggle").addEventListener("click", () => session ? end() : start());

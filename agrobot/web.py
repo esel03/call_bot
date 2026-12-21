@@ -46,7 +46,7 @@ def _studio_body(request, body, required, optional=()):
 
 
 def create_app(db_path, *, owner_id='local', dids=None, lines=None, skills=None, studio=None, allow_training=False,
-               allow_stock=False, executor=None, dual=None, dual_config=None):
+               allow_stock=False, executor=None, dual=None, dual_config=None, integration=None):
     """Файл SQLite, идентификатор владельца и разрешения задаёт доверенный процесс."""
     if str(db_path) == ':memory:':
         raise ValueError('Требуется файл базы данных')
@@ -56,25 +56,31 @@ def create_app(db_path, *, owner_id='local', dids=None, lines=None, skills=None,
         if (type(executor) is not AutonomousQueue or executor.owner != owner_id
                 or executor.path != Path(db_path).resolve(strict=True)):
             raise ValueError('Исполнитель другой базы или другого владельца')
-    from .dual import Dual
-    if dual is not None and dual_config is not None:
-        raise ValueError('Укажите один источник разрешений')
-    bound = getattr(executor, '_dual', None)
-    if dual is None and dual_config is None:
-        dual = bound
-    if dual is None:
-        dual = Dual(db_path, owner_id, config=dual_config)
-    if (type(dual) is not Dual or dual.owner != owner_id or dual.path != Path(db_path).resolve()
-            or bound is not None and bound is not dual):
-        raise ValueError('Второй контур другого владельца или базы')
-    if executor is not None:
-        executor._dual = dual
-    service.dual = dual
-    if studio is None:
-        studio = LocalStudio()
-    if not isinstance(studio, LocalStudio):
-        raise TypeError('Нужны локальные движки')
-    service.voices = tuple(studio.capabilities()['voices'])
+    if integration is None:
+        from .dual import Dual
+        if dual is not None and dual_config is not None:
+            raise ValueError('Укажите один источник разрешений')
+        bound = getattr(executor, '_dual', None)
+        if dual is None and dual_config is None:
+            dual = bound
+        if dual is None:
+            dual = Dual(db_path, owner_id, config=dual_config)
+        if (type(dual) is not Dual or dual.owner != owner_id or dual.path != Path(db_path).resolve()
+                or bound is not None and bound is not dual):
+            raise ValueError('Второй контур другого владельца или базы')
+        if executor is not None:
+            executor._dual = dual
+        service.dual = dual
+        if studio is None:
+            studio = LocalStudio()
+        if not isinstance(studio, LocalStudio):
+            raise TypeError('Нужны локальные движки')
+        service.voices = tuple(studio.capabilities()['voices'])
+    else:
+        service.dual = None
+        service.voices = tuple(integration.capabilities()['voices'])
+        if allow_training or allow_stock or dual is not None or dual_config is not None:
+            raise ValueError('Legacy studio options are unavailable in the integrated profile')
     training = None
     if allow_training is True:
         from .api_training import Training
@@ -138,9 +144,13 @@ def create_app(db_path, *, owner_id='local', dids=None, lines=None, skills=None,
                        and request.url.path in ('/', '/phone-test/')
                        and headers.get('sec-fetch-mode') == 'navigate'
                        and headers.get('sec-fetch-dest') == 'document')
-        if (not _HOST.fullmatch(host) or not request.client or request.client.host not in ('127.0.0.1', '::1')
+        extra_hosts = integration.allowed_hosts if integration is not None else ()
+        accepted_origins = (None, request.url.scheme + '://' + host)
+        if host in extra_hosts:
+            accepted_origins += ('https://' + host,)
+        if (not (_HOST.fullmatch(host) or host in extra_hosts) or not request.client or request.client.host not in ('127.0.0.1', '::1')
                 or (not public_page and headers.get('sec-fetch-site', 'none') not in ('none', 'same-origin'))
-                or headers.get('origin') not in (None, request.url.scheme + '://' + host)):
+                or headers.get('origin') not in accepted_origins):
             return _error(403, 'Доступ разрешён только с локального адреса приложения')
         if request.method not in ('GET', 'HEAD'):
             if not secrets.compare_digest(headers.get('x-csrf-token', '').encode(), csrf.encode()):
@@ -197,7 +207,7 @@ def create_app(db_path, *, owner_id='local', dids=None, lines=None, skills=None,
 
     @app.get('/')
     def index():
-        return FileResponse(_STATIC / 'index.html')
+        return FileResponse(_STATIC / ('manager.html' if integration is not None else 'index.html'))
 
     @app.get('/static/{name}')
     def asset(name: str):
@@ -214,7 +224,7 @@ def create_app(db_path, *, owner_id='local', dids=None, lines=None, skills=None,
     @app.get('/api/tree')
     def tree():
         paths = {getattr(route, 'path', None) for route in app.routes}
-        capabilities = dict(studio.capabilities(),
+        capabilities = dict(integration.capabilities() if integration is not None else studio.capabilities(),
                             browser_phone=_C + '/browser-phone' in paths,
                             public_demo=getattr(app.state, 'public_demo', False),
                             training=training is not None, stock=stock is not None)
@@ -332,6 +342,27 @@ def create_app(db_path, *, owner_id='local', dids=None, lines=None, skills=None,
     def audio(cid: str, aid: str, track_id: str, request: Request):
         code, headers, body, mime = service.audio(cid, aid, track_id, request.headers.get('range'))
         return Response(body, status_code=code, media_type=mime, headers=headers)
+
+    if integration is not None:
+        app.state.reports = service
+
+        @app.post('/api/managers/{mid}/voice')
+        async def integrated_voice(mid: str, body: dict):
+            _body(body, ('version',), ('text', 'campaign_id', 'config_version', 'manager_version'))
+            data = await integration.preview_voice(service, mid, body)
+            return Response(data, media_type='audio/wav')
+
+        @app.get(_C + '/test-results/{aid}')
+        def test_result(cid: str, aid: str):
+            service.campaign(cid)
+            return integration.test_result(cid, aid)
+
+        @app.get(_C + "/test-results/{aid}/audio/{track}")
+        def test_audio(cid: str, aid: str, track: str):
+            service.campaign(cid)
+            return FileResponse(integration.test_audio(cid, aid, track), media_type="audio/wav")
+
+        return app
 
     @app.post('/api/managers/{mid}/voice')
     def voice(mid: str, body: dict):

@@ -1,6 +1,7 @@
 from contextlib import AsyncExitStack, asynccontextmanager
 import asyncio
 import struct
+import os
 
 import httpx
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -23,6 +24,7 @@ CONTINUOUS_INPUT = TypeAdapter(ContinuousInputEvent)
 
 def create_app(settings: Settings | None = None, services: Services | None = None, detector_factory: DetectorFactory | None = None) -> FastAPI:
     settings = settings or Settings()
+    integration_path = os.getenv("CALL_BOT_DB")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -31,6 +33,13 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
             app.state.services = services or await stack.enter_async_context(build_services(client, settings))
             if settings.stream_audio and settings.server_vad:
                 app.state.detector_factory = detector_factory or build_detector_factory(settings)
+            if integration_path:
+                from integration.runtime import IntegrationRuntime
+                if not (settings.stream_audio and settings.server_vad):
+                    raise ValueError("Integrated campaigns require continuous Wiki voice")
+                runtime = IntegrationRuntime(integration_path, app.state.services, settings, app.state.detector_factory)
+                app.state.integration = runtime
+                await stack.enter_async_context(runtime.lifespan())
             yield
 
     app = FastAPI(title="Wiki Voice", lifespan=lifespan)
@@ -164,6 +173,11 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
             return
         finally:
             await runtime.close()
+
+    if integration_path:
+        from integration.runtime import ManagementDispatch, install_routes
+        install_routes(app)
+        app.add_middleware(ManagementDispatch, runtime=lambda: getattr(app.state, "integration", None))
 
     vendor = ROOT / "node_modules"
     vad = vendor / "@ricky0123" / "vad-web" / "dist"
