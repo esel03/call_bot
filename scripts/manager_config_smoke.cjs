@@ -1,19 +1,26 @@
 // Exercise actual manager controls against a local, disposable observation instance.
 const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 
 (async () => {
   const base = process.env.CALL_BOT_UI_BASE || 'http://127.0.0.1:18082';
+  const full = process.env.CALL_BOT_UI_E2E === '1';
+  const credentials = process.env.CALL_BOT_ADMIN_PASSWORD ? {username: process.env.CALL_BOT_ADMIN_USER || 'admin', password: process.env.CALL_BOT_ADMIN_PASSWORD, origin:base} : undefined;
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_EXECUTABLE || '/Applications/Chromium.app/Contents/MacOS/Chromium',
     headless: true, args: ['--no-sandbox'],
   });
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, httpCredentials:credentials });
     page.setDefaultTimeout(5000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    const get = async route => (await page.request.get(base + route)).json();
+    const get = async route => {
+      const response = await page.request.get(base + route);
+      assert.equal(response.status(), 200, route);
+      return response.json();
+    };
     const action = (act, id) => page.locator(`button[data-act="${act}"]${id === undefined ? '' : `[data-id="${id}"]`}:visible`).first();
     const bind = path => page.locator(`[data-bind="${path}"]:visible`).first();
     const openModal = page.locator('#dialog[open]');
@@ -60,6 +67,10 @@ const assert = require('node:assert/strict');
     await action('add-field', fields).click();
     await bind(fields + '.0.label').fill('Приоритет');
     await bind(fields + '.0.key').fill('priority');
+    if (full) {
+      await bind(fields + '.0.type').selectOption('enum');
+      await bind(fields + '.0.options').fill('плановое, срочное');
+    }
     await bind(fields + '.0.ask_in_call').check();
     await bind(fields + '.0.required_for_completion').check();
     await apply();
@@ -72,14 +83,37 @@ const assert = require('node:assert/strict');
     await bind(fields + '.1.fields.0.key').fill('equipment');
     await bind(fields + '.1.fields.0.ask_in_call').check();
     await bind(fields + '.1.fields.0.required_for_completion').check();
+    if (full) {
+      await bind(fields + '.1.fields.0.key').fill('machine');
+      await sheet.locator(`button[data-act=add-field][data-id="${fields}.1.fields"]`).click();
+      const duration=fields+'.1.fields.1';
+      await bind(duration+'.label').fill('Длительность');
+      await bind(duration+'.key').fill('duration');
+      await bind(duration+'.type').selectOption('number');
+      await bind(duration+'.unit').fill('ч');
+      await bind(duration+'.ask_in_call').check();
+      await bind(duration+'.required_for_completion').check();
+      await sheet.locator('details.speech-settings summary').last().click();
+      await bind(duration+'.unit_aliases').fill('часов, часа');
+      await bind(duration+'.confirmation').selectOption('spoken');
+    }
     await apply();
     await save();
     await tab('funnel');
     await action('ed-open', 'stages').click();
-    await bind('c.blocks.funnel.stages.0').fill('Принята');
+    await bind('c.blocks.funnel.stages.0').fill(full?'Новая':'Принята');
+    if(full){
+      await sheet.locator('button[data-act=add-stage]').click();
+      await bind('c.blocks.funnel.stages.1').fill('Принята');
+    }
     await apply();
     await action('add-rule', 'rules').click();
     await bind('c.blocks.funnel.rules.0.rule_id').fill('needs_priority');
+    if(full){
+      await bind('c.blocks.funnel.rules.0.when.op').selectOption('eq');
+      await bind('c.blocks.funnel.rules.0.when.value').selectOption('плановое');
+      await bind('c.blocks.funnel.rules.0.stage').selectOption('Принята');
+    }
     await apply();
     await save();
     await tab('knowledge');
@@ -89,6 +123,17 @@ const assert = require('node:assert/strict');
     });
     await bind('docs.0.id').waitFor();
     await apply();
+    if(full){
+      for(const doc of [
+        {name:'Часы.csv',mimeType:'text/csv',buffer:Buffer.from('machine,hours\nтрактор,5\nкомбайн,2')},
+        {name:'Услуги.json',mimeType:'application/json',buffer:Buffer.from('{"service":"Плановый осмотр"}')},
+      ]){
+        await action('ed-open', 'upload').click();
+        await sheet.locator('#file-doc').setInputFiles(doc);
+        await sheet.locator('[data-bind$=".id"]:visible').waitFor();
+        await apply();
+      }
+    }
     await save();
     await tab('tools');
     const tool = 'c.blocks.actions.tools.0';
@@ -101,11 +146,17 @@ const assert = require('node:assert/strict');
     await apply();
     const write = 'c.blocks.actions.tools.1';
     await action('add-tool').click();
-    await bind(write + '.id').fill('service_write');
+    await bind(write + '.id').fill(full?'reserve':'service_write');
     await bind(write + '.mode').selectOption('write');
     await bind(write + '.url').fill('https://example.invalid/service');
     await bind(write + '.secret_ref').fill('SERVICE_TEST');
     await bind(write + '.success_status').fill('ok');
+    if(full){
+      await bind(write + '.inputs').fill('priority');
+      await sheet.locator(`button[data-act=add-pair][data-id="${write}.params"]`).click();
+      await sheet.locator(`[data-pair="${write}.params"][data-column="0"]`).fill('priority');
+      await sheet.locator(`[data-pair="${write}.params"][data-column="1"]`).fill('priority');
+    }
     await sheet.locator(`[data-pair="${write}.result_paths"][data-column="1"][data-index="0"]`).fill('status');
     await sheet.locator(`[data-pair="${write}.result_paths"][data-column="1"][data-index="1"]`).fill('id');
     await apply();
@@ -121,9 +172,9 @@ const assert = require('node:assert/strict');
     assert.equal(draft.template, 'blank');
     assert.equal(draft.blocks.schema.fields[0].key, 'priority');
     assert.equal(draft.blocks.schema.fields[1].type, 'array<object>');
-    assert.equal(draft.blocks.schema.fields[1].fields[0].key, 'equipment');
+    assert.equal(draft.blocks.schema.fields[1].fields[0].key, full?'machine':'equipment');
     assert.equal(draft.blocks.funnel.rules[0].rule_id, 'needs_priority');
-    assert.equal(draft.blocks.funnel.stages[0], 'Принята');
+    assert.ok(draft.blocks.funnel.stages.includes('Принята'));
     assert.equal(draft.blocks.actions.tools[0].id, 'service_read');
     assert.equal(draft.blocks.actions.tools[1].mode, 'write');
     assert.equal(draft.blocks.actions.tools[1].consent_required, true);
@@ -139,11 +190,60 @@ const assert = require('node:assert/strict');
     const queue = await get('/api/campaigns/' + campaign.id + '/queue');
     assert.equal(queue.contacts.length, 1);
     assert.equal(errors.length, 0, errors.join('\n'));
-    console.log(JSON.stringify({manager: manager.name, campaign: campaign.name, published: campaign.published_version,
+    const result = {manager: manager.name, campaign: campaign.name, published: campaign.published_version,
       schema: draft.blocks.schema.fields.map(f=>f.key), stage: draft.blocks.funnel.stages[0], rule: draft.blocks.funnel.rules[0].rule_id,
       document: docs.documents[0].id, collection: draft.blocks.schema.fields[1].fields.map(f => f.key),
       tools: draft.blocks.actions.tools.map(t => ({id:t.id, mode:t.mode, consent:t.consent_required, idempotency:t.idempotency_header})),
       imported: queue.contacts.length, duplicate: 1,
-      uiMutations: true, apiReadsOnly: true, liveExecutor: false, errors}));
+      uiMutations: true, apiReadsOnly: true, liveExecutor: false, errors};
+    if(full){
+      await page.addInitScript(()=>{
+        navigator.mediaDevices.getUserMedia=async()=>{throw new Error('Synthetic acceptance uses UI text input');};
+        const native=WebSocket;
+        window.acceptanceEvents=[];
+        window.WebSocket=class extends native{
+          send(data){
+            if(typeof data==='string'){
+              const event=JSON.parse(data);
+              if(event.type==='playback_done')window.acceptanceEvents.push(event.turn_id);
+            }
+            return super.send(data);
+          }
+        };
+      });
+      await page.goto(base+'/campaign-test?campaign='+campaign.id);
+      await page.locator('#toggle').click();
+      await page.waitForFunction(()=>window.acceptanceEvents.length===1 && !document.querySelector('#question').disabled,null,{timeout:30000});
+      const turns=[];
+      for(const input of ['плановое','Подскажите регламент','трактор','5 часов','да','да','комбайн','2 часа','да','нет','Исправьте длительность первой позиции на 7 часов','да','Забронируйте обслуживание','да','готово']){
+        const before=await page.evaluate(()=>window.acceptanceEvents.length);
+        await page.locator('#question').fill(input);
+        await page.locator('#question').press('Enter');
+        await page.waitForFunction(n=>window.acceptanceEvents.length>n && !document.querySelector('#question').disabled,before,{timeout:30000});
+        const answer=await page.locator('#messages article').last().innerText().catch(()=>page.locator('#messages').innerText());
+        turns.push({input,answer});
+        console.log(JSON.stringify({turn:input,answer}));
+      }
+      const testId=(await page.locator('#test-status').innerText()).split(': ').at(-1);
+      const acks=await page.evaluate(()=>window.acceptanceEvents.length);
+      await page.locator('#toggle').click();
+      await page.waitForFunction(()=>document.querySelector('#test-status').textContent.startsWith('Результат принят'),null,{timeout:90000});
+      const data=JSON.parse(await page.locator('#test-data').innerText());
+      const item=await get('/api/campaigns/'+campaign.id+'/test-results/'+testId);
+      const fields=data.decision.card.fields;
+      assert.deepEqual(fields.requests.map(x=>x.duration),[7,2]);
+      assert.equal(data.decision.axes.stage,'Принята');
+      assert.equal(item.job.state,'done');
+      assert.ok(item.materials.proposal);
+      const receipts=item.materials.capture.tool_receipts;
+      assert.ok(receipts.some(r=>r.mode==='read'&&r.outcome==='succeeded'&&r.result?.rows));
+      assert.ok(receipts.some(r=>r.mode==='write'&&r.outcome==='succeeded'&&r.external_id?.startsWith('test-')));
+      const after=await get('/api/campaigns/'+campaign.id+'/queue');
+      assert.equal(after.runs.length,0);
+      Object.assign(result,{campaignId:campaign.id,attemptId:testId,turns,acks,card:fields,axes:data.decision.axes,
+        testAudioControls:await page.locator('#test-audio audio').count(),providerValid:true,readSuccess:true,mockWriteSuccess:true,liveRuns:0});
+    }
+    if(process.env.CALL_BOT_UI_REPORT)fs.writeFileSync(process.env.CALL_BOT_UI_REPORT,JSON.stringify(result,null,2)+'\n');
+    console.log(JSON.stringify(result));
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
