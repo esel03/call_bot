@@ -8,6 +8,10 @@ logs
 **/__pycache__
 *.pyc
 *.gguf
-config/tts.toml
-config/tts-models.toml
-config/tts-assets
+
+.env.integrated
+.env.deepseek
+state
+**/*.sqlite
+**/*.sqlite-wal
+**/*.sqlite-shm

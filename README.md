@@ -1,3 +1,30 @@
+# Call Bot — объединённая платформа AgroBot + Wiki Voice
+
+Код объединения из `SOURCE_REVISIONS.json` и двух исходных проектов. `app/` и `web/` сохраняют голосовой Q&A Wiki. `agrobot/` содержит кампании, схемы, очереди, телефонию и отчёты. `integration/` связывает контроллер, выбранные voice providers, действие, доставку и DeepSeek Post-Call. Legacy тесты Agro находятся в `agro_tests/`.
+
+## Запуск объединённой системы
+
+1. Подготовьте `.env`, `.env.speechkit`, `.env.integrated`, `.env.deepseek` из примеров. Модели GigaChat4, Qwen3-ASR и TTS используют настройки `config/*.env`; для SpeechKit требуется действующий ключ. DeepSeek использует `deepseek-flash` (`https://api.deepseek.com`), отправка разрешённого контекста включается `DEEPSEEK_ALLOW_CONTEXT=true`.
+2. Обычный deployment `docker compose up --build -d` запускает выбранные voice services и web на `127.0.0.1:8002`. State — отдельный Docker volume. Если на узле уже работает исходный Wiki stack, можно собрать web отдельно (`docker build -t call-bot-web:integration -f deployment/Dockerfile.web .`) и использовать `deployment/run-existing-wiki.sh` с защищёнными env-файлами в `CALL_BOT_STATE_DIR` (по умолчанию `/opt/call_bot-state`). Скрипт не останавливает исходные Wiki контейнеры.
+3. `/` — прежний Wiki Q&A, `/manager` — менеджеры/кампании, очередь, воронка/отказы, журнал. Создание/публикация кампании и её структуры выполняются в менеджерском UI. Для теста открывается `/campaign-test?campaign=<published id>` с `WS /ws/campaign/{cid}`; браузерный тест ведёт отдельный журнал, не меняет реальную очередь и использует mock write. После завершения доступен JSON результата и тестовые аудиодорожки. `CALL_BOT_SEED_AGRO=true` создаёт начальный опубликованный Агро-профиль через те же use cases.
+4. Для внешнего доступа к управлению установите `CALL_BOT_ADMIN_HOSTS`, `CALL_BOT_ADMIN_USER`, `CALL_BOT_ADMIN_PASSWORD`, TLS reverse proxy на loopback (Uvicorn `--no-proxy-headers`). Менеджерский API защищён Basic/cookie, Origin/Host и CSRF. Прежний Q&A доступен отдельно. Ключи и БД не кладутся в Git.
+5. `CALL_BOT_MODE=observation` — просмотр/управление кампанией без живого исполнителя. `live` — необходимы локальный Asterisk с `chan_websocket`, доступный ARI, приватный `/media` на 127.0.0.1:9001, доверенная конфигурация `CALL_BOT_ARI_*`, `CALL_BOT_DIDS`, `CALL_BOT_LINE_ID`, `CALL_BOT_ALLOWED_TARGETS`. `deployment/pbx/` содержит локальный тестовый стенд. `CALL_BOT_ACTION_HOSTS` разрешает конкретные адреса REST-инструментов вместе с опубликованными правами и `CALL_BOT_SECRET_<SECRET_REF>`.
+
+## Проверки
+
+```sh
+python -m unittest discover -s tests -v
+node --test tests/test_pcm_capture.cjs
+python scripts/voice_provider_smoke.py
+python scripts/deepseek_smoke.py
+```
+
+См. [provider smoke](docs/provider-smoke.md) и [DeepSeek evidence](docs/evidence/deepseek-smoke.json). Отдельно проверяются live transport, latency и acceptance matrix; unit tests и отдельный provider smoke не подтверждают фактический звонок либо NFR voice-to-voice. Для legacy Agro бизнес-тестов используйте `PYTHONPATH=. python -m unittest discover -s agro_tests -p 'test_schema.py'` и соответствующие test-файлы. В некоторых legacy сценариях требуется доступ к локальным портам и исходной Git-истории.
+
+---
+
+## Исходный Wiki Voice — инструкции и контракты
+
 # Wiki Voice
 
 Русскоязычный голосовой собеседник для тематических разговоров с опорой на Википедию. Пользователь нажимает «Начать разговор», говорит естественными фразами, слышит ответы и может задавать уточнения с учётом предыдущих реплик.

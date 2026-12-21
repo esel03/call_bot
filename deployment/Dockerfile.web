@@ -8,10 +8,15 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ app/
-COPY config/vad-assets/ config/vad-assets/
-COPY config/speechkit-voices.toml config/speechkit-voices.toml
+COPY agrobot/ agrobot/
+COPY integration/ integration/
+COPY config/ config/
 COPY prompts/ prompts/
 COPY web/ web/
 COPY tests/ tests/
+COPY agro_tests/ agro_tests/
+COPY deployment/ deployment/
+COPY scripts/ scripts/
+COPY SOURCE_REVISIONS.json ./
 COPY --from=browser-assets /build/node_modules/ node_modules/
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--ws-max-size", "2000000"]

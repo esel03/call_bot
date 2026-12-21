@@ -1,4 +1,4 @@
-name: wiki-voice
+name: call-bot
 
 x-gpu: &gpu
   deploy:
@@ -81,7 +81,7 @@ services:
     command: ["uvicorn", "app.speech_server:tts_app", "--host", "0.0.0.0", "--port", "8001"]
 
   web:
-    image: wiki-voice-web:local
+    image: call-bot-web:local
     build:
       context: .
       dockerfile: deployment/Dockerfile.web
@@ -95,9 +95,18 @@ services:
       - .env
       - path: .env.speechkit
         required: false
+      - path: .env.integrated
+        required: false
+      - path: .env.deepseek
+        required: false
+    environment:
+      CALL_BOT_DB: /state/live.sqlite
+      CALL_BOT_TEST_DB: /state/browser-tests.sqlite
+    volumes:
+      - call-bot-state:/state
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8002:8000"
     depends_on:
       llm:
         condition: service_healthy
@@ -108,3 +117,6 @@ services:
       interval: 15s
       timeout: 5s
       retries: 3
+
+volumes:
+  call-bot-state:
