@@ -152,12 +152,14 @@ def start(client,fixture):
     return cid,receipt['run_id']
 
 
-def perform(output,timeout,fixture,campaign_id=None,run_id=None):
+def perform(output,timeout,fixture,campaign_id=None,run_id=None,base_attempt_id=None):
     if (os.environ.get('CALL_BOT_MODE')!='live' or fixture not in os.environ.get('CALL_BOT_ALLOWED_TARGETS','').split(',')):
         raise ValueError('The local table fixture must be explicitly authorized')
     if bool(campaign_id)!=bool(run_id):
         raise ValueError('Monitor-only mode requires both campaign and run ID')
     monitor_only=campaign_id is not None
+    if base_attempt_id and not monitor_only:
+        raise ValueError('A prior attempt may be checked only in monitor-only mode')
     report={'fixture':fixture,'passed':False,'monitor_only':monitor_only}
     with httpx.Client(auth=(os.environ.get('CALL_BOT_ADMIN_USER','admin'),os.environ['CALL_BOT_ADMIN_PASSWORD']),timeout=15) as client:
         tree=request(client,'GET','/api/tree'); assert tree['studio']['dial']
@@ -170,6 +172,9 @@ def perform(output,timeout,fixture,campaign_id=None,run_id=None):
             if not q['jobs'] or {ids[job['contact_id']] for job in q['jobs']}!={fixture}:
                 raise ValueError('The monitored run does not match the authorized local fixture')
         report.update(campaign_id=cid,run_id=run)
+        if base_attempt_id:
+            base_detail=request(client,'GET',path+'/attempts/'+base_attempt_id)
+            report.update(base_attempt_id=base_attempt_id,base_items=base_detail['result']['tables']['requests'])
         print(json.dumps(report),flush=True)
         try:
             deadline=time.monotonic()+timeout
@@ -196,20 +201,37 @@ def perform(output,timeout,fixture,campaign_id=None,run_id=None):
             for item in items:
                 field=item['fields']['machine'];sources=field.get('source') or []
                 for source in sources if isinstance(sources,list) else [sources]:
-                    response=client.get(BASE+path+'/attempts/'+aid+'/sources/'+quote(source['source_id'],safe=''))
+                    source_attempt=source.get('attempt_id',aid)
+                    response=client.get(BASE+path+'/attempts/'+source_attempt+'/sources/'+quote(source['source_id'],safe=''))
                     resolved=response.json() if response.is_success else {}
                     full_quote=resolved.get('quote') or ''
                     same=full_quote[source.get('start_char',0):source.get('end_char',len(full_quote))]==source['quote']
-                    report['source_checks'].append(dict(item_id=item['item_id'],source_id=source['source_id'],
+                    report['source_checks'].append(dict(item_id=item['item_id'],source_attempt_id=source_attempt,source_id=source['source_id'],
                         status=response.status_code,quote_matches=same,
                         track_id=resolved.get('track_id'),clip_start_ms=resolved.get('audio_start_ms'),clip_end_ms=resolved.get('audio_end_ms')))
             report['exports']=[]
             for fmt in ('json','csv'):
                 response=client.get(BASE+path+'/export',params={'run_id':run,'format':fmt})
                 report['exports'].append(dict(format=fmt,status=response.status_code,bytes=len(response.content)))
-            assert len(items)==2 and len({item['item_id'] for item in items})==2
+            assert len({item['item_id'] for item in items})==len(items)
+            expected=FIXTURES[fixture][2]
             cells=[item['fields']['machine'] for item in items]
-            assert tuple(cell['value'].casefold().rstrip('.!') for cell in cells)==FIXTURES[fixture][2]
+            values=tuple(cell['value'].casefold().rstrip('.!') for cell in cells)
+            if base_attempt_id:
+                # The published campaign and recipient were reused. The
+                # pinned base card keeps existing items on an independent run.
+                # Correct the original first row and append one new row;
+                # preserve all untouched historical rows and their sources.
+                base=report['base_items']
+                assert len(base)>=2 and len(items)==len(base)+1
+                assert [item['item_id'] for item in items[:-1]]==[item['item_id'] for item in base]
+                assert all(item==previous for item,previous in zip(items[1:-1],base[1:]))
+                assert items[-1]['item_id'] not in {item['item_id'] for item in base}
+                assert values[0]==expected[0] and values[-1]==expected[1]
+                report['base_rows_preserved']=True
+                report['addressed_correction_verified']=items[0]['item_id']==base[0]['item_id']
+            else:
+                assert len(items)==2 and values==expected
             assert all(cell['status']=='confirmed' for cell in cells)
             assert result['axes']['next_action']=='complete' and result['axes']['technical_status']=='answered'
             assert report['recording_state']=='ready' and len(report['audio_tracks'])==2
@@ -235,6 +257,7 @@ if __name__=='__main__':
     parser.add_argument('--fixture',choices=tuple(FIXTURES),default='+12025550186')
     parser.add_argument('--campaign-id')
     parser.add_argument('--run-id')
+    parser.add_argument('--base-attempt-id',help='Verify that a repeated published campaign preserves untouched prior rows')
     parser.add_argument('--output',type=Path,default=Path('/tmp/callbot-sip-table.json'))
     parser.add_argument('--timeout',type=int,default=105)
     args=parser.parse_args()
@@ -242,4 +265,4 @@ if __name__=='__main__':
         import asyncio
         asyncio.run(generate_audio(args.generate_audio,args.fixture,args.verify_asr))
     else:
-        perform(args.output,args.timeout,args.fixture,args.campaign_id,args.run_id)
+        perform(args.output,args.timeout,args.fixture,args.campaign_id,args.run_id,args.base_attempt_id)
