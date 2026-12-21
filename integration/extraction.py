@@ -1,5 +1,6 @@
 """DeepSeek JSON inference for a sealed call, independent of legacy Dual prompts."""
 import asyncio
+from datetime import datetime, timedelta
 import json
 import math
 import os
@@ -8,10 +9,11 @@ from threading import Timer
 from time import monotonic
 from typing import Protocol
 from urllib.parse import urlsplit, urlunsplit
+from zoneinfo import ZoneInfo
 
 from agrobot.deepseek import CheckTransport, HTTPConnection, HTTPSConnection, _post, _unique
 from integration.contracts import CampaignSnapshot, DialogueCapture
-from integration.postcall_models import AttemptFinished, ExtractionProposal
+from integration.postcall_models import AttemptFinished, CallbackCandidate, ExtractionProposal
 
 
 MODEL = 'deepseek-flash'
@@ -55,10 +57,53 @@ _PROMPT = '''Ты — второй контур извлечения сведе�
 единицы или подтверждение. Копируй attempt_id, snapshot_id и base_card_version буквально. Значимые числа,
 даты и другие поля, требующие устного подтверждения, считаются подтверждёнными только по фактической
 доставленной сверке и следующей реплике согласия. Используй идентификаторы evidence_refs из доказательств.
-Для новых данных без достоверной связи с известной позицией выдай issue. Операции set/revoke должны быть
-подтверждены. Не изменяй технический статус, бизнес-этап, очередь, отказ и внешние операции. Выход — предложение
+Массив changes описывает только последнюю подтвержденную или отозванную запись observations для каждого
+адреса поля. Копируй address, value и evidence_refs этой записи; для revoke используй её supersedes.
+Не конвертируй просьбу о перезвоне, сообщение о занятости, часовой пояс, отказ и их доказательства в changes,
+если отдельной подтвержденной Observation этого поля нет. Это независимые договоренности/состояния.
+qualification может содержать только значения подтвержденных корневых полей observations (или пустой объект).
+Для callback_candidate используй только объект callback_context: копируй callback_at (ISO UTC), timezone
+(IANA, например Europe/Moscow) и evidence_refs буквально. Не вычисляй другой часовой пояс, дату или время.
+Если callback_context=null, callback_candidate=null. Для refusal_candidate используй только refusal_context.
+Для действительно новых данных без доказанной привязки выдай issue или предложение, не выдумывай item_id.
+Не изменяй технический статус, бизнес-этап, очередь, отказ и внешние операции. Выход — предложение
 для последующего детерминированного бизнес-решения. Если данных нет, верни пустые массивы и null.
 JSON schema ответа (без дополнительных ключей):\n'''
+
+
+
+def _zone(snapshot):
+    return (snapshot.delivery.get('timezone') or snapshot.blocks['delivery'].get('timezone')
+            or snapshot.profile.get('timezone') or 'UTC')
+
+
+def _normalize_callback(proposal, snapshot, capture):
+    """Normalize an equivalent provider offset representation of an existing agreement.
+
+    This cannot authorize or move a callback: a different instant, an unrelated
+    timezone or a missing capture is left to strict validation and review.
+    """
+    candidate = proposal.callback_candidate
+    if candidate is None or not capture.callback_at:
+        return proposal
+    target = datetime.fromisoformat(capture.callback_at)
+    returned = datetime.fromisoformat(candidate.callback_at)
+    if target.utcoffset() is None or returned.utcoffset() is None or returned != target:
+        return proposal
+    zone = _zone(snapshot)
+    expected_offset = target.astimezone(ZoneInfo(zone)).utcoffset()
+    if candidate.timezone != zone:
+        # Offset notation is unambiguous only for this already confirmed instant.
+        match = re.fullmatch(r'(?:UTC)?([+-])(\d{2}):(\d{2})', candidate.timezone)
+        if match is None or int(match[2]) > 23 or int(match[3]) > 59:
+            return proposal
+        offset = timedelta(hours=int(match[2]),minutes=int(match[3]))
+        if match[1] == '-':
+            offset = -offset
+        if offset != expected_offset:
+            return proposal
+    equivalent = CallbackCandidate(callback_at=capture.callback_at,timezone=zone,evidence_refs=candidate.evidence_refs)
+    return proposal.model_copy(update={'callback_candidate': equivalent})
 
 
 def _projection(snapshot, packet, capture):
@@ -92,9 +137,13 @@ def _projection(snapshot, packet, capture):
             {k: v for k, v in s.model_dump(mode='json').items() if k != 'scope'}
             for s in capture.speech
         ],
-        'callback_at': capture.callback_at,
+        'callback_context': {'callback_at': capture.callback_at,
+                             'timezone': _zone(snapshot), 'evidence_refs': capture.callback_evidence_refs}
+                             if capture.callback_at else None,
         'busy_reported': getattr(capture, 'busy_reported', False),
-        'refusal_reason': capture.refusal_reason,
+        'busy_evidence_refs': getattr(capture, 'busy_evidence_refs', []),
+        'refusal_context': {'reason': capture.refusal_reason, 'evidence_refs': capture.refusal_evidence_refs}
+                           if capture.refusal_reason else None,
         'issues': list(capture.issues),
     }
 
@@ -178,7 +227,7 @@ class DeepSeekExtractor:
             if (proposal.attempt_id, proposal.snapshot_id, proposal.base_card_version) != (
                     packet.attempt_id, packet.snapshot_id, packet.base_card_version):
                 raise ValueError('scope mismatch')
-            return proposal
+            return _normalize_callback(proposal, snapshot, materials)
         except ExtractionUnavailable:
             raise
         except TimeoutError:

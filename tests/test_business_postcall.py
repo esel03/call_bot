@@ -186,3 +186,74 @@ class PostCallTests(unittest.IsolatedAsyncioTestCase):
         result=await coordinator.process_one()
         self.assertEqual([x['duration'] for x in result.card.fields['requests']],[7,2])
         self.assertEqual(result.axes.next_action,'complete')
+
+    async def test_real_controller_callback_offset_normalization_has_one_plan(self):
+        from integration.dialogue import DialogueController
+        from integration.postcall_models import CallbackCandidate
+        from agrobot.agro_template import build_agro_blocks
+        for busy, local, stage, basis in (
+                (False,'2026-12-22T18:30:00+03:00','Б3','schedule_date'),
+                (True,'2026-12-21T18:30:00+03:00','Б4','callback_evening')):
+            with self.subTest(busy=busy):
+                scope=CallScope(owner_id='owner',manager_id='manager',campaign_id='agro',snapshot_id='agro-snap',
+                    attempt_id='busy' if busy else 'later',mode='browser_test',session_id='session')
+                snapshot=CampaignSnapshot(owner_id='owner',manager_id='manager',campaign_id='agro',snapshot_id='agro-snap',
+                    config_version=1,manager_version=1,profile={'skills':[]},blocks=build_agro_blocks())
+                controller=DialogueController(snapshot,scope,started_at=START.isoformat())
+                await controller.on_delivery((await controller.start_call()).response_id)
+                for phrase in (('Я занят' if busy else 'позже'),local,'да'):
+                    response=await controller.on_final(phrase)
+                    await controller.on_delivery(response.response_id)
+                capture=await controller.finish()
+                self.assertIsNotNone(capture.callback_at)
+                def exchange(conn,target,body,headers,deadline,control):
+                    payload=json.loads(json.loads(body)['messages'][1]['content'])
+                    callback=payload['callback_context']
+                    self.assertEqual(callback,{'callback_at':capture.callback_at,'timezone':'Europe/Moscow',
+                                              'evidence_refs':capture.callback_evidence_refs})
+                    self.assertEqual(payload['busy_reported'],busy)
+                    proposal=ExtractionProposal(attempt_id=scope.attempt_id,snapshot_id=scope.snapshot_id,base_card_version=0,
+                        callback_candidate=CallbackCandidate(callback_at=local,timezone='UTC+03:00',
+                            evidence_refs=tuple(capture.callback_evidence_refs)),
+                        changes=tuple(ExtractionChange(address=o.address,operation='set',value=o.value,
+                            evidence_refs=tuple(o.evidence_refs)) for o in capture.observations if o.status=='confirmed'))
+                    return json.dumps({'choices':[{'finish_reason':'stop','message':{
+                        'role':'assistant','content':proposal.model_dump_json()}}]}).encode()
+                extractor=DeepSeekExtractor('http://127.0.0.1:8080','fake-key',allow_context=True,exchange=exchange)
+                coordinator=CompletionCoordinator(Path(self.work.name)/f'callback-{busy}.sqlite',extractor,retry_delay=0)
+                arguments=dict(technical_status='answered',end_reason='browser_finish',started_at=START,answered_at=START,
+                               ended_at=END,base_card={})
+                coordinator.accept_finish(snapshot,scope,capture,**arguments)
+                result=await coordinator.process_one()
+                self.assertEqual(result.axes.stage,stage)
+                self.assertEqual(result.axes.next_action,basis)
+                self.assertEqual(result.next_plan.due_at,capture.callback_at)
+                self.assertEqual(coordinator.accept_finish(snapshot,scope,capture,**arguments).outcome,'duplicate')
+                self.assertIsNone(await coordinator.process_one())
+
+    async def test_changed_callback_in_proposal_never_schedules(self):
+        from integration.dialogue import DialogueController
+        from integration.postcall_models import CallbackCandidate
+        from agrobot.agro_template import build_agro_blocks
+        scope=CallScope(owner_id='owner',manager_id='manager',campaign_id='agro',snapshot_id='agro-snap',
+            attempt_id='later',mode='browser_test',session_id='session')
+        snapshot=CampaignSnapshot(owner_id='owner',manager_id='manager',campaign_id='agro',snapshot_id='agro-snap',
+            config_version=1,manager_version=1,profile={'skills':[]},blocks=build_agro_blocks())
+        controller=DialogueController(snapshot,scope,started_at=START.isoformat())
+        await controller.on_delivery((await controller.start_call()).response_id)
+        for phrase in ('позже','2026-12-22T18:30:00+03:00','да'):
+            response=await controller.on_final(phrase)
+            await controller.on_delivery(response.response_id)
+        capture=await controller.finish()
+        class Mismatch:
+            async def extract(self,snapshot,packet,materials):
+                return ExtractionProposal(attempt_id=packet.attempt_id,snapshot_id=packet.snapshot_id,base_card_version=0,
+                    callback_candidate=CallbackCandidate(callback_at='2026-12-23T18:30:00+03:00',timezone='Europe/Moscow',
+                        evidence_refs=tuple(materials.callback_evidence_refs)))
+        coordinator=CompletionCoordinator(Path(self.work.name)/'changed-callback.sqlite',Mismatch(),retry_delay=0)
+        coordinator.accept_finish(snapshot,scope,capture,technical_status='answered',end_reason='browser_finish',
+            started_at=START,answered_at=START,ended_at=END,base_card={})
+        result=await coordinator.process_one()
+        self.assertEqual(result.axes.next_action,'manager_review')
+        self.assertIsNone(result.next_plan)
+        self.assertIn('extraction_unconfirmed_callback',result.review.reasons)

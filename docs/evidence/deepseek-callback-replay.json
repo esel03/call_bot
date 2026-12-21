@@ -1,0 +1,46 @@
+{
+  "observed_date_utc": "2026-12-21",
+  "method": "Replayed two already sealed synthetic browser-test captures in independent temporary SQLite databases, using the real deepseek-flash provider and updated extraction adapter mounted read-only into a disposable container on 136.234.89.74. Existing registered results were not updated.",
+  "diagnosis": {
+    "original_job_error": "extraction_invalid",
+    "confirmed_callback_proof_valid": true,
+    "provider_problem": "Returned UTC+03:00 offset label rather than pinned IANA timezone Europe/Moscow; also proposed callback or busy attributes as card changes without independent observations.",
+    "fix": "Provider prompt now passes a distinct callback_context with exact UTC time, pinned IANA timezone and evidence IDs. It requests card changes backed by confirmed/revoked observations. Adapter normalizes equivalent offset notation only for the already captured instant and matching pinned zone offset."
+  },
+  "model": "deepseek-flash",
+  "results": [
+    {
+      "synthetic_attempt": "971d1b5be8be41b385aa57cb6527aec5",
+      "expected_stage": "Б3",
+      "actual_stage": "Б3",
+      "action": "schedule_date",
+      "job_state": "done",
+      "error_code": null,
+      "provider_valid": true,
+      "provider_attempts": 1,
+      "elapsed_ms": 1584,
+      "proposal_changes": 1,
+      "proposal_issues": 0,
+      "candidate_exact": true,
+      "due_at_exact": true,
+      "same_finish": true
+    },
+    {
+      "synthetic_attempt": "5f420a83b23649d083698535731bbcc7",
+      "expected_stage": "Б4",
+      "actual_stage": "Б4",
+      "action": "callback_evening",
+      "job_state": "done",
+      "error_code": null,
+      "provider_valid": true,
+      "provider_attempts": 1,
+      "elapsed_ms": 971,
+      "proposal_changes": 0,
+      "proposal_issues": 0,
+      "candidate_exact": true,
+      "due_at_exact": true,
+      "same_finish": true
+    }
+  ],
+  "exit_code": 0
+}
