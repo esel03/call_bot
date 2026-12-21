@@ -1,0 +1,149 @@
+// Exercise actual manager controls against a local, disposable observation instance.
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+
+(async () => {
+  const base = process.env.CALL_BOT_UI_BASE || 'http://127.0.0.1:18082';
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_EXECUTABLE || '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    headless: true, args: ['--no-sandbox'],
+  });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    page.setDefaultTimeout(5000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const get = async route => (await page.request.get(base + route)).json();
+    const action = (act, id) => page.locator(`button[data-act="${act}"]${id === undefined ? '' : `[data-id="${id}"]`}:visible`).first();
+    const bind = path => page.locator(`[data-bind="${path}"]:visible`).first();
+    const openModal = page.locator('#dialog[open]');
+    const sheet = page.locator('#ed-detail[open]');
+    const submit = async () => openModal.locator('button[type="submit"]').click();
+    const tab = async name => action('tab', name).click();
+    const save = async () => {
+      await action('save').click();
+      await page.waitForFunction(() => /сохран[её]н/i.test(document.querySelector('#toast').innerText));
+      await page.waitForTimeout(100);
+    };
+    const apply = async () => {
+      await action('ed-apply').click();
+      await sheet.waitFor({ state: 'hidden' });
+    };
+    const tree = await get('/api/tree');
+    assert.equal(tree.studio.mode, 'observation');
+    assert.equal(tree.studio.dial, false);
+    const suffix = Date.now().toString(36);
+    const managerName = 'Обслуживание оборудования ' + suffix;
+    await page.goto(base + '/manager?screen=1');
+    await action('tree').click();
+    await action('new-manager').click();
+    await openModal.locator('[name=name]').fill(managerName);
+    await openModal.locator('[name=template]').selectOption('blank');
+    await submit();
+    await openModal.waitFor({ state: 'hidden' });
+    await page.locator('[data-array="p.skills"][value="external"]').check();
+    await bind('p.role').fill('Диспетчер сервисной службы');
+    await save();
+    const manager = (await get('/api/tree')).managers.find(m => m.name === managerName);
+    assert.ok(manager.profile.skills.includes('external'));
+    await action('new-campaign', manager.id).click();
+    await openModal.locator('[name=name]').fill('Заявки на сервис');
+    await openModal.locator('[name=template]').selectOption('blank');
+    await submit();
+    await openModal.waitFor({ state: 'hidden' });
+    await bind('c.blocks.dialogue.role').fill('Диспетчер сервисной службы');
+    await bind('c.blocks.dialogue.goal').fill('Принимать заявки на обслуживание');
+    await bind('c.blocks.dialogue.script').fill('Уточняйте оборудование и срок обслуживания.');
+    await save();
+    await tab('schema');
+    const fields = 'c.blocks.schema.fields';
+    await action('add-field', fields).click();
+    await bind(fields + '.0.label').fill('Приоритет');
+    await bind(fields + '.0.key').fill('priority');
+    await bind(fields + '.0.ask_in_call').check();
+    await bind(fields + '.0.required_for_completion').check();
+    await apply();
+    await action('add-field', fields).click();
+    await bind(fields + '.1.label').fill('Заявки');
+    await bind(fields + '.1.key').fill('requests');
+    await bind(fields + '.1.type').selectOption('array<object>');
+    await sheet.locator(`button[data-act=add-field][data-id="${fields}.1.fields"]`).click();
+    await bind(fields + '.1.fields.0.label').fill('Оборудование');
+    await bind(fields + '.1.fields.0.key').fill('equipment');
+    await bind(fields + '.1.fields.0.ask_in_call').check();
+    await bind(fields + '.1.fields.0.required_for_completion').check();
+    await apply();
+    await save();
+    await tab('funnel');
+    await action('ed-open', 'stages').click();
+    await bind('c.blocks.funnel.stages.0').fill('Принята');
+    await apply();
+    await action('add-rule', 'rules').click();
+    await bind('c.blocks.funnel.rules.0.rule_id').fill('needs_priority');
+    await apply();
+    await save();
+    await tab('knowledge');
+    await action('ed-open', 'upload').click();
+    await sheet.locator('#file-doc').setInputFiles({
+      name: 'Регламент.md', mimeType: 'text/markdown', buffer: Buffer.from('# Регламент\nПроверка каждые 30 дней.'),
+    });
+    await bind('docs.0.id').waitFor();
+    await apply();
+    await save();
+    await tab('tools');
+    const tool = 'c.blocks.actions.tools.0';
+    await action('add-tool').click();
+    await bind(tool + '.id').fill('service_read');
+    await bind(tool + '.url').fill('https://example.invalid/service');
+    await bind(tool + '.secret_ref').fill('SERVICE_TEST');
+    await bind(tool + '.success_status').fill('ok');
+    await sheet.locator(`[data-pair="${tool}.result_paths"][data-column="1"]`).fill('status');
+    await apply();
+    const write = 'c.blocks.actions.tools.1';
+    await action('add-tool').click();
+    await bind(write + '.id').fill('service_write');
+    await bind(write + '.mode').selectOption('write');
+    await bind(write + '.url').fill('https://example.invalid/service');
+    await bind(write + '.secret_ref').fill('SERVICE_TEST');
+    await bind(write + '.success_status').fill('ok');
+    await sheet.locator(`[data-pair="${write}.result_paths"][data-column="1"][data-index="0"]`).fill('status');
+    await sheet.locator(`[data-pair="${write}.result_paths"][data-column="1"][data-index="1"]`).fill('id');
+    await apply();
+    await save();
+    await action('publish').click();
+    await openModal.getByText('Публикация кампании', { exact: true }).waitFor();
+    await submit();
+    await openModal.waitFor({state:'hidden'});
+    const campaign = (await get('/api/tree')).managers.find(m => m.id === manager.id).campaigns[0];
+    const draft = await get('/api/campaigns/' + campaign.id);
+    const docs = await get('/api/campaigns/' + campaign.id + '/knowledge');
+    assert.equal(campaign.published_version, 1);
+    assert.equal(draft.template, 'blank');
+    assert.equal(draft.blocks.schema.fields[0].key, 'priority');
+    assert.equal(draft.blocks.schema.fields[1].type, 'array<object>');
+    assert.equal(draft.blocks.schema.fields[1].fields[0].key, 'equipment');
+    assert.equal(draft.blocks.funnel.rules[0].rule_id, 'needs_priority');
+    assert.equal(draft.blocks.funnel.stages[0], 'Принята');
+    assert.equal(draft.blocks.actions.tools[0].id, 'service_read');
+    assert.equal(draft.blocks.actions.tools[1].mode, 'write');
+    assert.equal(draft.blocks.actions.tools[1].consent_required, true);
+    assert.equal(draft.blocks.actions.tools[1].idempotency_header, 'Idempotency-Key');
+    assert.equal(docs.documents[0].id, 'Регламент');
+    await action('page', '1').click();
+    await action('q-import').click();
+    await openModal.locator('#q-raw').fill('Предприятие,Телефон,Часовой пояс\nСервис A,+12025550190,UTC\nСервис A,+12025550190,UTC');
+    await submit();
+    await openModal.getByText('Добавим 1 · Дубли 1 · Ошибки 0', {exact:true}).waitFor();
+    await submit();
+    await openModal.waitFor({state:'hidden'});
+    const queue = await get('/api/campaigns/' + campaign.id + '/queue');
+    assert.equal(queue.contacts.length, 1);
+    assert.equal(errors.length, 0, errors.join('\n'));
+    console.log(JSON.stringify({manager: manager.name, campaign: campaign.name, published: campaign.published_version,
+      schema: draft.blocks.schema.fields.map(f=>f.key), stage: draft.blocks.funnel.stages[0], rule: draft.blocks.funnel.rules[0].rule_id,
+      document: docs.documents[0].id, collection: draft.blocks.schema.fields[1].fields.map(f => f.key),
+      tools: draft.blocks.actions.tools.map(t => ({id:t.id, mode:t.mode, consent:t.consent_required, idempotency:t.idempotency_header})),
+      imported: queue.contacts.length, duplicate: 1,
+      uiMutations: true, apiReadsOnly: true, liveExecutor: false, errors}));
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exit(1); });
