@@ -236,6 +236,18 @@ class CampaignIntentRecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(proposal.action, 'chat')
         self.assertFalse(proposal.facts)
 
+        async def revoke(payload, schema):
+            if schema is CampaignTurnPlan:
+                return schema(action='revoke', reply='', tool_id='', inputs={})
+            self.assertIs(schema, CampaignExtraction)
+            return schema(cells={'a1':{'quote':'отзываю','value':None}},target_quote='наличие материала')
+
+        model._structured = revoke
+        proposal = await model.interpret_campaign(controller._context(), 'Сведения про наличие материала отзываю.',
+            ('revoke','clarify'))
+        self.assertEqual(proposal.action,'revoke')
+        self.assertEqual(proposal.address,FieldAddress(field_key='supply'))
+
     async def test_confirmation_is_resolved_against_delivered_readback_before_field_extraction(self):
         scope, snapshot = example()
         scripted = ScriptedModel()

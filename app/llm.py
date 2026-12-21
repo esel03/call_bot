@@ -402,7 +402,7 @@ class LlamaCpp:
         def cell_schema(field):
             quote = {'type':'string', 'maxLength':2048}
             value = {'type':'null'}
-            if field['type'] not in ('enum','boolean'):
+            if extract_action=='revoke' or field['type'] not in ('enum','boolean'):
                 return {'type':'object','properties':{'quote':quote,'value':value},
                         'required':['quote','value'],'additionalProperties':False}
             options = field['options'] if field['type']=='enum' else [True, False]
@@ -449,7 +449,7 @@ class LlamaCpp:
                     raise ValueError('Two independent values have overlapping quotations')
                 spans.append((start, end))
                 spec = field_spec(context['schema'], addresses[ref].table_key, addresses[ref].field_key)
-                if spec['type'] in ('enum','boolean'):
+                if extract_action!='revoke' and spec['type'] in ('enum','boolean'):
                     literal = normalize_quote(spec, cell.quote)
                     if literal is None:
                         unresolved_options.append(dict(ref=ref, label=spec.get('label',spec['key']),
