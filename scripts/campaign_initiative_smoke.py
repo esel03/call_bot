@@ -9,7 +9,7 @@ import httpx
 from agrobot.agro_template import build_agro_blocks
 from app.config import ROOT, Settings
 from app.prompts import Prompts
-from scripts.model_dialogue_smoke import ObservedModel, make_controller, run_case
+from scripts.model_dialogue_smoke import ObservedModel, equipment_blocks, knowledge_check, make_controller, run_case
 
 
 def procurement_check(controller, capture, result):
@@ -60,6 +60,11 @@ async def main(output):
                 make_controller(model, service_blocks()),
                 ['Слушаю вас, задавайте вопросы.', 'Покраска, 50 квадратных метров.',
                  'Да, площадь именно такая.', 'Две недели.', 'Можем завершить разговор.'], service_check),
+            await run_case(model, 'grounded counter-question followed by a compound answer',
+                make_controller(model, equipment_blocks(), knowledge=True),
+                ['А расскажите, как у вас устроен регламент обслуживания?',
+                 'Хорошо, тогда запишите трактор на три часа.', 'Да, столько времени вполне хватит.',
+                 'Других заявок сегодня нет.', 'Спасибо, до свидания.'], knowledge_check),
         ]
     report = {'model':Settings().llm_model,'cases':cases,'passed':all(c['passed'] for c in cases)}
     output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
