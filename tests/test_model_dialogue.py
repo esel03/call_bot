@@ -206,6 +206,22 @@ class CampaignIntentRecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(proposal.action, 'read')
         self.assertEqual(proposal.inputs, {'query':'регламент'})
 
+        async def partial_answer(payload, schema):
+            if schema is CampaignTurnPlan:
+                return schema(action='collect', reply='', tool_id='', inputs={})
+            self.assertIs(schema, CampaignExtraction)
+            data = json.loads(payload['messages'][1]['content'])
+            eligible = data['context']['addresses']
+            if len(eligible)==1:
+                return schema(cells={eligible[0]['ref']:{'quote':'Компрессор','value':None}},target_quote='')
+            return schema(cells={f['ref']:{'quote':'3 часа' if f['field_key']=='duration' else '', 'value':None}
+                                 for f in eligible},target_quote='')
+
+        model._structured = partial_answer
+        proposal = await model.interpret_campaign(context, 'Компрессор на 3 часа.', ('answer','collect','chat','clarify'))
+        self.assertEqual({f.address.field_key:f.quote for f in proposal.facts},
+                         {'machine':'Компрессор','duration':'3 часа'})
+
     async def test_enum_extraction_is_constrained_by_configured_options_and_empty_assent_continues(self):
         scope, snapshot = example()
         blocks = deepcopy(snapshot.blocks)

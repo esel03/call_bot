@@ -354,6 +354,20 @@ class LlamaCpp:
                      not addresses[d['ref']].item_id or addresses[d['ref']].item_id == current_address.item_id)]
             facts, target_quote = await self._extract_campaign_fields(
                 context, compact, eligible, addresses, text, history, extract_action)
+            if facts and extract_action in ('answer','collect') and current:
+                # When a multi-value answer contains later parameters, the
+                # extractor sometimes neglects the very field that was asked.
+                # Give that field a focused literal extraction before moving on.
+                active = next((d for d in eligible if d['ref']==current), None)
+                if active and not any(f.address==addresses[current] for f in facts):
+                    recovered, _ = await self._extract_campaign_fields(
+                        context, compact, [active], addresses, text, history, extract_action)
+                    for fact in recovered:
+                        left = text.index(fact.quote)
+                        right = left + len(fact.quote)
+                        if all(right <= text.index(other.quote) or left >= text.index(other.quote)+len(other.quote)
+                               for other in facts):
+                            facts.append(fact)
             if facts and extract_action in ('answer','collect'):
                 return SemanticProposal(action='collect', facts=facts)
             if len(facts) == 1:
@@ -532,7 +546,8 @@ class LlamaCpp:
             answer = ''
         # A question must be delivered in the question slot, never concealed
         # in a meandering answer. The exact business readback stays intact.
-        if '?' in answer or (ask and (not question.endswith('?') or question.count('?') != 1)):
+        if ('?' in answer or (ask and (not question.endswith('?') or question.count('?') != 1 or
+                                        re.search(r'[.!]\s+(?=[А-ЯЁA-Z])', question)))):
             return outcome
         if required_text:
             if answer == required_text or required_text in answer:
