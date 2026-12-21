@@ -1,7 +1,7 @@
 """Run one isolated, synthetic, real SIP callback and pause its future successor."""
 
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -12,7 +12,7 @@ import httpx
 from sip_stand_smoke import command_id, request, result_summary, start_campaign
 
 
-FIXTURES = ('+12025550193', '+12025550191')
+FIXTURES = ('+12025550193', '+12025550191', '+12025550190')
 
 
 def main(output, timeout, fixture):
@@ -26,7 +26,7 @@ def main(output, timeout, fixture):
         if not tree['studio']['dial']:
             raise RuntimeError('Live dialer unavailable')
         client.headers.update({'x-csrf-token': tree['csrf'], 'content-type': 'application/json'})
-        cid, run_id = start_campaign(client, [fixture])
+        cid, run_id = start_campaign(client, [fixture], manager_name='Анна' if fixture == '+12025550190' else None)
         path = '/api/campaigns/' + cid
         try:
             deadline = time.monotonic() + timeout
@@ -59,8 +59,9 @@ def main(output, timeout, fixture):
     assert result['result_axes']['next_action'] == 'schedule_date', 'Confirmed callback not demonstrated'
     jobs = report['successors_before_pause']
     assert len(jobs) == 1, 'Expected exactly one successor job'
-    due = datetime.fromisoformat(jobs[0]['due_at'])
-    assert due.hour == 18 and due.minute == 30, 'Unexpected promised slot'
+    due = datetime.fromisoformat(jobs[0]['due_at']).astimezone(timezone.utc)
+    expected_date = (datetime.fromisoformat(result['ended_at']).astimezone(timezone.utc) + timedelta(days=1)).date()
+    assert (due.date(), due.hour, due.minute) == (expected_date, 18, 30), 'Unexpected promised slot'
     assert report['post_test_state'] == 'paused' and 'campaign' in report['pause_levels']
 
 

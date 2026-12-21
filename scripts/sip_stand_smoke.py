@@ -33,9 +33,9 @@ def request(client, method, url, data=None):
     return response.json()
 
 
-def start_campaign(client, numbers):
+def start_campaign(client, numbers, *, manager_name=None):
     mark = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
-    manager = request(client, 'POST', '/api/managers', dict(name='Локальный оператор ARI ' + mark,
+    manager = request(client, 'POST', '/api/managers', dict(name=manager_name or 'Локальный оператор ARI ' + mark,
                                                            template='agro', command_id=command_id()))
     campaign = request(client, 'POST', '/api/managers/' + manager['id'] + '/campaigns',
                        dict(name='Локальная приёмка SIP ' + mark, template='agro', command_id=command_id()))
@@ -68,6 +68,7 @@ def result_summary(client, cid, run_id):
     facts = []
     for row in attempts:
         item = {k: row[k] for k in ('attempt_id','phone_e164','status','ended_at','recording_state','has_refusal')}
+        item.update({k: row.get(k) for k in ('started_at', 'ringing_at', 'answered_at')})
         if row['ended_at']:
             detail = request(client, 'GET', path+'/attempts/'+row['attempt_id'])
             item['tracks'] = []
