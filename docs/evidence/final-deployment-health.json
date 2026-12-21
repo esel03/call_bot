@@ -1,0 +1,19 @@
+{
+  "runtime_revision": "cb883b10054744f9691e271667268b17fa30d595",
+  "original_wiki_http": 200,
+  "live_http": 200,
+  "observation_http": 200,
+  "pbx": "active",
+  "active_sip_channels": 0,
+  "active_sip_calls": 0,
+  "voice": {
+    "llm": {"model": "gigachat4", "state": "ready", "status": 200, "latency_ms": 5.7},
+    "asr": {"model": "Qwen/Qwen3-ASR-0.6B", "state": "ready", "status": 200, "latency_ms": 5.7},
+    "tts": {"provider": "speechkit", "state": "ready", "latency_ms": 86.6}
+  },
+  "post_call_configured": true,
+  "stalled_jobs": 0,
+  "unknown_actions": 0,
+  "paused_waiting_runs": 5,
+  "all_waiting_runs_paused": true
+}
