@@ -28,7 +28,8 @@ SERVICES = Services(None, None, None)
 def environment(path, **extra):
     return dict(CALL_BOT_DB=str(path / 'live.sqlite'), CALL_BOT_TEST_DB=str(path / 'test.sqlite'),
                 CALL_BOT_OWNER='owner', CALL_BOT_MODE='observation', CALL_BOT_ADMIN_HOSTS='',
-                CALL_BOT_ADMIN_PASSWORD='', CALL_BOT_ADMIN_USER='admin', CALL_BOT_SEED_AGRO='false',
+                CALL_BOT_ADMIN_PASSWORD='', CALL_BOT_ADMIN_USER='admin', CALL_BOT_PUBLIC_DEMO='false',
+                CALL_BOT_SEED_AGRO='false',
                 DEEPSEEK_API_KEY='', **extra)
 
 
@@ -159,6 +160,28 @@ asyncio.run(main())
                     self.assertEqual(denied.exception.code, 1008)
                     routes = {route.path for route in app.routes}
                     self.assertTrue({'/ws','/ws/v2','/ws/v3','/ws/campaign/{cid}'} <= routes)
+
+    def test_explicit_public_demo_supports_anonymous_management_and_preserves_origin_checks(self):
+        with TemporaryDirectory() as work, patch.dict(os.environ, environment(Path(work))):
+            with patch.dict(os.environ, {'CALL_BOT_ADMIN_HOSTS':'manager.example',
+                                         'CALL_BOT_PUBLIC_DEMO':'true', 'CALL_BOT_ADMIN_PASSWORD':'fixture-pass'}):
+                app = create_app(SETTINGS, SERVICES, lambda: object())
+                with TestClient(app, base_url='https://manager.example', client=('127.0.0.1', 12345)) as client:
+                    page = client.get('/manager', headers={'sec-fetch-site':'cross-site',
+                                      'sec-fetch-mode':'navigate', 'sec-fetch-dest':'document'})
+                    self.assertEqual(page.status_code, 200)
+                    self.assertNotIn('set-cookie', page.headers)
+                    self.assertEqual(client.get('/static/app.js').status_code, 200)
+                    self.assertEqual(client.get('/campaign-test').status_code, 200)
+                    tree = client.get('/api/tree').json()
+                    body = {'name':'Публичный тест','template':'agro'}
+                    self.assertEqual(client.post('/api/managers', json=body).status_code, 403)
+                    csrf = {'x-csrf-token':tree['csrf']}
+                    self.assertEqual(client.post('/api/managers', json=body,
+                        headers={**csrf,'origin':'https://foreign.example'}).status_code, 403)
+                    self.assertEqual(client.post('/api/managers', json=body,
+                        headers={**csrf,'origin':'https://manager.example'}).status_code, 200)
+                    self.assertEqual(client.get('/api/tree', headers={'host':'foreign.example'}).status_code, 401)
 
 
 class SnapshotTests(unittest.IsolatedAsyncioTestCase):

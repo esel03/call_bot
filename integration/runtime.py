@@ -76,9 +76,10 @@ class IntegrationRuntime:
         if self.mode not in ("observation", "live"):
             raise ValueError("unsupported CALL_BOT_MODE")
         self.allowed_hosts = csv_env("CALL_BOT_ADMIN_HOSTS")
+        self.public_demo = os.getenv("CALL_BOT_PUBLIC_DEMO", "false").casefold() == "true"
         self.admin_password = os.getenv("CALL_BOT_ADMIN_PASSWORD", "")
         self.admin_user = os.getenv("CALL_BOT_ADMIN_USER", "admin")
-        if self.allowed_hosts and not self.admin_password:
+        if self.allowed_hosts and not self.admin_password and not self.public_demo:
             raise ValueError("external management hosts require authentication")
         self.cookie = secrets.token_urlsafe(32)
         self.skills = csv_env("CALL_BOT_SKILLS", "prices,availability,catalogue,external")
@@ -260,7 +261,7 @@ class IntegrationRuntime:
         if not local_host and host not in self.allowed_hosts:
             return False
         connection = HTTPConnection(scope)
-        if not self.admin_password:
+        if self.public_demo or not self.admin_password:
             return bool(connection.client and connection.client.host in ("127.0.0.1", "::1"))
         if hmac.compare_digest(connection.cookies.get("call_bot_admin", ""), self.cookie):
             return True
@@ -338,7 +339,7 @@ class ManagementDispatch:
                   ("; Secure" if host in runtime.allowed_hosts else "")).encode("ascii")
 
         async def send_with_cookie(event):
-            if event["type"] == "http.response.start" and runtime.admin_password:
+            if event["type"] == "http.response.start" and runtime.admin_password and not runtime.public_demo:
                 event = dict(event, headers=[*event["headers"], (b"set-cookie", cookie)])
             await send(event)
         target = runtime.management if managed else self.app
