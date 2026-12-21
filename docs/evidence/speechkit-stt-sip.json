@@ -1,0 +1,287 @@
+{
+  "fixture": "+12025550179",
+  "passed": true,
+  "monitor_only": false,
+  "campaign_id": "b239d108b6874104a1f4e0cedec29e60",
+  "run_id": "c57ef0d503fd4869a8ff62324a946819",
+  "attempt_id": "7b40af73f8fc41f7a6fa281b53082b1c",
+  "axes": {
+    "next_action": "complete",
+    "refusal_status": "active",
+    "stage": "Новая",
+    "technical_status": "answered"
+  },
+  "items": [
+    {
+      "fields": {
+        "machine": {
+          "clarifications": 0,
+          "reason": null,
+          "source": [
+            {
+              "attempt_id": "7b40af73f8fc41f7a6fa281b53082b1c",
+              "source_id": "transcript:7b40af73f8fc41f7a6fa281b53082b1c:6",
+              "turn_id": "6",
+              "revision": 0,
+              "quote": "токарный станок",
+              "start_char": 36,
+              "end_char": 51,
+              "role": "statement"
+            },
+            {
+              "attempt_id": "7b40af73f8fc41f7a6fa281b53082b1c",
+              "source_id": "transcript:7b40af73f8fc41f7a6fa281b53082b1c:6",
+              "turn_id": "6",
+              "revision": 0,
+              "quote": "оборудование 1 позиции",
+              "start_char": 10,
+              "end_char": 32,
+              "role": "answer"
+            }
+          ],
+          "status": "confirmed",
+          "unit": null,
+          "value": "токарный станок",
+          "wiki_observation": {
+            "attempt_id": "7b40af73f8fc41f7a6fa281b53082b1c",
+            "observation_id": "5b60290e04b94aa7a788f2409c37e4f7"
+          }
+        }
+      },
+      "item_id": "f71c4d13784f498c9b0d8b3eaa480554"
+    },
+    {
+      "fields": {
+        "machine": {
+          "clarifications": 0,
+          "reason": null,
+          "source": {
+            "attempt_id": "7b40af73f8fc41f7a6fa281b53082b1c",
+            "source_id": "transcript:7b40af73f8fc41f7a6fa281b53082b1c:4",
+            "turn_id": "4",
+            "revision": 0,
+            "quote": "Фрезерный станок",
+            "start_char": 0,
+            "end_char": 16,
+            "role": "statement"
+          },
+          "status": "confirmed",
+          "unit": null,
+          "value": "Фрезерный станок",
+          "wiki_observation": {
+            "attempt_id": "7b40af73f8fc41f7a6fa281b53082b1c",
+            "observation_id": "c0e59320fe4a421581989ad676977083"
+          }
+        }
+      },
+      "item_id": "c285889cac9143de8d9e6e608d26db49"
+    }
+  ],
+  "recording_state": "ready",
+  "transcripts": [
+    {
+      "direction": "out",
+      "end_ms": 5555,
+      "revision": 1,
+      "speaker": "agent",
+      "start_ms": 435,
+      "text": "Здравствуйте! Меня зовут Олег. Какое оборудование?",
+      "track_id": "out",
+      "turn_id": "1",
+      "utterance_id": "out:1:1:1",
+      "audio_start_ms": 0,
+      "audio_end_ms": 5120
+    },
+    {
+      "direction": "in",
+      "end_ms": 10517,
+      "revision": 0,
+      "speaker": "customer",
+      "start_ms": 8955,
+      "text": "Трактор для ремонта",
+      "track_id": "in",
+      "turn_id": "2",
+      "utterance_id": "2",
+      "audio_start_ms": 8500,
+      "audio_end_ms": 10060
+    },
+    {
+      "direction": "out",
+      "end_ms": 16033,
+      "revision": 1,
+      "speaker": "agent",
+      "start_ms": 11933,
+      "text": "Да, конечно. Что-нибудь ещё потребуется?",
+      "track_id": "out",
+      "turn_id": "2",
+      "utterance_id": "out:2:1:2",
+      "audio_start_ms": 5120,
+      "audio_end_ms": 9220
+    },
+    {
+      "direction": "in",
+      "end_ms": 22135,
+      "revision": 0,
+      "speaker": "customer",
+      "start_ms": 21321,
+      "text": "Да верно",
+      "track_id": "in",
+      "turn_id": "3",
+      "utterance_id": "3",
+      "audio_start_ms": 20860,
+      "audio_end_ms": 21660
+    },
+    {
+      "direction": "out",
+      "end_ms": 26887,
+      "revision": 1,
+      "speaker": "agent",
+      "start_ms": 23307,
+      "text": "Понял, какое оборудование требуется обслужить?",
+      "track_id": "out",
+      "turn_id": "3",
+      "utterance_id": "out:3:1:3",
+      "audio_start_ms": 9220,
+      "audio_end_ms": 12800
+    },
+    {
+      "direction": "in",
+      "end_ms": 28855,
+      "revision": 0,
+      "speaker": "customer",
+      "start_ms": 28175,
+      "text": "Фрезерный станок",
+      "track_id": "in",
+      "turn_id": "4",
+      "utterance_id": "4",
+      "audio_start_ms": 27700,
+      "audio_end_ms": 28380
+    },
+    {
+      "direction": "out",
+      "end_ms": 36181,
+      "revision": 1,
+      "speaker": "agent",
+      "start_ms": 30421,
+      "text": "Понял, по фрезерному станку пока всё. Хотите добавить что-нибудь ещё?",
+      "track_id": "out",
+      "turn_id": "4",
+      "utterance_id": "out:4:1:4",
+      "audio_start_ms": 12800,
+      "audio_end_ms": 18560
+    },
+    {
+      "direction": "in",
+      "end_ms": 40278,
+      "revision": 0,
+      "speaker": "customer",
+      "start_ms": 39735,
+      "text": "На этом все",
+      "track_id": "in",
+      "turn_id": "5",
+      "utterance_id": "5",
+      "audio_start_ms": 39260,
+      "audio_end_ms": 39800
+    },
+    {
+      "direction": "out",
+      "end_ms": 47092,
+      "revision": 1,
+      "speaker": "agent",
+      "start_ms": 41352,
+      "text": "Сведения собраны. Есть ли изменения или можно завершить разговор?",
+      "track_id": "out",
+      "turn_id": "5",
+      "utterance_id": "out:5:1:5",
+      "audio_start_ms": 18560,
+      "audio_end_ms": 24300
+    },
+    {
+      "direction": "in",
+      "end_ms": 54714,
+      "revision": 0,
+      "speaker": "customer",
+      "start_ms": 50781,
+      "text": "Исправьте оборудование 1 позиции на токарный станок",
+      "track_id": "in",
+      "turn_id": "6",
+      "utterance_id": "6",
+      "audio_start_ms": 50300,
+      "audio_end_ms": 54220
+    },
+    {
+      "direction": "out",
+      "end_ms": 66541,
+      "revision": 1,
+      "speaker": "agent",
+      "start_ms": 56581,
+      "text": "Понял, по первой позиции оборудование исправлено на токарный станок. Сведения собраны — есть изменения или можно завершать?",
+      "track_id": "out",
+      "turn_id": "6",
+      "utterance_id": "out:6:1:6",
+      "audio_start_ms": 24300,
+      "audio_end_ms": 34260
+    }
+  ],
+  "audio_tracks": [
+    {
+      "track_id": "in",
+      "rate": 16000,
+      "frames": 1186368,
+      "sha256": "d379c9c68b3c71bcab70cb7a4084bce41449ac67ccbc67bf7c0e88e37e5d0651",
+      "digest_matches": true
+    },
+    {
+      "track_id": "out",
+      "rate": 16000,
+      "frames": 548160,
+      "sha256": "f083a4f103b1c43aad0b0b42132a66db0b55147e9e8747bc9f0422988169f488",
+      "digest_matches": true
+    }
+  ],
+  "source_checks": [
+    {
+      "item_id": "f71c4d13784f498c9b0d8b3eaa480554",
+      "source_attempt_id": "7b40af73f8fc41f7a6fa281b53082b1c",
+      "source_id": "transcript:7b40af73f8fc41f7a6fa281b53082b1c:6",
+      "status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "clip_start_ms": 50300,
+      "clip_end_ms": 54220
+    },
+    {
+      "item_id": "f71c4d13784f498c9b0d8b3eaa480554",
+      "source_attempt_id": "7b40af73f8fc41f7a6fa281b53082b1c",
+      "source_id": "transcript:7b40af73f8fc41f7a6fa281b53082b1c:6",
+      "status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "clip_start_ms": 50300,
+      "clip_end_ms": 54220
+    },
+    {
+      "item_id": "c285889cac9143de8d9e6e608d26db49",
+      "source_attempt_id": "7b40af73f8fc41f7a6fa281b53082b1c",
+      "source_id": "transcript:7b40af73f8fc41f7a6fa281b53082b1c:4",
+      "status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "clip_start_ms": 27700,
+      "clip_end_ms": 28380
+    }
+  ],
+  "exports": [
+    {
+      "format": "json",
+      "status": 200,
+      "bytes": 3697
+    },
+    {
+      "format": "csv",
+      "status": 200,
+      "bytes": 1854
+    }
+  ],
+  "post_test_state": "paused"
+}
