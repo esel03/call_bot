@@ -38,8 +38,10 @@ async function showTestResult(attemptId) {
       const item = await response.json();
       if (item.result) {
         $("test-status").textContent = "Результат принят. Состояние очереди: " + item.job.state;
-        $("test-data").textContent = JSON.stringify({decision:item.result, provenance:item.materials?.provenance,
-          conflicts:item.materials?.conflicts, transcript:item.materials?.capture?.transcripts}, null, 2);
+        $("test-data").textContent = JSON.stringify({decision:item.result, job:item.job,
+          provenance:item.materials?.provenance, conflicts:item.materials?.conflicts,
+          transcript:item.materials?.capture?.transcripts, tool_receipts:item.materials?.capture?.tool_receipts,
+          playback:item.materials?.capture?.playback}, null, 2);
         $("test-audio").replaceChildren();
         for (const track of item.materials?.packet?.materials?.audio_refs || []) {
           const audio = document.createElement("audio"); audio.controls = true; audio.src = base + "/audio/" + encodeURIComponent(track);
