@@ -1,0 +1,25 @@
+{
+  "runtime_revision": "02d2971ddb80dd9a4db18603071b58da2995b20f",
+  "public_url": "https://136.234.89.74/manager",
+  "public_demo": true,
+  "anonymous_manager_http": 200,
+  "anonymous_api_http": 200,
+  "cross_site_top_level_http": 200,
+  "https_certificate_verified": true,
+  "integrated_tests": 116,
+  "test_failures": 0,
+  "chromium": {
+    "anonymous": true,
+    "manager_http": 200,
+    "heading": "Результаты",
+    "managers": 19,
+    "browser_test_http": 200,
+    "attempt": "dfb7388b0c9349b6843b990d13870b40",
+    "playback_acks": 2,
+    "postcall": "done",
+    "provider_valid": true,
+    "live_queue_unchanged": true,
+    "errors": 0,
+    "tls_verified": true
+  }
+}
