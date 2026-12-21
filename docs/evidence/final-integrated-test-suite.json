@@ -1,0 +1,25 @@
+{
+  "revision": "ddadbfa11d4989fb80b99d046d29ae218ac4ea49",
+  "macos_python311": {
+    "tests": 111,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "node_pcm": {
+    "tests": 3,
+    "passed": 3
+  },
+  "cloud_docker_python312": {
+    "tests": 111,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "skip_reason": "ffmpeg not installed in web image; optional Qwen tempo test passed in local environment"
+  },
+  "previous_cloud": {
+    "tests": 109,
+    "errors": 2,
+    "reason": "Completed media task done callback not yet drained on Python 3.12. Fixed dc5d788 and verified on container."
+  }
+}
