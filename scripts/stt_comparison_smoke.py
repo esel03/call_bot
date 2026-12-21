@@ -1,6 +1,7 @@
 """Compare STT providers on the same authorized synthetic telephone corpus."""
 import argparse
 import asyncio
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -53,12 +54,15 @@ async def compare(args):
     raw = [(reference, (args.fixtures / f'{prefix}-{index}.sln16').read_bytes())
            for index, reference in enumerate(references, 1)]
     settings = Settings()
-    pcm, digest = load_fixture(args.db, '32f06903a3db4e758c584c9e15d230d6')
+    if args.sip_pcm:
+        pcm = args.sip_pcm.read_bytes()
+    else:
+        pcm, _ = load_fixture(args.db, '32f06903a3db4e758c584c9e15d230d6')
     captured = extract(pcm, settings)
     if len(captured) != 4:
         raise ValueError(f'Expected four utterances from the authorized SIP recording, got {len(captured)}')
     report = {'sources': ['G.711 8 kHz round-trip plus deployed Silero VAD', 'authorized synthetic SIP capture'],
-              'sip_recording_sha256': digest, 'vad_end_silence_ms': settings.vad_end_silence_ms,
+              'sip_pcm_sha256': sha256(pcm).hexdigest(), 'vad_end_silence_ms': settings.vad_end_silence_ms,
               'providers': {}}
     async with httpx.AsyncClient() as client:
         for name in ('qwen', 'speechkit'):
@@ -94,5 +98,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--fixtures', type=Path, required=True)
     parser.add_argument('--db', type=Path, default=Path('/state/live.sqlite'))
+    parser.add_argument('--sip-pcm', type=Path, help='Authorized synthetic capture exported by load_fixture')
     parser.add_argument('--output', type=Path, required=True)
     asyncio.run(compare(parser.parse_args()))

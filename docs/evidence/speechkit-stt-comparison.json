@@ -1,0 +1,242 @@
+{
+  "sources": [
+    "G.711 8 kHz round-trip plus deployed Silero VAD",
+    "authorized synthetic SIP capture"
+  ],
+  "sip_pcm_sha256": "24c8b907e2b046bca9f0f8abb3533d00d6549d1aba1aec127c14e51b21adf01e",
+  "vad_end_silence_ms": 480,
+  "providers": {
+    "qwen": {
+      "model": "Qwen/Qwen3-ASR-0.6B",
+      "checks": [
+        {
+          "source": "g711",
+          "utterance": 1,
+          "reference": "Трактор для ремонта.",
+          "vad_utterances": 1,
+          "recognized_pcm_ms": 2240,
+          "asr": "Трактор для ремонта.",
+          "word_errors": 0,
+          "reference_words": 3,
+          "elapsed_ms": 652
+        },
+        {
+          "source": "g711",
+          "utterance": 2,
+          "reference": "Да, верно.",
+          "vad_utterances": 1,
+          "recognized_pcm_ms": 2048,
+          "asr": "Да, верно.",
+          "word_errors": 0,
+          "reference_words": 2,
+          "elapsed_ms": 443
+        },
+        {
+          "source": "g711",
+          "utterance": 3,
+          "reference": "Фрезерный станок.",
+          "vad_utterances": 1,
+          "recognized_pcm_ms": 2016,
+          "asr": "Фрезерный станок.",
+          "word_errors": 0,
+          "reference_words": 2,
+          "elapsed_ms": 441
+        },
+        {
+          "source": "g711",
+          "utterance": 4,
+          "reference": "На этом всё.",
+          "vad_utterances": 1,
+          "recognized_pcm_ms": 1792,
+          "asr": "На этом все.",
+          "word_errors": 0,
+          "reference_words": 3,
+          "elapsed_ms": 267
+        },
+        {
+          "source": "g711",
+          "utterance": 5,
+          "reference": "Исправьте оборудование первой позиции на токарный станок.",
+          "vad_utterances": 1,
+          "recognized_pcm_ms": 4736,
+          "asr": "Исправьте оборудование первой позиции на токарный станок.",
+          "word_errors": 0,
+          "reference_words": 7,
+          "elapsed_ms": 891
+        },
+        {
+          "source": "g711",
+          "utterance": 6,
+          "reference": "На этом всё.",
+          "vad_utterances": 1,
+          "recognized_pcm_ms": 1792,
+          "asr": "На этом все.",
+          "word_errors": 0,
+          "reference_words": 3,
+          "elapsed_ms": 280
+        },
+        {
+          "source": "sip_capture",
+          "utterance": 1,
+          "reference": "Трактор для ремонта.",
+          "asr": "Трактор для ремонта.",
+          "finalization_ms": 121,
+          "word_errors": 0,
+          "reference_words": 3,
+          "elapsed_ms": 385
+        },
+        {
+          "source": "sip_capture",
+          "utterance": 2,
+          "reference": "Да, верно.",
+          "asr": "Да, верно.",
+          "finalization_ms": 136,
+          "word_errors": 0,
+          "reference_words": 2,
+          "elapsed_ms": 233
+        },
+        {
+          "source": "sip_capture",
+          "utterance": 3,
+          "reference": "Фрезерный станок.",
+          "asr": "Фрезерный станок",
+          "finalization_ms": 128,
+          "word_errors": 0,
+          "reference_words": 2,
+          "elapsed_ms": 263
+        },
+        {
+          "source": "sip_capture",
+          "utterance": 4,
+          "reference": "На этом всё.",
+          "asr": "На этом все.",
+          "finalization_ms": 109,
+          "word_errors": 0,
+          "reference_words": 3,
+          "elapsed_ms": 215
+        }
+      ],
+      "utterances": 10,
+      "exact": 10,
+      "word_error_rate": 0.0,
+      "median_elapsed_ms": 332,
+      "median_finalization_ms_sip": 124
+    },
+    "speechkit": {
+      "model": "general",
+      "checks": [
+        {
+          "source": "g711",
+          "utterance": 1,
+          "reference": "Трактор для ремонта.",
+          "vad_utterances": 1,
+          "recognized_pcm_ms": 2240,
+          "asr": "Трактор для ремонта",
+          "word_errors": 0,
+          "reference_words": 3,
+          "elapsed_ms": 893
+        },
+        {
+          "source": "g711",
+          "utterance": 2,
+          "reference": "Да, верно.",
+          "vad_utterances": 1,
+          "recognized_pcm_ms": 2048,
+          "asr": "Да верно",
+          "word_errors": 0,
+          "reference_words": 2,
+          "elapsed_ms": 863
+        },
+        {
+          "source": "g711",
+          "utterance": 3,
+          "reference": "Фрезерный станок.",
+          "vad_utterances": 1,
+          "recognized_pcm_ms": 2016,
+          "asr": "Фрезерный станок",
+          "word_errors": 0,
+          "reference_words": 2,
+          "elapsed_ms": 654
+        },
+        {
+          "source": "g711",
+          "utterance": 4,
+          "reference": "На этом всё.",
+          "vad_utterances": 1,
+          "recognized_pcm_ms": 1792,
+          "asr": "На этом все",
+          "word_errors": 0,
+          "reference_words": 3,
+          "elapsed_ms": 742
+        },
+        {
+          "source": "g711",
+          "utterance": 5,
+          "reference": "Исправьте оборудование первой позиции на токарный станок.",
+          "vad_utterances": 1,
+          "recognized_pcm_ms": 4736,
+          "asr": "Исправьте оборудование 1 позиции на токарный станок",
+          "word_errors": 1,
+          "reference_words": 7,
+          "elapsed_ms": 1463
+        },
+        {
+          "source": "g711",
+          "utterance": 6,
+          "reference": "На этом всё.",
+          "vad_utterances": 1,
+          "recognized_pcm_ms": 1792,
+          "asr": "На этом все",
+          "word_errors": 0,
+          "reference_words": 3,
+          "elapsed_ms": 859
+        },
+        {
+          "source": "sip_capture",
+          "utterance": 1,
+          "reference": "Трактор для ремонта.",
+          "asr": "Трактор для ремонта",
+          "finalization_ms": 535,
+          "word_errors": 0,
+          "reference_words": 3,
+          "elapsed_ms": 542
+        },
+        {
+          "source": "sip_capture",
+          "utterance": 2,
+          "reference": "Да, верно.",
+          "asr": "Да верно",
+          "finalization_ms": 579,
+          "word_errors": 0,
+          "reference_words": 2,
+          "elapsed_ms": 584
+        },
+        {
+          "source": "sip_capture",
+          "utterance": 3,
+          "reference": "Фрезерный станок.",
+          "asr": "Фрезерный станок",
+          "finalization_ms": 871,
+          "word_errors": 0,
+          "reference_words": 2,
+          "elapsed_ms": 876
+        },
+        {
+          "source": "sip_capture",
+          "utterance": 4,
+          "reference": "На этом всё.",
+          "asr": "На этом все",
+          "finalization_ms": 469,
+          "word_errors": 0,
+          "reference_words": 3,
+          "elapsed_ms": 473
+        }
+      ],
+      "utterances": 10,
+      "exact": 9,
+      "word_error_rate": 0.0333,
+      "median_elapsed_ms": 800,
+      "median_finalization_ms_sip": 557
+    }
+  }
+}
