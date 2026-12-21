@@ -137,6 +137,7 @@ class DialogueController:
         self._turn_revisions = {}
         self._delivered = {}
         self._invalidated = set()
+        self._wait_ids = set()
         self._failures = {}
         self._last_fact = {}
         self._refusal_reason = None
@@ -180,13 +181,16 @@ class DialogueController:
         return self._question
 
     def _response(self, text, *, terminal=False, sources=()):
-        if len(text) > 1000:
+        wait_chars = sum(len(response.text) + 1 for response in self._speech
+                         if response.turn_id == self._current_turn and response.response_id in self._wait_ids)
+        if len(text) + wait_chars > 1000:
             self._issues.append('speech_limit_exceeded')
             self._status, self._terminal = 'manager_review', True
             self._pending, self._question = None, None
             text, terminal = 'Сведения требуют уточнения менеджера.', True
         self._epoch += 1
-        if self._active_response is not None and self._active_response.response_id not in self._delivered:
+        if (self._active_response is not None and self._active_response.response_id not in self._delivered
+                and self._active_response.response_id not in self._wait_ids):
             self._invalidated.add(self._active_response.response_id)
         result = SpeechResponse(scope=self.scope, response_id=_id(), turn_id=self._current_turn or 'opening',
                                 playback_epoch=self._epoch, question_id=self._question.id if self._question else None,
@@ -198,6 +202,19 @@ class DialogueController:
         if self._pending:
             self._pending.response_id = result.response_id
         return result
+
+    def _wait_response(self):
+        # The filler is a separate planned speech segment, never a question or
+        # confirmation. The subsequent business response may be planned before
+        # the filler has actually played; transport acknowledgement remains scoped.
+        self._epoch += 1
+        response = SpeechResponse(scope=self.scope, response_id=_id(), turn_id=self._current_turn,
+                                  playback_epoch=self._epoch, state_version=self._state_version,
+                                  text='Секунду, уточню информацию.')
+        self._speech.append(response)
+        self._wait_ids.add(response.response_id)
+        self._active_response = response
+        return response
 
     def _question_text(self):
         if self._question is None:
@@ -269,8 +286,10 @@ class DialogueController:
         if observation in self._playback:
             return False
         self._playback.append(observation)
-        if (observation.status == 'delivered' and self._active_response is response and
-                response.response_id not in self._invalidated and observation.delivered_text == response.text):
+        active = self._active_response is response or (response.response_id in self._wait_ids and
+                                                         response.turn_id == self._current_turn)
+        if (observation.status == 'delivered' and active and response.response_id not in self._invalidated
+                and observation.delivered_text == response.text):
             evidence = EvidenceRef(evidence_id=_id(), kind='speech_delivery', scope=self.scope,
                                    response_id=response.response_id, playback_epoch=response.playback_epoch,
                                    segment_index=observation.segment_index,
@@ -305,13 +324,18 @@ class DialogueController:
                 return
             response = self._active_response
             if response_id is not None and response_id != response.response_id:
-                return
+                response = next((r for r in self._speech if r.response_id == response_id), None)
+                if response is None or response.turn_id != self._current_turn:
+                    return
             self._state_version += 1
-            if response.response_id in self._delivered:
-                return
-            self._record_playback(PlaybackObservation(scope=self.scope, response_id=response.response_id,
-                                  playback_epoch=response.playback_epoch, status='interrupted',
-                                  delivered_at_ms=_instant()))
+            for planned in self._speech:
+                if planned.turn_id != response.turn_id or planned.response_id in self._delivered:
+                    continue
+                if planned.response_id in self._invalidated:
+                    continue
+                self._record_playback(PlaybackObservation(scope=self.scope, response_id=planned.response_id,
+                                      playback_epoch=planned.playback_epoch, status='interrupted',
+                                      delivered_at_ms=_instant()))
 
     def _make_observation(self, addr, value, status, refs, transcript, question_id, supersedes=None):
         item = Observation(observation_id=_id(), address=addr, value=value, status=status,
@@ -632,9 +656,9 @@ class DialogueController:
             if not self.semantic_model:
                 return self._callback(transcript, '')
             return None
-        if self._knowledge_enabled() and _REFERENCE_REQUEST.search(spoken):
+        if _REFERENCE_REQUEST.search(spoken):
             direct = _REFERENCE_QUERY.fullmatch(transcript.text)
-            if direct and not _COMMERCIAL.search(transcript.text):
+            if self._knowledge_enabled() and direct and not _COMMERCIAL.search(transcript.text):
                 return self._knowledge_request(transcript, direct.group(1).strip(' ?!.'))
             if self.semantic_model:
                 return None
@@ -995,7 +1019,7 @@ class DialogueController:
         task.add_done_callback(self._effect_tasks.discard)
         return task
 
-    async def on_final(self, transcript, *, turn_id=None, capture_epoch=0, revision=0):
+    async def on_final(self, transcript, *, turn_id=None, capture_epoch=0, revision=0, on_wait=None):
         if isinstance(transcript, str):
             transcript = FinalTranscript(scope=self.scope, turn_id=str(turn_id or _id()),
                                          capture_epoch=capture_epoch, revision=revision, text=transcript,
@@ -1047,7 +1071,19 @@ class DialogueController:
             # Once consent/refusal has been recorded, revoking audio must not
             # undo the durable write or operational refusal. Late receipts are
             # retained but cannot cause speech in a newer generation.
-            receipt, error = await asyncio.shield(self._submit_effect(effect))
+            operation = self._submit_effect(effect)
+            if on_wait is not None and effect.intent is not None:
+                done, _ = await asyncio.wait((operation,), timeout=1.0)
+                if not done:
+                    async with self._lock:
+                        if self._state_version != version or self._finished is not None:
+                            raise StaleTurn('Tool wait is from an obsolete turn')
+                        # Recheck after acquiring the lock: never announce an
+                        # artificial wait if the tool already returned.
+                        filler = None if operation.done() else self._wait_response()
+                    if filler is not None:
+                        await on_wait(filler)
+            receipt, error = await asyncio.shield(operation)
             async with self._lock:
                 if self._state_version != version or self._finished is not None:
                     raise StaleTurn('Obsolete effect result')

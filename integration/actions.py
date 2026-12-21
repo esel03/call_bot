@@ -168,8 +168,8 @@ class CampaignActions:
         mid, cid = snapshot["manager_id"], snapshot["campaign_id"]
         versions = snapshot["kb_versions"]
         with closing(KnowledgeStore(self.knowledge_db)) as store:
-            rows = store.search(query, manager_id=mid, manager_version=versions[mid], campaign_id=cid,
-                                campaign_version=versions[cid], commercial=False)
+            rows = store.search(query, manager_id=mid, manager_version=versions.get(mid, 0), campaign_id=cid,
+                                campaign_version=versions.get(cid, 0), commercial=False)
         # Preserve source identity and a verbatim excerpt. Only noncommercial
         # knowledge is exposed here; commercial data requires declared lookup.
         keys = ("scope", "owner_id", "version", "document_id", "locator", "commercial")

@@ -273,6 +273,115 @@ class BusinessDialog(unittest.IsolatedAsyncioTestCase):
             _resolve_semantic_proposal(SemanticWireProposal(action='correct', quote='7 часов',
                                        address_ref='requests/foreign/duration'), refs, utterance)
 
+    async def test_published_knowledge_read_from_pinned_csv_json_markdown(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from agrobot.knowledge import KnowledgeStore
+        from integration.actions import CampaignActions
+        view = self.snapshot.model_dump(mode='json')
+        view['kb_versions'] = {'manager': 1, 'campaign': 1}
+        view['blocks']['schema'] = {'fields': [{'key': 'duration', 'type': 'number', 'label': 'длительность',
+                                              'unit': 'ч', 'ask_in_call': True, 'required_for_completion': True}]}
+        view['blocks']['funnel'] = {'stages': ['new']}
+        with TemporaryDirectory() as work:
+            path = Path(work) / 'campaign.sqlite'
+            store = KnowledgeStore(path)
+            try:
+                store.publish('manager', 'manager', 0, [dict(id='md', format='markdown', commercial=False,
+                              content='Видеосвязь доступна по расписанию.')])
+                store.publish('campaign', 'campaign', 0, [
+                    dict(id='data', format='json', commercial=False, content='{"calendar":"Календарь работает ежедневно."}'),
+                    dict(id='csv', format='csv', commercial=False, content='topic,description\nПочта,Почта проверяется утром.'),
+                    dict(id='price', format='markdown', commercial=True, content='Видеосвязь цена 500 рублей.')])
+                store.publish('manager', 'manager', 1, [dict(id='md', format='markdown', commercial=False,
+                              content='Видеосвязь отключена навсегда.')])
+            finally:
+                store.close()
+            effects = CampaignActions(path, Path(work) / 'actions.sqlite', view, self.scope)
+            controller = DialogueController(view, self.scope, effects=effects)
+            await controller.on_delivery((await controller.start_call()).response_id)
+            await controller.on_delivery((await controller.on_final('5 ч')).response_id)
+            reply = await controller.on_final('Что такое Видеосвязь?')
+            self.assertIn('доступна по расписанию', reply.text)
+            self.assertNotIn('отключена', reply.text)
+            self.assertNotIn('500 рублей', reply.text)
+            # The output must repeat the still-unconfirmed numeric readback.
+            self.assertIn('5 ч', reply.text)
+            await controller.on_interrupt(reply.response_id)
+            self.assertFalse(await controller.on_delivery(reply.response_id))
+            await controller.on_delivery((await controller.on_final('да')).response_id)
+            self.assertIsNone(controller.card['duration'])
+            await controller.on_delivery((await controller.on_final('да')).response_id)
+            self.assertEqual(controller.card['duration'], 5)
+            self.assertIn('работает ежедневно', (await controller.on_final('Что такое Календарь?')).text)
+            self.assertIn('проверяется утром', (await controller.on_final('Что такое Почта?')).text)
+            capture = await controller.finish()
+            refs = [ref for ref in capture.evidence if ref.kind == 'knowledge_fragment']
+            self.assertEqual({ref.document_id for ref in refs}, {'md', 'data', 'csv'})
+            self.assertEqual({ref.version for ref in refs}, {1})
+
+    async def test_wait_phrase_is_distinct_from_confirmed_business_readback(self):
+        view = self.snapshot.model_dump(mode='json')
+        view['kb_versions'] = {'manager': 1, 'campaign': 1}
+        view['blocks']['schema'] = {'fields': [{'key': 'duration', 'type': 'number', 'label': 'длительность',
+                                              'unit': 'ч', 'ask_in_call': True, 'required_for_completion': True}]}
+        view['blocks']['funnel'] = {'stages': ['new']}
+        pending = asyncio.Event()
+        announced = asyncio.Event()
+        fillers = []
+        async def effects(effect):
+            await pending.wait()
+            return ToolReceipt(receipt_id='knowledge-receipt', tool_call_id=effect.intent.tool_call_id,
+                               scope=self.scope, mode='read', outcome='succeeded', result={'rows': [
+                                   dict(scope='manager', owner_id='manager', version=1, commercial=False,
+                                        document_id='doc', locator='block:1', fragment='Часы работы указаны на стенде.')]})
+        async def notify(response):
+            fillers.append(response)
+            announced.set()
+        controller = DialogueController(view, self.scope, effects=effects)
+        await controller.on_delivery((await controller.start_call()).response_id)
+        await controller.on_delivery((await controller.on_final('5 ч')).response_id)
+        task = asyncio.create_task(controller.on_final('Что такое Часы работы?', on_wait=notify))
+        await asyncio.wait_for(announced.wait(), timeout=2)
+        self.assertEqual(len(fillers), 1)
+        filler = fillers[0]
+        self.assertIsNone(filler.question_id)
+        pending.set()
+        final = await task
+        self.assertNotEqual(filler.response_id, final.response_id)
+        self.assertTrue(await controller.on_delivery(filler.response_id))
+        await controller.on_delivery((await controller.on_final('да')).response_id)
+        self.assertIsNone(controller.card['duration'])
+        await controller.on_delivery((await controller.on_final('да')).response_id)
+        self.assertEqual(controller.card['duration'], 5)
+
+    async def test_wait_phrase_cancel_preserves_late_effect_receipt(self):
+        view = self.snapshot.model_dump(mode='json')
+        view['kb_versions'] = {'manager': 1, 'campaign': 1}
+        pending = asyncio.Event()
+        announced = asyncio.Event()
+        fillers = []
+        async def effects(effect):
+            await pending.wait()
+            return ToolReceipt(receipt_id='late', tool_call_id=effect.intent.tool_call_id,
+                               scope=self.scope, mode='read', outcome='succeeded', result={'rows': []})
+        async def notify(response):
+            fillers.append(response)
+            announced.set()
+        controller = DialogueController(view, self.scope, effects=effects)
+        await controller.on_delivery((await controller.start_call()).response_id)
+        task = asyncio.create_task(controller.on_final('Что такое Видеосвязь?', on_wait=notify))
+        await asyncio.wait_for(announced.wait(), timeout=2)
+        await controller.on_interrupt(fillers[0].response_id)
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        self.assertFalse(await controller.on_delivery(fillers[0].response_id))
+        pending.set()
+        capture = await controller.finish()
+        self.assertEqual([receipt.receipt_id for receipt in capture.tool_receipts], ['late'])
+        self.assertEqual(len(capture.speech), 2)
+
     async def test_tool_receipt_requires_external_identity(self):
         with self.assertRaises(ValueError):
             ToolReceipt(receipt_id='r', tool_call_id='t', scope=self.scope, mode='write', outcome='succeeded')
