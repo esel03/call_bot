@@ -6,6 +6,7 @@ Host MixMonitor measures actual digital RTP-side speech at the subscriber.
 import argparse
 import datetime as dt
 from hashlib import sha256
+import io
 import json
 from math import ceil, sqrt
 from pathlib import Path
@@ -16,7 +17,7 @@ import wave
 
 import requests
 
-PHONES = ('+12025550195', '+12025550194')
+PHONES = ('+12025550195', '+12025550194', '+12025550192')
 BASE = 'http://127.0.0.1:8002'
 
 
@@ -120,11 +121,21 @@ def main():
         receiver=max(candidates,key=lambda p:p.stat().st_mtime);transmitter=receiver.with_name(receiver.name.replace('-received.wav','-transmitted.wav'))
         rx,rx_meta=read_rms(receiver);tx,tx_meta=read_rms(transmitter)
         fields=((detail or {}).get('result') or {}).get('fields',{})
+        tracks=[]
+        for track in (detail or {}).get('tracks', []):
+            audio=client.get(BASE+'/api/campaigns/'+cid+'/attempts/'+attempt['attempt_id']+'/audio/'+track['track_id'],timeout=20)
+            audio.raise_for_status()
+            actual_hash=sha256(audio.content).hexdigest()
+            with wave.open(io.BytesIO(audio.content)) as stream:
+                tracks.append(dict(track_id=track['track_id'],sample_rate=stream.getframerate(),frames=stream.getnframes(),
+                                   start_ms=track['start_ms'],end_ms=track['end_ms'],sha256=actual_hash,
+                                   digest_matches=actual_hash==track['sha256']))
         result={'campaign_id':cid,'run_id':run_id,'attempt_id':attempt['attempt_id'],'fixture':phone,'status':attempt['status'],
                 'ended_at':attempt['ended_at'],'recording_state':attempt['recording_state'],'transcripts':len([u for u in (detail or {}).get('utterances',[]) if u['speaker']=='customer']),
                 'field_value_count':sum(v.get('value') is not None for k,v in fields.items() if k.startswith('value_')),
                 'confirmed_field_count':sum(v.get('status')=='confirmed' for k,v in fields.items() if k.startswith('value_')),
                 'pending_evidence_field_count':sum(v.get('status')=='pending_evidence' for k,v in fields.items() if k.startswith('value_')),
+                'app_tracks': tracks,
                 'measurement':'Actual synchronized MixMonitor digital SIP receiver/transmitter. 20 ms frames; primary RMS threshold 200, additional thresholds sensitivity. Overlaps/missing audio excluded.',
                 'receiver':rx_meta,'transmitter':tx_meta,'primary':measure(rx,tx,200),'sensitivity':[measure(rx,tx,t) for t in (100,300)]}
         args.output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')

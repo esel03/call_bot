@@ -12,12 +12,12 @@ import httpx
 from sip_stand_smoke import command_id, request, result_summary, start_campaign
 
 
-FIXTURE = '+12025550193'
+FIXTURES = ('+12025550193', '+12025550191')
 
 
-def main(output, timeout):
+def main(output, timeout, fixture):
     if (os.environ.get('CALL_BOT_MODE') != 'live'
-            or FIXTURE not in os.environ.get('CALL_BOT_ALLOWED_TARGETS', '').split(',')):
+            or fixture not in os.environ.get('CALL_BOT_ALLOWED_TARGETS', '').split(',')):
         raise RuntimeError('The dedicated local callback fixture must be authorized')
     report = {}
     with httpx.Client(auth=(os.environ.get('CALL_BOT_ADMIN_USER', 'admin'),
@@ -26,7 +26,7 @@ def main(output, timeout):
         if not tree['studio']['dial']:
             raise RuntimeError('Live dialer unavailable')
         client.headers.update({'x-csrf-token': tree['csrf'], 'content-type': 'application/json'})
-        cid, run_id = start_campaign(client, [FIXTURE])
+        cid, run_id = start_campaign(client, [fixture])
         path = '/api/campaigns/' + cid
         try:
             deadline = time.monotonic() + timeout
@@ -45,7 +45,7 @@ def main(output, timeout):
                 request(client, 'POST', path + '/commands', dict(kind='pause', level='campaign',
                         version=queue['version'], run_id=run_id, command_id=command_id()))
             queue = request(client, 'GET', path + '/queue?run_id=' + run_id)
-            report.update(campaign_id=cid, run_id=run_id, fixture=FIXTURE, post_test_state=queue['state'],
+            report.update(campaign_id=cid, run_id=run_id, fixture=fixture, post_test_state=queue['state'],
                           pause_levels=queue['pauses'], successors_after_pause=[job for job in queue['jobs']
                           if job['basis'] == 'schedule_date'])
             output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
@@ -68,5 +68,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=Path('/tmp/callbot-sip-callback.json'))
     parser.add_argument('--timeout', type=int, default=90)
+    parser.add_argument('--fixture', choices=FIXTURES, default=FIXTURES[0])
     args = parser.parse_args()
-    main(args.output, args.timeout)
+    main(args.output, args.timeout, args.fixture)
