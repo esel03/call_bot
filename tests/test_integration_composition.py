@@ -126,6 +126,12 @@ asyncio.run(main())
                     auth = ('admin','fixture-pass')
                     manager_page = client.get('/manager', auth=auth)
                     self.assertEqual(manager_page.status_code, 200)
+                    navigation = {'sec-fetch-site':'cross-site', 'sec-fetch-mode':'navigate',
+                                  'sec-fetch-dest':'document'}
+                    self.assertEqual(client.get('/manager', auth=auth, headers=navigation).status_code, 200)
+                    self.assertEqual(client.get('/api/tree', auth=auth, headers=navigation).status_code, 403)
+                    self.assertEqual(client.get('/manager', auth=auth,
+                        headers={**navigation, 'sec-fetch-dest':'iframe'}).status_code, 403)
                     diagnostic = client.get('/api/diagnostics', auth=auth)
                     self.assertEqual(diagnostic.status_code, 200)
                     self.assertEqual(set(diagnostic.json()), {'providers','queue'})

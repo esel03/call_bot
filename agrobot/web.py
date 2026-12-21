@@ -138,19 +138,20 @@ def create_app(db_path, *, owner_id='local', dids=None, lines=None, skills=None,
     async def guard(request: Request, call_next):
         headers = request.headers
         host = headers.get('host', '')
-        # A link in a messenger opens a top-level document from another site.
-        # Only the two public HTML views are navigable this way. API calls,
-        # frames, mutations and private deployments retain their original checks.
-        public_page = (getattr(app.state, 'public_demo', False) and request.method == 'GET'
-                       and request.url.path in ('/', '/phone-test/')
-                       and headers.get('sec-fetch-mode') == 'navigate'
-                       and headers.get('sec-fetch-dest') == 'document')
+        # A link from another site can open an authenticated manager document.
+        # The integration dispatch has already checked its Basic/cookie access.
+        navigable_page = (request.method == 'GET'
+                          and headers.get('sec-fetch-mode') == 'navigate'
+                          and headers.get('sec-fetch-dest') == 'document'
+                          and ((integration is not None and request.url.path == '/')
+                               or (getattr(app.state, 'public_demo', False)
+                                   and request.url.path in ('/', '/phone-test/'))))
         extra_hosts = integration.allowed_hosts if integration is not None else ()
         accepted_origins = (None, request.url.scheme + '://' + host)
         if host in extra_hosts:
             accepted_origins += ('https://' + host,)
         if (not (_HOST.fullmatch(host) or host in extra_hosts) or not request.client or request.client.host not in ('127.0.0.1', '::1')
-                or (not public_page and headers.get('sec-fetch-site', 'none') not in ('none', 'same-origin'))
+                or (not navigable_page and headers.get('sec-fetch-site', 'none') not in ('none', 'same-origin'))
                 or headers.get('origin') not in accepted_origins):
             return _error(403, 'Доступ разрешён только с локального адреса приложения')
         if request.method not in ('GET', 'HEAD'):
