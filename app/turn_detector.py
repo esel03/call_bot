@@ -22,7 +22,16 @@ class AcousticTurnDetector:
         self.end_threshold = settings.vad_end_threshold
         self.min_speech = ceil(settings.vad_min_speech_ms / FRAME_MS)
         self.end_silence = ceil(settings.vad_end_silence_ms / FRAME_MS)
-        self.pre_roll = deque(maxlen=ceil(settings.vad_pre_roll_ms / FRAME_MS) + self.min_speech)
+        self.pre_roll_frames = ceil(settings.vad_pre_roll_ms / FRAME_MS) + self.min_speech
+        # Ordinary speech can contain unvoiced phoneme transitions. Keep a
+        # bounded extra 160 ms of possible onset, including the same extra
+        # audio when the ordinary detector eventually accepts the turn.
+        capture_gap = min(5, self.min_speech - 1) if self.min_speech >= 4 else 0
+        self.capture_window = deque(maxlen=self.min_speech + capture_gap)
+        # One alignment frame preserves the beginning of a syllable straddling
+        # the 32 ms inference boundary, while strict barge keeps its old span.
+        capture_padding = capture_gap + 1 if capture_gap else 0
+        self.pre_roll = deque(maxlen=self.pre_roll_frames + capture_padding)
         self.remainder = bytearray()
         self.candidate = 0
         self.candidate_gap = False
@@ -30,6 +39,25 @@ class AcousticTurnDetector:
         self.silence: list[PCMInputChunk] = []
         self.suppressed = False
         self.quiet = 0
+
+    def _capture_ready(self, probability):
+        self.capture_window.append(probability)
+        return (probability >= self.end_threshold
+                and sum(value >= self.end_threshold for value in self.capture_window) >= self.min_speech
+                and sum(value >= self.start_threshold for value in self.capture_window) >= ceil(self.min_speech / 2))
+
+    def _strict_ready(self, probability, threshold):
+        if probability >= threshold:
+            self.candidate += 1
+        elif (probability >= self.end_threshold and self.candidate >= ceil(self.min_speech / 2)
+              and not self.candidate_gap):
+            # Retain one ambiguous transition, but require every high frame
+            # when interrupting playback or using a very short onset window.
+            self.candidate_gap = True
+        else:
+            self.candidate = 0
+            self.candidate_gap = False
+        return self.candidate >= self.min_speech
 
     def feed(self, chunk: PCMInputChunk, *, assistant_active: bool = False) -> tuple[UtteranceSignal, ...]:
         self.remainder.extend(chunk.data)
@@ -52,27 +80,22 @@ class AcousticTurnDetector:
             return
         if not self.active_frames:
             self.pre_roll.append(frame.data)
-            threshold = self.barge_threshold if assistant_active else self.start_threshold
-            if probability >= threshold:
-                self.candidate += 1
-            elif (probability >= self.end_threshold and self.candidate >= ceil(self.min_speech / 2)
-                  and not self.candidate_gap):
-                # One uncertain 32 ms frame within an established speech
-                # candidate can be a syllable transition. During ordinary
-                # capture it may complete the requested speech interval after
-                # all other frames were convincingly voiced. A short noise
-                # candidate or barge-in still needs the full high-frame count.
-                self.candidate_gap = True
-                if (not assistant_active and self.candidate >= 3
-                        and self.candidate == self.min_speech - 1):
-                    self.candidate += 1
-            else:
+            if not assistant_active and self.capture_window.maxlen > self.min_speech:
                 self.candidate = 0
                 self.candidate_gap = False
-            if self.candidate >= self.min_speech:
-                self.active_frames = len(self.pre_roll)
-                events.append(UtteranceStarted(PCMInputChunk(b"".join(self.pre_roll))))
+                ready = self._capture_ready(probability)
+            else:
+                self.capture_window.clear()
+                threshold = self.barge_threshold if assistant_active else self.start_threshold
+                ready = self._strict_ready(probability, threshold)
+            if ready:
+                onset = list(self.pre_roll)
+                if assistant_active:
+                    onset = onset[-self.pre_roll_frames:]
+                self.active_frames = len(onset)
+                events.append(UtteranceStarted(PCMInputChunk(b"".join(onset))))
                 self.pre_roll.clear()
+                self.capture_window.clear()
                 self.candidate = 0
                 self.candidate_gap = False
             return

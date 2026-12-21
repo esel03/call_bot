@@ -67,7 +67,7 @@ class DetectorTests(unittest.TestCase):
         self.assertTrue(idle.feed(PCMInputChunk(VOICE * 2)))
         self.assertEqual(active.feed(PCMInputChunk(VOICE * 2), assistant_active=True), ())
 
-    def test_one_uncertain_syllable_frame_does_not_discard_real_speech_candidate(self):
+    def test_one_uncertain_syllable_frame_does_not_weaken_barge_candidate(self):
         class SequenceVAD:
             def __init__(self, values):
                 self.values = iter(values)
@@ -79,11 +79,18 @@ class DetectorTests(unittest.TestCase):
         probabilities = [.95] * 6 + [.59] + [.95] * 2
         detector = AcousticTurnDetector(SequenceVAD(probabilities), config)
         for _ in range(8):
-            self.assertEqual(detector.feed(PCMInputChunk(VOICE)), ())
-        self.assertIsInstance(detector.feed(PCMInputChunk(VOICE))[0], UtteranceStarted)
+            self.assertEqual(detector.feed(PCMInputChunk(VOICE), assistant_active=True), ())
+        start = detector.feed(PCMInputChunk(VOICE), assistant_active=True)[0]
+        self.assertIsInstance(start, UtteranceStarted)
+        self.assertEqual(len(start.audio.data), min(9,detector.pre_roll_frames)*len(VOICE))
         detector = AcousticTurnDetector(SequenceVAD([.95] * 6 + [.59, .59] + [.95] * 2), config)
         for _ in range(10):
-            self.assertEqual(detector.feed(PCMInputChunk(VOICE)), ())
+            self.assertEqual(detector.feed(PCMInputChunk(VOICE), assistant_active=True), ())
+        detector = AcousticTurnDetector(SequenceVAD([0.] * 20 + [.95] * 8), config)
+        for _ in range(27):
+            self.assertEqual(detector.feed(PCMInputChunk(VOICE), assistant_active=True), ())
+        start = detector.feed(PCMInputChunk(VOICE), assistant_active=True)[0]
+        self.assertEqual(len(start.audio.data), detector.pre_roll_frames * len(VOICE))
 
     def test_ordinary_final_syllable_frame_can_finish_capture_without_weakening_barge_in(self):
         class SequenceVAD:
@@ -108,6 +115,21 @@ class DetectorTests(unittest.TestCase):
         for _ in range(3):
             self.assertEqual(short_noise.feed(PCMInputChunk(VOICE)), ())
 
+    def test_ordinary_rolling_window_rejects_scattered_noises_and_low_confidence_only(self):
+        class SequenceVAD:
+            def __init__(self, values):
+                self.values = iter(values)
+
+            def probability(self, _frame):
+                return next(self.values)
+
+        config = settings(vad_min_speech_ms=250, vad_end_silence_ms=480)
+        for values in ([.95, .55, 0., 0., 0., 0., 0., 0.] * 10, [.59] * 30,
+                       [.95, 0., .95, 0., .95, 0., .95, 0.] * 10):
+            detector = AcousticTurnDetector(SequenceVAD(values), config)
+            for _ in values:
+                self.assertEqual(detector.feed(PCMInputChunk(VOICE)), ())
+
     def test_local_sip_synthetic_recording_preserves_four_complete_utterances(self):
         # Captured from isolated local +12025550195, four repeated synthetic
         # pronunciations of «Образец» and a truncated fifth at fixture hangup.
@@ -124,28 +146,39 @@ class DetectorTests(unittest.TestCase):
         self.assertEqual(sum(isinstance(x, UtteranceStarted) for x in events), 4)
         self.assertEqual(sum(isinstance(x, UtteranceEnded) for x in events), 4)
 
-    def test_local_sip_table_recording_detects_the_third_synthetic_phrase(self):
-        # Exact application PCM from local +12025550181. The third of three
-        # synthetic phrases was transmitted but missed with eight strict VAD
-        # high frames. All input samples precede the verified terminal event.
+    def test_local_sip_table_recordings_preserve_early_syllables_and_the_fourth_phrase(self):
+        # Exact application PCM from local +12025550181 and +12025550180.
+        # The third phrase triggered late, clipping its initial syllable, and
+        # the fourth had several weak voiced frames between two strong runs.
         from app.vad import SileroModel
+        from app.turn_detector import FRAME_BYTES
         config = settings(vad_min_speech_ms=250, vad_end_silence_ms=480, vad_pre_roll_ms=500)
-        detector = AcousticTurnDetector(SileroModel(config.vad_model_path).create(), config)
-        fixture = Path(__file__).parent / 'fixtures' / 'sip_table_third_phrase.wav.gz'
-        with wave.open(io.BytesIO(gzip.decompress(fixture.read_bytes()))) as source:
-            self.assertEqual(source.getframerate(), 16000)
-            pcm = source.readframes(source.getnframes())
-        starts = []; ended = 0
-        for offset in range(0, len(pcm), 640):
-            data = pcm[offset:offset+640]
-            for event in detector.feed(PCMInputChunk(data)):
-                if isinstance(event, UtteranceStarted):
-                    starts.append(offset // 32)
-                elif isinstance(event, UtteranceEnded):
-                    ended += 1
-        self.assertEqual(len(starts), 3)
-        self.assertEqual(ended, 3)
-        self.assertTrue(27000 <= starts[-1] <= 28200)
+        for fixture_name, count in (('sip_table_third_phrase.wav.gz', 3), ('sip_table_fourth_phrase.wav.gz', 4)):
+            with self.subTest(fixture=fixture_name):
+                detector = AcousticTurnDetector(SileroModel(config.vad_model_path).create(), config)
+                fixture = Path(__file__).parent / 'fixtures' / fixture_name
+                with wave.open(io.BytesIO(gzip.decompress(fixture.read_bytes()))) as source:
+                    self.assertEqual(source.getframerate(), 16000)
+                    pcm = source.readframes(source.getnframes())
+                starts = []; ended = 0
+                for offset in range(0, len(pcm), FRAME_BYTES):
+                    for event in detector.feed(PCMInputChunk(pcm[offset:offset+FRAME_BYTES])):
+                        if isinstance(event, UtteranceStarted):
+                            right = offset + FRAME_BYTES
+                            left = right - len(event.audio.data)
+                            self.assertEqual(event.audio.data, pcm[left:right])
+                            starts.append(left // 32)
+                        elif isinstance(event, UtteranceEnded):
+                            ended += 1
+                self.assertEqual(len(starts), count)
+                self.assertEqual(ended, count)
+                # The actual active third PCM begins at about 26780 ms, and
+                # the fourth at 38460 ms. Both must be in buffered ASR audio.
+                self.assertLessEqual(starts[2], 26780)
+                self.assertGreater(starts[2], 26000)
+                if count == 4:
+                    self.assertLessEqual(starts[3], 38460)
+                    self.assertGreater(starts[3], 37500)
 
     def test_limit_suppresses_continuous_speech_until_silence(self):
         detector = AcousticTurnDetector(FakeVAD(), settings())
