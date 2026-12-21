@@ -133,6 +133,19 @@ def recipient(db, run, phone):
     return dict(row)
 
 
+def recovery_checks(db, run):
+    rows=db.execute('''SELECT e.request FROM attempt_events e JOIN attempt_runs r ON r.id=e.run
+        WHERE r.campaign_id=? AND r.run_id=? AND e.kind='recovery_checked' ORDER BY e.rowid''',
+        (run['campaign_id'],run['run_id']))
+    result=[]
+    for row in rows:
+        event=json.loads(row[0])
+        result.append(dict(check_id=event['check_id'],occurred_at=event['occurred_at'],
+            jobs=[{k:job.get(k) for k in ('job_id','attempt_id','state','held','line_check','holder','hold_until')}
+                  for job in event['jobs']]))
+    return result
+
+
 def clone_ringing(db_path, clone, aid):
     with closing(connect_readonly(db_path)) as db, closing(sqlite3.connect(clone)) as target:
         db.backup(target)
@@ -262,6 +275,37 @@ def main(args):
             assert report['postterminal_hold']['holder']==first['contacts'][FIXTURES[0]]
             assert datetime.fromisoformat(report['hold_job_before_pause']['dial_not_before'])>=datetime.fromisoformat(report['expected_hold_end'])
             assert clone.exists() and not attempts(client,hold)
+            with closing(connect_readonly(db_path)) as db:
+                for run in report['runs']:
+                    run['recovery_checks']=recovery_checks(db,run)
+                    assert run['recovery_checks'],'Expected actual startup recovery check'
+            if args.restart_hold:
+                # All SIP channels have reached terminal status, but the
+                # recipient claims and future retry timers are still live.
+                with closing(connect_readonly(db_path)) as db:
+                    report['hold_before_second_restart']=recipient(db,hold,FIXTURES[0])
+                assert report['hold_before_second_restart']['holder']==first['contacts'][FIXTURES[0]]
+                before_jobs={run['run_id']:[job['job_id'] for job in queue(client,run)['jobs']] for run in report['runs']}
+                assert datetime.fromisoformat(report['expected_hold_end'])>datetime.now(timezone.utc)+timedelta(seconds=45)
+                can_write=False
+                report['hold_restart_after']=restart(client,report['restart_after'])
+                can_write=True
+                for _ in range(16):
+                    with closing(connect_readonly(db_path)) as db:
+                        checks=[recovery_checks(db,run) for run in report['runs']]
+                    if all(len(new)>len(run['recovery_checks']) for new,run in zip(checks,report['runs'])):
+                        break
+                    time.sleep(.5)
+                else:
+                    raise TimeoutError('No recovery checks after the second restart')
+                with closing(connect_readonly(db_path)) as db:
+                    report['hold_after_second_restart']=recipient(db,hold,FIXTURES[0])
+                assert report['hold_before_second_restart']==report['hold_after_second_restart']
+                for run,new in zip(report['runs'],checks):
+                    run['recovery_after_hold_restart']=new[len(run['recovery_checks']):]
+                    assert [job['job_id'] for job in queue(client,run)['jobs']]==before_jobs[run['run_id']]
+                assert all(len(attempts(client,run))==1 for run in (first,second)) and not attempts(client,hold)
+                report['hold_restart_verified']=True
             for run in report['runs']:
                 pause(client,run)
                 assert run['paused']
@@ -285,4 +329,5 @@ if __name__=='__main__':
     parser.add_argument('--state-dir',type=Path,default=Path('/opt/call_bot-state'))
     parser.add_argument('--output',type=Path,default=Path('/tmp/callbot-queue-restart.json'))
     parser.add_argument('--authorize-restart',action='store_true')
+    parser.add_argument('--restart-hold',action='store_true',help='Also restart after both terminal facts while the recipient claim is still held')
     main(parser.parse_args())
