@@ -1,0 +1,11 @@
+{
+  "deployed_revision": "b9101cbaf93cb2c4f4f2fb4862c54276b0c9752b",
+  "profile": "wiki_qa",
+  "endpoint": "/ws",
+  "input": "Кто был первым космонавтом?",
+  "answer_chars": 130,
+  "sources": 2,
+  "wav_bytes": 639666,
+  "passed": true,
+  "method": "Original Wiki Q&A WebSocket in deployed observation runtime, real GigaChat4, Wikipedia and SpeechKit"
+}
