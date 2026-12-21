@@ -30,3 +30,32 @@ python scripts/browser_latency_smoke.py --samples 30 --output /tmp/browser-laten
 ```
 
 [Исходная серия JSON](browser-latency-smoke.json).
+
+## Цифровое воспроизведение в Chromium
+
+Отдельный прогон открывает штатный Wiki UI в headless Chromium через SSH-туннель к тому же интеграционному runtime. Тест использует синтетическую русскую реплику «Здравствуйте, рада познакомиться!», MediaStream вместо физического микрофона, исходный PCM AudioWorklet и штатный WS/player. Тестовый анализатор подключён ответвлением к источникам `AudioBufferSourceNode`, действительно подключённым к выходу WebAudio. Метрика измеряет последнюю речевую PCM-посылку (RMS >200 в PCM16) и начало цифровой энергии ответа (RMS >0,006, анализатор опрашивается каждые 5 мс). `playback_done` поступает через штатные события `onended` браузера. Все ответы без внешнего поиска.
+
+Воспроизведение на macOS с Chromium, ffmpeg, Node.js и `playwright-core` в отдельном test-only окружении:
+
+```sh
+npm install --prefix /tmp/callbot-playback playwright-core
+say -v Milena 'Здравствуйте, рада познакомиться!' -o /tmp/callbot-browser-social.aiff
+ffmpeg -y -i /tmp/callbot-browser-social.aiff -ar 16000 -ac 1 -c:a pcm_s16le /tmp/callbot-browser-social.wav
+ssh -N -L 18083:127.0.0.1:8002 root@136.234.89.74
+```
+
+В другом терминале из корня проекта:
+
+```sh
+NODE_PATH=/tmp/callbot-playback/node_modules \
+CALL_BOT_MIC_FIXTURE=/tmp/callbot-browser-social.wav \
+CALL_BOT_SAMPLES=30 \
+CALL_BOT_PLAYBACK_REPORT=/tmp/callbot-browser-playback.json \
+node scripts/browser_playback_smoke.cjs
+```
+
+Результат — 30/30 наблюдений с фактическим `playback_done`, медиана 1325,3 мс, P90 1348,2 мс, максимум 1368,8 мс. Все 30 быстрее 2 с. [JSON измерений](browser-playback-smoke.json).
+
+Можно задать путь до Chromium через `CHROMIUM_EXECUTABLE`. Обычная серия измеряет цифровой путь браузера на самостоятельном Wiki Q&A. Реальная акустика физического микрофона и динамиков и аналогичное измерение непосредственно в UI кампании требуют отдельного прогона.
+
+Отдельная проверка `CALL_BOT_BARGE_IN=1` на таком же подключении подаёт второй речевой образец после появления цифровой энергии первого ответа. Фиксируется последний энергичный отсчёт старого ответа после начала речевого PCM новой реплики. Наблюдалась отмена первого ответа, 414,2 мс до прекращения его цифровой энергии и 3312 мс цифровой тишины между ответами. Новый ответ завершился реальным `playback_done`. [JSON перебивания](browser-barge-smoke.json).

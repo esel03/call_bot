@@ -1,0 +1,22 @@
+{
+  "method": "Actual Chromium Wiki UI, synthetic microphone MediaStream to production PCM AudioWorklet, actual WebAudio energy at playback branch, real playback acknowledgements; digital browser device only",
+  "mode": "barge_in",
+  "samples": [
+    {
+      "trial": 1,
+      "latency_ms": 414.2,
+      "first_response_interrupted": true,
+      "new_playback_done": true,
+      "digital_silence_between_responses_ms": 3312
+    }
+  ],
+  "requested": 1,
+  "completed": 1,
+  "p90_ms": 414.2,
+  "max_ms": 414.2,
+  "complete": true,
+  "deployed_revision": "876090eb2dc28c4c2a7b2dbebcdcafe38238b193",
+  "fixture_sha256": "f28be2dbfb854930b9d1df0a8fe8983699df7b6bbb0d956b56b9585eed2f0c83",
+  "measurement_limit": "Digital Browser WebAudio in standalone Wiki Q&A over private SSH forwarding, synthetic MediaStream. Physical microphone and speakers were not measured.",
+  "within_500ms": true
+}
