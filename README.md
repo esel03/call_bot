@@ -2,6 +2,8 @@
 
 Код объединения из `SOURCE_REVISIONS.json` и двух исходных проектов. `app/` и `web/` сохраняют голосовой Q&A Wiki. `agrobot/` содержит кампании, схемы, очереди, телефонию и отчёты. `integration/` связывает контроллер, выбранные voice providers, действие, доставку и DeepSeek Post-Call. Legacy тесты Agro находятся в `agro_tests/`.
 
+Границы пакетов и поток событий описаны в [архитектуре](docs/architecture.md). Результаты реальных прогонов и статус требований собраны в [отчёте приёмки](docs/acceptance.md).
+
 ## Запуск объединённой системы
 
 1. Подготовьте `.env`, `.env.speechkit`, `.env.integrated`, `.env.deepseek` из примеров. Модели GigaChat4, Qwen3-ASR и TTS используют настройки `config/*.env`; для SpeechKit требуется действующий ключ. DeepSeek использует `deepseek-flash` (`https://api.deepseek.com`), отправка разрешённого контекста включается `DEEPSEEK_ALLOW_CONTEXT=true`.
