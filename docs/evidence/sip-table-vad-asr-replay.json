@@ -1,0 +1,29 @@
+{
+  "attempt_id": "32f06903a3db4e758c584c9e15d230d6",
+  "original_wav_sha256": "6095e8f55ae5a0ed35d3842443dcc9812b44f94f3e1c79b02d2f3fe34ad4f2cf",
+  "complete_utterances": 4,
+  "checks": [
+    {
+      "utterance": 3,
+      "source_buffer_start_ms": 26752,
+      "detector_end_ms": 28384,
+      "input_pcm_ms": 1312,
+      "input_pcm_sha256": "203ec20116771fbe75d27c544e6de261cbd0d6eda5d951bf5bc1ed3f2a6bf620",
+      "expected": "фрезерный станок",
+      "asr": "Фрезерный станок",
+      "exact": true
+    },
+    {
+      "utterance": 4,
+      "source_buffer_start_ms": 38304,
+      "detector_end_ms": 39808,
+      "input_pcm_ms": 1184,
+      "input_pcm_sha256": "0f2430d0345674ed3a0a046d3f6196d67732178ce56e007872f93375d78fcd5f",
+      "expected": "на этом все",
+      "asr": "На этом все.",
+      "exact": true
+    }
+  ],
+  "passed": true,
+  "live_originated_calls": 0
+}
