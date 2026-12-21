@@ -195,7 +195,7 @@ class LiveRuntime:
             # Resolve the selected providers for this pinned voice before
             # preparing the dedicated media endpoint.
             services = self.services_factory(snapshot['profile']['voice'])
-            policy = LinePolicy(voice=snapshot['profile']['voice'], stt_version=settings.stt_model,
+            policy = LinePolicy(voice=snapshot['profile']['voice'], stt_version=settings.active_stt_model,
                                 llm_model=settings.llm_model, llm_version=settings.llm_model,
                                 tts_model=settings.tts_provider, tts_version=settings.tts_model,
                                 threshold_ms=8000)

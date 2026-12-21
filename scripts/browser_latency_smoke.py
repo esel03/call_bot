@@ -234,7 +234,8 @@ async def benchmark(args):
             'limitations':['no human/acoustic output measurement','standalone Wiki dialogue, not campaign or SIP','repeated synthetic recordings','no business external API or DeepSeek'],
             'frame_ms':20,'input_rate_hz':16000,'output_rate_hz':24000,'vad':'silero',
             'vad_end_silence_ms':settings.vad_end_silence_ms,'vad_min_speech_ms':settings.vad_min_speech_ms,
-            'stt_model':settings.stt_model,'llm_model':settings.llm_model,'tts_provider':settings.tts_provider,
+            'stt_model':settings.active_stt_model,'stt_provider':settings.stt_provider,
+            'llm_model':settings.llm_model,'tts_provider':settings.tts_provider,
             'fixtures':[],'measurements':[],'stop_reason':None}
     try:
         fixtures=await _fixture_audio(settings)

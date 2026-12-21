@@ -19,6 +19,17 @@ from app.vad import SileroModel
 @asynccontextmanager
 async def build_services(client: httpx.AsyncClient, settings: Settings) -> AsyncIterator[Services]:
     async with AsyncExitStack() as stack:
+        if settings.stt_provider == "speechkit":
+            import grpc
+            from yandex.cloud.ai.stt.v3.stt_service_pb2_grpc import RecognizerStub
+            from app.speechkit_stt import SPEECHKIT_STT_ADDRESS, SpeechKitRecognizer
+
+            stt_channel = await stack.enter_async_context(grpc.aio.secure_channel(
+                SPEECHKIT_STT_ADDRESS, grpc.ssl_channel_credentials(),
+            ))
+            stt = SpeechKitRecognizer(settings, RecognizerStub(stt_channel))
+        else:
+            stt = MLXRecognizer(client, settings)
         if settings.tts_provider == "speechkit":
             import grpc
             from yandex.cloud.ai.tts.v3.tts_service_pb2_grpc import SynthesizerStub
@@ -31,7 +42,7 @@ async def build_services(client: httpx.AsyncClient, settings: Settings) -> Async
         else:
             tts = MLXSynthesizer(client, settings)
         yield Services(
-            stt=MLXRecognizer(client, settings),
+            stt=stt,
             tts=tts,
             dialogue=StandaloneDialogue(
                 LlamaCpp(client, settings, Prompts(settings.prompts_dir)),

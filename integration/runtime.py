@@ -152,9 +152,25 @@ class IntegrationRuntime:
             except (TimeoutError, ModuleError, httpx.HTTPError):
                 return dict(state="unavailable", error="provider_transport")
 
+        async def stt_health(client):
+            if self.settings.stt_provider == "qwen":
+                return await http_health(client, self.settings.stt_api_url or self.settings.audio_api_url)
+            at = perf_counter()
+            try:
+                async with asyncio.timeout(5):
+                    stream = await self.services.stt.open_stream()
+                    try:
+                        await stream.feed(PCMInputChunk(bytes(3200)))
+                        await stream.finish()
+                    finally:
+                        await stream.close()
+                return dict(state="ready", latency_ms=round((perf_counter() - at) * 1000, 1))
+            except (TimeoutError, ModuleError):
+                return dict(state="unavailable", error="provider_transport")
+
         async with httpx.AsyncClient(timeout=2, trust_env=False) as client:
             llm, asr, tts = await asyncio.gather(http_health(client, self.settings.llm_api_url),
-                http_health(client, self.settings.stt_api_url or self.settings.audio_api_url), tts_health())
+                stt_health(client), tts_health())
 
         def counts(db, statement, params):
             return {str(row[0]): row[1] for row in db.execute(statement, params)}
@@ -177,7 +193,8 @@ class IntegrationRuntime:
             if db.execute("SELECT 1 FROM sqlite_master WHERE name='integrated_tool_receipts'").fetchone():
                 unknown = db.execute("SELECT count(*) FROM integrated_tool_receipts WHERE owner_id=? AND (receipt IS NULL OR json_extract(receipt,'$.outcome')='unknown')", (self.owner,)).fetchone()[0]
         return dict(mode=self.mode, voice=dict(llm=dict(model=self.settings.llm_model, **llm),
-            asr=dict(model=self.settings.stt_model, **asr), tts=dict(provider=self.settings.tts_provider, **tts)),
+            asr=dict(provider=self.settings.stt_provider, model=self.settings.active_stt_model, **asr),
+            tts=dict(provider=self.settings.tts_provider, **tts)),
             queue=dict(runs=runs, jobs=jobs, dialer=self.live is not None),
             post_call=dict(configured=self.extractor.configured, model="deepseek-flash", live=live_jobs,
                            browser_test=tested, stalled_live=stalled_live, stalled_test=stalled_test,

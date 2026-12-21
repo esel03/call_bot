@@ -19,11 +19,10 @@ if str(ROOT) not in sys.path:
 
 from agrobot.evidence import get_audio
 from agrobot.field_values import canonical
-from app.bootstrap import build_detector_factory
+from app.bootstrap import build_detector_factory, build_services
 from app.config import Settings
 from app.contracts import PCMInputChunk,UtteranceAudio,UtteranceEnded,UtteranceStarted
 from app.conversation import ASR_BATCH_BYTES
-from app.stt import MLXRecognizer
 from app.turn_detector import FRAME_BYTES
 
 
@@ -67,8 +66,8 @@ async def replay(args):
                 checks=[],passed=False,live_originated_calls=0)
     try:
         assert len(segments)==4, 'Updated VAD must detect all four actual synthetic phrases'
-        async with httpx.AsyncClient() as client:
-            stt=MLXRecognizer(client,settings)
+        async with httpx.AsyncClient() as client, build_services(client, settings) as services:
+            stt=services.stt
             for idx,expected in ((2,'фрезерный станок'),(3,'на этом все')):
                 start,end,audio=segments[idx]
                 stream=await stt.open_stream()

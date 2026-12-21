@@ -15,11 +15,17 @@ class Settings(BaseSettings):
     audio_api_url: str = "http://127.0.0.1:8001/v1"
     stt_api_url: str = ""
     tts_api_url: str = ""
+    stt_provider: Literal["qwen", "speechkit"] = "qwen"
     stt_model: str = "mlx-community/Qwen3-ASR-0.6B-8bit"
     tts_model: str = "mlx-community/Qwen3-TTS-12Hz-0.6B-CustomVoice-8bit"
     tts_voice: str = "Ryan"
     tts_provider: Literal["qwen", "speechkit"] = "qwen"
     yc_speechkit_api_key: SecretStr | None = None
+    yc_speechkit_stt_api_key: SecretStr | None = None
+    speechkit_stt_model: str = "general"
+    speechkit_stt_language: str = "ru-RU"
+    speechkit_stt_timeout: float = Field(default=90, gt=0)
+    speechkit_stt_io_timeout: float = Field(default=8, gt=0)
     speechkit_tts_model: Literal["general"] = "general"
     speechkit_tts_voice: str = "masha"
     speechkit_tts_role: str = "friendly"
@@ -49,6 +55,10 @@ class Settings(BaseSettings):
     max_question_chars: int = Field(default=MAX_QUESTION_CHARS, gt=0, le=MAX_QUESTION_CHARS)
     history_turns: int = Field(default=12, gt=0)
     prompts_dir: Path = ROOT / "prompts"
+
+    @property
+    def active_stt_model(self) -> str:
+        return self.speechkit_stt_model if self.stt_provider == "speechkit" else self.stt_model
 
     @field_validator("speechkit_tts_remote_sample_rate")
     @classmethod
