@@ -14,7 +14,6 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 
 from .api_campaigns import Conflict, PublicationConflict, now
 from .api_reports import Reports
-from .api_studio import LocalStudio, StudioUnavailable, _studio_session
 
 
 _STATIC = Path(__file__).resolve().parent / 'static'
@@ -42,6 +41,7 @@ def _studio_body(request, body, required, optional=()):
         return data
     if len(sessions) != 1 or data.get('studio_session', sessions[0]) != sessions[0]:
         raise ValueError('studio_session: неоднозначный идентификатор сеанса')
+    from .api_studio import _studio_session
     return dict(data, studio_session=_studio_session(sessions[0]))
 
 
@@ -57,6 +57,7 @@ def create_app(db_path, *, owner_id='local', dids=None, lines=None, skills=None,
                 or executor.path != Path(db_path).resolve(strict=True)):
             raise ValueError('Исполнитель другой базы или другого владельца')
     if integration is None:
+        from .api_studio import LocalStudio, StudioUnavailable
         from .dual import Dual
         if dual is not None and dual_config is not None:
             raise ValueError('Укажите один источник разрешений')
@@ -170,9 +171,10 @@ def create_app(db_path, *, owner_id='local', dids=None, lines=None, skills=None,
         })
         return response
 
-    @app.exception_handler(StudioUnavailable)
-    async def unavailable(request, exc):
-        return _error(503, 'Локальная модель недоступна или её результат не прошёл проверку', 'studio')
+    if integration is None:
+        @app.exception_handler(StudioUnavailable)
+        async def unavailable(request, exc):
+            return _error(503, 'Локальная модель недоступна или её результат не прошёл проверку', 'studio')
 
     @app.exception_handler(PermissionError)
     @app.exception_handler(KeyError)
