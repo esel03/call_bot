@@ -1,6 +1,7 @@
 """Read-only campaign overview. Historical attempts and current review cards have different scopes."""
 
 from collections import Counter
+from itertools import chain
 from datetime import datetime, time, timedelta, timezone
 import json
 
@@ -23,12 +24,12 @@ _QUERY = '''SELECT a.attempt_id,a.run_id,a.manager_id,a.campaign_id,a.contact_id
             AND julianday(a.started_at)<julianday(?)'''
 
 
-def periods(instant, zone, days, end):
+def periods(instant, zone, days, end, *, include_today=False):
     """Two consecutive half-open local calendar intervals, even on a clock change."""
     today = instant.astimezone(zone).date()
     if end is not None and end >= today:
         raise ValueError('end: выберите завершённый день кампании')
-    stop = end + _DAY if end else today
+    stop = end + _DAY if end else today + _DAY if include_today else today
     try:
         start = stop - 2 * days * _DAY
         # A second of margin accommodates SQLite rounding sub-millisecond offsets.
@@ -71,6 +72,9 @@ def _callback(row, card):
     # The successor may already have been executed or replaced. Use the original receipt.
     plan = card.get('plan_ref') or {}
     action = card.get('axes', {}).get('next_action')
+    if card.get('mode') == 'browser_test':
+        return bool(action in ('callback_evening', 'schedule_date') and plan.get('basis') == action
+                    and plan.get('due_at') and plan.get('agreement_ref'))
     agreement = plan.get('time_agreement') or {}
     return bool(row['decision_id'] and card.get('decision_id') == row['decision_id']
                 and action in ('callback_evening', 'schedule_date') and plan.get('basis') == action
@@ -85,6 +89,8 @@ def _stage(card):
 
 def _count(counts, row, card, goal):
     counts['calls'] += 1
+    if 'mode' in row.keys() and row['mode'] == 'browser_test':
+        counts['test_calls'] += 1
     if row['reason']:
         counts['refusals'] += 1
         counts[row['reason']] += 1
@@ -110,8 +116,10 @@ def _count(counts, row, card, goal):
         counts['goal_hits'] += 1
 
 
-def _metrics(c, goal):
+def _metrics(c, goal, include_tests=False):
     values = {key: c[key] for key in _COUNTS}
+    if include_tests:
+        values['test_calls'] = c['test_calls']
     talk = c['talk_us'] / 1_000_000
     return dict(values, talk_sec=talk, avg_talk_sec=talk / c['measured'] if c['measured'] else None,
                 answer_rate_pct=100 * c['answered'] / c['calls'] if c['calls'] else None,
@@ -119,7 +127,7 @@ def _metrics(c, goal):
                 conversion_pct=100 * c['goal_hits'] / c['eligible'] if goal is not None and c['eligible'] else None)
 
 
-def aggregate(attempts, start, days, goal):
+def aggregate(attempts, start, days, goal, *, include_tests=False):
     buckets = [Counter() for _ in range(2 * days)]
     for index, row, card in attempts:
         _count(buckets[index], row, card, goal)
@@ -129,8 +137,8 @@ def aggregate(attempts, start, days, goal):
         total = Counter()
         for day in period:
             total.update(day)
-        totals = _metrics(total, goal)
-        points = [_metrics(day, goal) for day in period]
+        totals = _metrics(total, goal, include_tests)
+        points = [_metrics(day, goal, include_tests) for day in period]
         windows[name] = dict(start=(start + offset * _DAY).isoformat(),
                              end=(start + (offset + days - 1) * _DAY).isoformat(), totals=totals,
                              series={k: [point[k] for point in points] for k in totals})
@@ -234,18 +242,41 @@ def review_preview(db, actor, cid, view):
     return result
 
 
-def overview(db, actor, cid, instant, *, days, end, goal_stage):
+def overview(db, actor, cid, instant, *, days, end, goal_stage, browser_reports=None):
     view = publication.current_view(db, *evidence._scope(actor, cid))
     zone = resolve_timezone(None, view['delivery']['timezone'])
     goals = view['blocks']['funnel']['stages']
     if goal_stage is not None and goal_stage not in goals:
         raise ValueError('goal_stage: этап отсутствует в опубликованной воронке')
-    bounds = periods(instant, zone, days, end)
+    bounds = periods(instant, zone, days, end, include_today=browser_reports is not None)
     try:
         attempts = iter_attempts(db, actor, cid, zone, bounds)
-        windows = aggregate(attempts, bounds[0], days, goal_stage)
+        tests = []
+        if browser_reports is not None:
+            for attempt in browser_reports.attempts(actor):
+                row = attempt.summary()
+                row['reason'] = attempt.capture.refusal_reason if attempt.capture else None
+                row['snapshot'] = json.dumps(attempt.snapshot)
+                tests.append((row, attempt.result()))
+        start, stop, _, _ = bounds
+        test_period = [((day - start).days, row, card) for row, card in tests
+                       if start <= (day := _timestamp(row['started_at']).astimezone(zone).date()) < stop]
+        windows = aggregate(chain(attempts, test_period), start, days, goal_stage,
+                            include_tests=browser_reports is not None)
         review = review_preview(db, actor, cid, view)
         recent = recent_preview(db, actor, cid, view)
+        for row, card in tests:
+            label, subject = _subject(view, card, row) if card else (None, '—')
+            info = dict(attempt_id=row['attempt_id'], contact=row['enterprise'], subject=subject,
+                        started_at=row['started_at'], mode='browser_test')
+            recent.append(dict(info, status=row['status'], next_action=card['next_action'] if card else None))
+            if card and card['next_action'] == 'manager_review':
+                review['total'] += 1
+                review['rows'].append(dict(info, stage=_stage(card)))
+                if label and review['subject_label'] == 'Предмет':
+                    review['subject_label'] = label
+        recent = sorted(recent, key=lambda row: (_timestamp(row['started_at']), row['attempt_id']), reverse=True)[:5]
+        review['rows'] = sorted(review['rows'], key=lambda row: (_timestamp(row['started_at']), row['attempt_id']), reverse=True)[:5]
     except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError):
         # Do not expose a damaged result, transcript, or raw database value to the browser.
         raise ValueError('statistics: не удалось проверить сохранённые данные') from None

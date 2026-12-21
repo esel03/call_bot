@@ -3154,7 +3154,7 @@ async function uxCall(id,evidence=null){
    const n=list(a.tracks).findIndex(t=>t.track_id===u.track_id);
    const target=focus!=null&&u.utterance_id===focus;
    const offset=(target&&evidence.track_id===u.track_id?evidence.audio_start_ms:null)??u.audio_start_ms??(u.start_ms-a.tracks?.[n]?.start_ms);
-   const time=dur(Math.max(0,Math.floor(u.start_ms/1000)));
+   const time=u.start_ms==null?'—':dur(Math.max(0,Math.floor(u.start_ms/1000)));
    const seek=ready&&n>=0&&Number.isFinite(offset)&&offset>=0?uxBtn('ux-seek',n+':'+offset,time,'','mono timebtn',`aria-label="Воспроизвести с ${time}"`):`<span class="mono">${time}</span>`;
    return `<div class="utter${target?' focus':''}" tabindex="-1">${seek}<div><strong class="sm">${esc(u.direction==='in'?'Собеседник':u.direction==='out'?'Менеджер':word(u.speaker))}</strong><p>${esc(u.text)}</p></div></div>`;
  }).join('');
@@ -3164,7 +3164,7 @@ async function uxCall(id,evidence=null){
  const employee=S.tree.managers.find(m=>m.id===a.manager_id)?.name;
  const compare=S.selected.length===1&&S.selected[0].attempt_id!==id;
  dialog(name,`<div class="between sm"><span class="muted">${esc(uxLocal(a.started_at,S.uxDay?.tz||zone()))}${employee?' · '+esc(employee):''}</span><span class="mono">${esc(a.run_id)}</span></div>
- <p class="sm">${esc(a.phone_e164||'Номер недоступен')} · ${esc(word(a.status))}</p>${audio}
+ <p class="sm">${esc(a.mode==='browser_test'?'Тестовый разговор':a.phone_e164||'Номер недоступен')} · ${esc(word(a.status))}</p>${audio}
  <div class="calltabs">${uxTabs([['summary','Карточка'],['script','Расшифровка'],['api','Лог API']],tab,'ux-calltab')}</div>
  ${evidence?`<details class="ux-source"><summary>Источник · ${esc(evidence.quote||evidence.source_id)}</summary>${details(evidence)}</details>`:''}
  <div class="callsection" data-part="summary" ${tab==='summary'?'':'hidden'}>
@@ -3173,7 +3173,7 @@ async function uxCall(id,evidence=null){
  <div class="actions">${sources}</div></div></div>
  <div class="callsection" data-part="script" ${tab==='script'?'':'hidden'}>${script||'<p class="tip">У этой попытки нет расшифровки.</p>'}</div>
  <div class="callsection" data-part="api" ${tab==='api'?'':'hidden'}>${apiLog||'<p class="tip">Внешних запросов в этой попытке нет.</p>'}</div>
- <div class="actions ux-more">${button('contact-history','Найти звонки','phone',a.contact_id)}${button('ux-tracks','Подробности и сравнение','time',id)}${compare?button('compare','Сравнить','',id,'main'):''}</div>`,'',null,'side');
+ <div class="actions ux-more">${a.contact_id!=null?button('contact-history','Найти звонки','phone',a.contact_id):''}${button('ux-tracks','Подробности и сравнение','time',id)}${compare?button('compare','Сравнить','',id,'main'):''}</div>`,'',null,'side');
  if(focus!=null){
    const line=$('#dialog .utter.focus');
    if(!line)throw Error('Реплика недоступна в этой версии расшифровки.');
@@ -3263,7 +3263,7 @@ function showOverview(){
  };
  const series=statKeys[S.uxMetric];
  const overview=`<section class="box" aria-label="Показатели звонков"><div class="metrics">${[0,1,2,3].map(metric).join('')}</div>
- <div class="plot" id="plot"></div><div class="legend"><span><i></i>${uxRange(current)}</span><span class="prev"><i></i>${uxRange(previous)}</span>${ib('ux-formula','Как считаются показатели','help','iconbtn explain')}</div></section>`;
+ <div class="plot" id="plot"></div>${t.test_calls!=null?`<p class="tip pad">Из них тестовых разговоров: ${num(t.test_calls)}</p>`:''}<div class="legend"><span><i></i>${uxRange(current)}</span><span class="prev"><i></i>${uxRange(previous)}</span>${ib('ux-formula','Как считаются показатели','help','iconbtn explain')}</div></section>`;
  const latest=`<div class="sectionhead between"><h2>Последние звонки</h2>${uxBtn('page',3,'В журнал '+ic('arrow'),'','txtbtn')}</div>`+
   (list(recent).length?uxTable([['Предприятие'],['Итог','info'],['Следующий шаг','extra'],['Звонок']],recent.map(r=>[uxCompany(r),esc(r.subject||word(r.status)),`<span class="state">${ic(r.next_action?'done':'off','muted')}${esc(uxValue(r.next_action))}</span>`,endCell(`<span class="time" title="${esc(uxLocal(r.started_at,timezone))}">${esc(uxLocal(r.started_at,timezone,'time'))}</span>`)])):'<p class="box pad">В кампании ещё нет звонков.</p>');
  const business=`<div class="sectionhead between"><h2>Результаты за период</h2><span class="muted sm">${esc(current.start)} — ${esc(current.end)} · ${esc(timezone)}</span></div>
@@ -3297,10 +3297,10 @@ async function uxStatsAction(act,id){
    return;
  }
  const t=current.totals;
- dialog('Как считаются показатели',`<div class="ux-help"><p>Учитываем начатые попытки за полные дни в часовом поясе ${esc(timezone)}. Звонок через полночь относится ко дню начала.</p>
+ dialog('Как считаются показатели',`<div class="ux-help"><p>Учитываем начатые попытки ${t.test_calls!=null?"по текущий момент включительно":"за полные дни"} в часовом поясе ${esc(timezone)}. Звонок через полночь относится ко дню начала.</p>
  <p>Доля ответов — ${num(t.answered)} ответов из ${num(t.calls)} звонков. Средний разговор рассчитан от ответа до завершения по ${num(t.measured)} измерениям.</p>
- <p>Конверсия показывает долю достигших выбранного этапа среди ${num(t.eligible)} ответов с подходящим итогом. Перезвоны учитываются по согласованному времени, отказы — по реестру.</p>
- <p>Сравниваем с предыдущими ${S.uxDays} днями. Для долей показываем разницу в процентных пунктах. Прочерк означает, что значения или базы для сравнения нет.</p>
+ <p>Конверсия показывает долю достигших выбранного этапа среди ${num(t.eligible)} ответов с подходящим итогом. Перезвоны учитываются по согласованному времени, отказы — по реестру${t.test_calls!=null?" и сохранённым итогам тестов":""}.</p>
+ <p>Сравниваем с предыдущими ${S.uxDays} днями.${t.test_calls!=null?" Сегодняшние показатели ещё могут измениться.":""} Для долей показываем разницу в процентных пунктах. Прочерк означает, что значения или базы для сравнения нет.</p>
  <p>Без итога · ${num(t.missing_results)}. Некорректная длительность · ${num(t.invalid_durations)}.</p></div>`);
 }
 
@@ -3341,4 +3341,8 @@ const path=(a,fill=false)=>a.map((v,i)=>{
 }
 window.addEventListener('resize',draw);
 
-task(()=>reload(query.get('manager'),query.get('campaign')));
+task(async()=>{
+ await reload(query.get('manager'),query.get('campaign'));
+ const attempt=query.get('attempt');
+ if(S.page===3&&attempt&&S.attempts.some(r=>r.attempt_id===attempt))await uxCall(attempt);
+});

@@ -37,6 +37,7 @@ from integration.contracts import CallScope, CampaignSnapshot
 from integration.model_dialogue import ModelDialogueController
 from integration.extraction import DeepSeekExtractor
 from integration.postcall import CompletionCoordinator
+from integration.browser_reports import BrowserReports
 from integration.voice import business_conversation
 
 logger = logging.getLogger(__name__)
@@ -112,6 +113,7 @@ class IntegrationRuntime:
                                          skills=self.skills, integration=self,
                                          executor=None if self.live is None else self.live.executor)
         self.reports = self.management.state.reports
+        self.reports.browser_reports = BrowserReports(self.test_completion, self.recordings)
         if os.getenv("CALL_BOT_SEED_AGRO", "false").lower() == "true":
             self.seed_agro()
 

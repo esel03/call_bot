@@ -60,6 +60,38 @@ class TestRuntime(unittest.TestCase):
                     time.sleep(.05)
                 self.assertIsNotNone(item.get('result'), item)
                 self.assertEqual(item['result']['axes']['refusal_status'], 'refused_do_not_call')
+                report = f'/api/campaigns/{cid}'
+                rows = client.get(report + '/results?snapshot=true').json()
+                self.assertEqual(rows['total'], 1, rows)
+                card = rows['rows'][0]
+                self.assertEqual(card['attempt_id'], attempt)
+                self.assertEqual(card['mode'], 'browser_test')
+                self.assertEqual(card['axes'], item['result']['axes'])
+                exported = client.get(report + '/export?snapshot_version=' + rows['snapshot_version'])
+                self.assertEqual(exported.status_code, 200, exported.text)
+                self.assertEqual(exported.json()['cards'], rows['rows'])
+                history = client.get(report + '/attempts').json()['rows']
+                self.assertEqual([row['attempt_id'] for row in history], [attempt])
+                detail = client.get(report + '/attempts/' + attempt).json()
+                self.assertEqual(detail['result'], card)
+                self.assertEqual(detail['recording_state'], 'ready')
+                self.assertIn('Не звоните мне больше', [line['text'] for line in detail['utterances']])
+                source = next(s for s in detail['sources'] if 'Не звоните' in s['quote'])
+                resolved = client.get(report + '/attempts/' + attempt + '/sources/' + source['source_id']).json()
+                self.assertEqual(resolved['quote'], source['quote'])
+                audio = client.get(report + '/attempts/' + attempt + '/audio/' + detail['tracks'][0]['track_id'],
+                                   headers={'Range': 'bytes=0-43'})
+                self.assertEqual(audio.status_code, 206)
+                self.assertEqual(audio.content[:4], b'RIFF')
+                stats = client.get(report + '/statistics?days=7').json()
+                self.assertEqual(stats['current']['totals']['test_calls'], 1, stats)
+                self.assertEqual(stats['current']['totals']['calls'], 1)
+                self.assertEqual(stats['current']['totals']['refusals'], 1)
+                self.assertEqual(stats['recent'][0]['attempt_id'], attempt)
+                self.assertEqual(client.get(report + '/results?run_id=other').json()['total'], 0)
+                self.assertEqual(client.get(report + '/attempts?run_id=other').json()['rows'], [])
+                foreign = app.state.integration.reports.create_campaign(tree['managers'][0]['id'], 'Другой', 'agro')['id']
+                self.assertIn(client.get(f'/api/campaigns/{foreign}/attempts/{attempt}').status_code, (403, 404))
                 self.assertEqual(client.get(f'/api/campaigns/{cid}/refusals').json(), {'rows': []})
                 with closing(connect(Path(work) / 'live.sqlite')) as db:
                     self.assertEqual(db.execute('SELECT count(*) FROM attempts').fetchone()[0], 0)

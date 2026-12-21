@@ -29,16 +29,31 @@ if (campaign) {
   $("test-result").hidden = false;
 }
 
+let reportingAttempt = null;
 async function showTestResult(attemptId) {
+  reportingAttempt = attemptId;
   const base = `/api/campaigns/${encodeURIComponent(campaign)}/test-results/${encodeURIComponent(attemptId)}`;
   $("test-status").textContent = "Сохраняю материалы и формирую результат…";
-  for (let count = 0; count < 90; count++) {
+  for (let count = 0; count < 90 && reportingAttempt === attemptId; count++) {
     try {
       const response = await fetch(base, {cache: "no-store"});
       if (!response.ok) throw new Error("Результат недоступен");
       const item = await response.json();
+      if (reportingAttempt !== attemptId) return;
       if (item.result) {
-        $("test-status").textContent = "Результат принят. Состояние очереди: " + item.job.state;
+        $("test-status").textContent = "Результат сохранён в журнале и отчётах кампании.";
+        const summary = $("test-summary");
+        summary.replaceChildren();
+        const line = document.createElement("p");
+        line.textContent = "Этап: " + (item.result.axes.stage ?? "—") + " · " +
+          ({manager_review:"Требуется проверка менеджера", complete:"Завершён", retry:"Повторный звонок", schedule_date:"Согласован перезвон", callback_evening:"Согласован перезвон"}[item.result.axes.next_action] ?? item.result.axes.next_action);
+        summary.append(line);
+        for (const [id, screen] of [["test-report-link", 3], ["test-journal-link", 4]]) {
+          const link = $(id);
+          link.href = "/manager?screen=" + screen + "&campaign=" + encodeURIComponent(campaign);
+          if (screen === 4) link.href += "&attempt=" + encodeURIComponent(attemptId);
+        }
+        $("test-links").hidden = false;
         $("test-data").textContent = JSON.stringify({decision:item.result, job:item.job,
           provenance:item.materials?.provenance, conflicts:item.materials?.conflicts,
           transcript:item.materials?.capture?.transcripts, tool_receipts:item.materials?.capture?.tool_receipts,
@@ -51,10 +66,10 @@ async function showTestResult(attemptId) {
         return;
       }
       if (item.job) $("test-status").textContent = "Обработка: " + item.job.state + (item.job.last_error ? " · " + item.job.last_error : "");
-    } catch (error) { $("test-status").textContent = error.message; }
+    } catch (error) { if (reportingAttempt === attemptId) $("test-status").textContent = error.message; }
     await new Promise(resolve => setTimeout(resolve, 1000));
   }
-  $("test-status").textContent = "Обработка продолжается. Запись попытки сохранена.";
+  if (reportingAttempt === attemptId) $("test-status").textContent = "Обработка продолжается. Запись попытки сохранена.";
 }
 
 let session = null;
@@ -347,6 +362,14 @@ async function start() {
   const current = { socket: null, vad: null, busy: true, playback: Promise.resolve(),
     audio: $("audio"), preRoll: [], capturing: false, streaming: false, serverVAD: false, turnId: 0 };
   session = current;
+  if (campaign) {
+    reportingAttempt = null;
+    $("test-status").textContent = "Ожидает окончания разговора.";
+    $("test-summary").replaceChildren();
+    $("test-audio").replaceChildren();
+    $("test-data").textContent = "";
+    $("test-links").hidden = true;
+  }
   try {
     current.context = new AudioContext();
     current.context.resume().catch(() => {});

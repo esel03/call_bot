@@ -74,7 +74,7 @@ def _campaign(db, actor, campaign_id):
     return scope
 
 
-def _select(db, actor, campaign_id, args):
+def _select(db, actor, campaign_id, args, browser_reports=None):
     scope = _campaign(db, actor, campaign_id)
     # Choose the latest completed card first. A filter must not revive an obsolete decision.
     latest = {}
@@ -95,14 +95,16 @@ def _select(db, actor, campaign_id, args):
         _check(all(card[k] == row[k] for k in _IDS), 'Смена адреса результата')
         if _matches(card, args['filters']):
             cards.append(card)
-    return cards, len(latest)
+    tests = browser_reports.results(actor, args) if browser_reports else []
+    cards.extend(card for card in tests if _matches(card, args['filters']))
+    return cards, len(latest) + len(tests)
 
 
-def list_results(db, actor, campaign_id, *, run_id=None, contact_ids=None, manager_id=None, filters=None):
+def list_results(db, actor, campaign_id, *, run_id=None, contact_ids=None, manager_id=None, filters=None, browser_reports=None):
     """The same authorized rows and filters used by the download."""
     args = _selection(run_id, contact_ids, manager_id, filters)
     with _transaction(db):
-        return _select(db, actor, campaign_id, args)[0]
+        return _select(db, actor, campaign_id, args, browser_reports)[0]
 
 
 def _cell(value):
@@ -164,8 +166,8 @@ def _limits(actor):
     return {k: actor[k] for k in ('manager_id', 'run_id') if k in actor}
 
 
-def _freeze(db, actor, campaign_id, args):
-    cards, total = _select(db, actor, campaign_id, args)
+def _freeze(db, actor, campaign_id, args, browser_reports=None):
+    cards, total = _select(db, actor, campaign_id, args, browser_reports)
     snapshot = dict(campaign_id=campaign_id, filters=args, cards=cards, total=total, limits=_limits(actor))
     body = _dumps(snapshot)
     owner = actor['owner_id']
@@ -176,26 +178,26 @@ def _freeze(db, actor, campaign_id, args):
     return dict(snapshot, snapshot_version=version)
 
 
-def snapshot_results(db, actor, campaign_id, *, run_id=None, contact_ids=None, manager_id=None, filters=None):
+def snapshot_results(db, actor, campaign_id, *, run_id=None, contact_ids=None, manager_id=None, filters=None, browser_reports=None):
     """Freeze exactly what the screen reads, without pretending a download occurred."""
     args = _selection(run_id, contact_ids, manager_id, filters)
     with _transaction(db, write=True):
-        snapshot = _freeze(db, actor, campaign_id, args)
+        snapshot = _freeze(db, actor, campaign_id, args, browser_reports)
         _log(db, snapshot['snapshot_version'], 'screen_viewed')
         return snapshot
 
 
-def export_results(db, actor, campaign_id, *, run_id=None, contact_ids=None, manager_id=None, filters=None):
+def export_results(db, actor, campaign_id, *, run_id=None, contact_ids=None, manager_id=None, filters=None, browser_reports=None):
     """Build both forms before committing the request. No partial files are written."""
     args = _selection(run_id, contact_ids, manager_id, filters)
     with _transaction(db, write=True):
-        snapshot = _freeze(db, actor, campaign_id, args)
+        snapshot = _freeze(db, actor, campaign_id, args, browser_reports)
         result = _render(snapshot)
         _log(db, snapshot['snapshot_version'], 'export_requested')
     return result
 
 
-def repeat_export(db, actor, snapshot_version):
+def repeat_export(db, actor, snapshot_version, browser_reports=None):
     """Check current rights on every originating attempt, then render the frozen selection."""
     with _transaction(db, write=True):
         owner, campaign = _scope(actor)
@@ -209,7 +211,13 @@ def repeat_export(db, actor, snapshot_version):
         if any(snapshot['limits'].get(k) != v for k, v in _limits(actor).items()):
             raise PermissionError('Область доступа к выгрузке стала уже')
         for card in snapshot['cards']:
-            current = _attempt(db, actor, card['attempt_id'])
+            if card.get('mode') == 'browser_test' and browser_reports:
+                attempt = browser_reports.attempt(actor, card['attempt_id'])
+                if attempt is None:
+                    raise PermissionError('Недоступный тестовый разговор')
+                current = attempt.identity
+            else:
+                current = _attempt(db, actor, card['attempt_id'])
             if any(card[k] != current[k] for k in _IDS):
                 raise PermissionError('Изменились права на срез')
         result = _render(dict(snapshot, snapshot_version=snapshot_version))
