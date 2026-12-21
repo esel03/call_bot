@@ -28,7 +28,7 @@ def api(client, method, path, body=None):
 
 def start(client):
     mark = dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
-    manager = api(client, 'POST', '/api/managers', dict(name='Локальный замер SIP '+mark, template='blank', command_id=uuid4().hex))
+    manager = api(client, 'POST', '/api/managers', dict(name='Тест', template='blank', command_id=uuid4().hex))
     campaign = api(client,'POST','/api/managers/'+manager['id']+'/campaigns',dict(name='SIP 30 '+mark,template='blank',command_id=uuid4().hex))
     cid=campaign['id'];path='/api/campaigns/'+cid
     blocks=campaign['blocks']

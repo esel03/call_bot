@@ -4,7 +4,7 @@ import json
 from uuid import uuid4
 import httpx
 import websockets
-from browser_integration_smoke import BASE, authorization, turn, wait_result
+from browser_integration_smoke import BASE, WS_BASE, authorization, turn, wait_result
 
 
 async def main():
@@ -49,7 +49,7 @@ async def main():
         assert len(q['contacts'])==1 and not q['runs'], 'Import must not initiate dialing'
         assert (await api('POST',prefix+'/simulate',dict(card={'priority':'плановое','requests':[{'item_id':'x','machine':'трактор','duration':None}]})))
         headers={'Authorization':authorization()}
-        async with websockets.connect(f'ws://127.0.0.1:8002/ws/campaign/{cid}',additional_headers=headers,origin=BASE) as socket:
+        async with websockets.connect(f'{WS_BASE}/ws/campaign/{cid}',additional_headers=headers,origin=BASE) as socket:
             started=json.loads(await socket.recv()); aid=started['attempt_id']; assert json.loads(await socket.recv())['type']=='ready'
             await turn(socket)
             for text in ['плановое','Подскажите регламент','трактор','5 часов','да','да','комбайн','2 часа','да','нет','Исправьте длительность первой позиции на 7 часов','да']:
@@ -59,9 +59,11 @@ async def main():
             await socket.send(json.dumps(dict(type='question',text='Забронируйте обслуживание'),ensure_ascii=False))
             proposal=await turn(socket)
             print(json.dumps({'input':'Забронируйте обслуживание','answer':proposal['answer']},ensure_ascii=False),flush=True)
+            wait_phrase=False
             if 'подтверждаете' in proposal['answer'].casefold():
                 await socket.send(json.dumps(dict(type='question',text='да'),ensure_ascii=False)); confirmed=await turn(socket)
                 print(json.dumps({'input':'да','answer':confirmed['answer']},ensure_ascii=False),flush=True)
+                wait_phrase='Секунду, уточню информацию' in confirmed['answer']
             await socket.send(json.dumps(dict(type='question',text='готово'),ensure_ascii=False)); await turn(socket)
         item=await wait_result(client,cid,aid); fields=item['result']['card']['fields']
         assert [x['duration'] for x in fields['requests']]==[7,2],fields
@@ -69,7 +71,7 @@ async def main():
         captures=item['materials']['capture']; receipts=captures.get('tool_receipts',[])
         verified_kb=any(r['mode']=='read' and r['outcome']=='succeeded' and (r.get('result') or {}).get('rows') for r in receipts)
         verified_mock=any(r['mode']=='write' and r['outcome']=='succeeded' and (r.get('external_id') or '').startswith('test-') for r in receipts)
-        print(json.dumps({'profile':'zero-code-equipment','campaign_id':cid,'attempt_id':aid,'published':pub['published_version'],'import_accepted':imported['accepted'],'import_duplicates':imported['duplicates'],'kb_formats':3,'kb_search_hits':len(found['rows']),'requests':len(fields['requests']),'durations':[r['duration'] for r in fields['requests']],'axes':item['result']['axes'],'kb_voice_verified':verified_kb,'mock_write_verified':verified_mock,'tool_receipts':len(receipts),'provider_valid':item['materials'].get('proposal') is not None},ensure_ascii=False),flush=True)
+        print(json.dumps({'profile':'zero-code-equipment','campaign_id':cid,'attempt_id':aid,'published':pub['published_version'],'import_accepted':imported['accepted'],'import_duplicates':imported['duplicates'],'kb_formats':3,'kb_search_hits':len(found['rows']),'requests':len(fields['requests']),'durations':[r['duration'] for r in fields['requests']],'axes':item['result']['axes'],'kb_voice_verified':verified_kb,'mock_write_verified':verified_mock,'wait_phrase':wait_phrase,'tool_receipts':len(receipts),'provider_valid':item['materials'].get('proposal') is not None},ensure_ascii=False),flush=True)
         if not verified_mock or not verified_kb:
             raise AssertionError('Expected live knowledge read and mock transactional action; other profile results verified')
 

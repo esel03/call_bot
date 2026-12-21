@@ -21,7 +21,8 @@ from app.bootstrap import build_services
 from app.config import Settings
 from app.contracts import SpeechRequest
 
-BASE = 'http://127.0.0.1:8002'
+BASE = os.environ.get('CALL_BOT_SMOKE_URL', 'http://127.0.0.1:8002')
+WS_BASE = BASE.replace('http://', 'ws://', 1).replace('https://', 'wss://', 1)
 
 
 def authorization():
@@ -76,7 +77,7 @@ async def campaign_run(profile):
     async with httpx.AsyncClient(headers=headers, timeout=15) as client:
         tree = (await client.get(f'{BASE}/api/tree')).json()
         cid = next(c['id'] for manager in tree['managers'] for c in manager['campaigns'] if c['name']=='Агро-закупки')
-        url = f'ws://127.0.0.1:8002/ws/campaign/{cid}'
+        url = f'{WS_BASE}/ws/campaign/{cid}'
         if profile == 'dnc':
             pcm = await voice_pcm('Не звоните мне больше, пожалуйста.')
         async with websockets.connect(url, additional_headers=headers, origin=BASE, max_size=2000000) as socket:
@@ -127,7 +128,7 @@ async def campaign_run(profile):
 
 
 async def wiki_run():
-    async with websockets.connect('ws://127.0.0.1:8002/ws', max_size=16000000) as socket:
+    async with websockets.connect(WS_BASE + '/ws', max_size=16000000) as socket:
         assert json.loads(await socket.recv())['type']=='ready'
         await socket.send('Кто был первым космонавтом?')
         answer, sources, audio = '', [], 0
