@@ -1,0 +1,19 @@
+{
+  "runtime_revision": "4e23db63a17c74616c5e83be2154ad3804378d4f",
+  "public_url": "https://136.234.89.74/manager",
+  "method": "Anonymous Chromium campaign test with actual GigaChat4, SpeechKit playback and DeepSeek Post-Call",
+  "attempt": "db96bfa86caf478489cf60ffd0578be7",
+  "passed": true,
+  "turns": [
+    {"input":"Зерновые.","answer":"Какую именно культуру вы предлагаете?"},
+    {"input":"Ячмень, 18 тонн.","answer":"Позиция 1: объём партии 18 т, верно?"},
+    {"input":"Да, всё верно.","answer":"Уточните, пожалуйста, цену за единицу?"},
+    {"input":"Продолжайте, я слушаю.","answer":"Уточните, пожалуйста, цену за единицу?"},
+    {"input":"14700 рублей за тонну.","answer":"Позиция 1: цену за единицу 14700 ₽/т, верно?"},
+    {"input":"Да, именно столько.","answer":"Условия НДС по этой позиции — включены или без НДС?"}
+  ],
+  "confirmed_fields": {"stock":"есть","product":"Ячмень","volume":18,"price":14700},
+  "postcall":"done",
+  "live_queue_unchanged":true,
+  "errors":[]
+}
