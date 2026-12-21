@@ -244,6 +244,59 @@ def _origin(db, actor, row, aid, cache):
     return cache[aid]
 
 
+def _wiki_source(db, actor, row, aid, observation_id, address, value):
+    """Resolve typed Wiki quote proof to the same operator transcript API."""
+    from integration.contracts import DialogueCapture
+    from integration.postcall_merge import verified_evidence
+    prior = _authorized_attempt(db, actor, aid)
+    if prior['contact_id'] != row['contact_id']:
+        return None
+    if aid != row['attempt_id'] and (not prior['ended_at'] or not row['started_at'] or
+            datetime.fromisoformat(prior['ended_at']) > datetime.fromisoformat(row['started_at'])):
+        return None
+    packet, _, _, _ = _sealed(db, prior)
+    if not packet.get('dialogue_capture'):
+        return None
+    capture = DialogueCapture.model_validate_json(evidence._dumps(packet['dialogue_capture']))
+    ob = next((o for o in capture.observations if o.observation_id==observation_id),None)
+    if (ob is None or ob.status not in ('confirmed','revoked') or not _same(ob.value,value)
+            or (ob.address.table_key,ob.address.item_id,ob.address.field_key) != address):
+        return None
+    refs=verified_evidence(capture)
+    if set(ob.evidence_refs)-refs.keys():
+        return None
+    quotes=[]
+    lines=evidence._entries(db,aid,'utterances')
+    for key in ob.evidence_refs:
+        ref=refs[key]
+        if ref.kind!='transcript_quote':
+            continue
+        matches=[u for u in lines if u['turn_id']==ref.turn_id and u['direction']=='in'
+                 and u['text'][ref.start_char:ref.end_char]==ref.quote]
+        if len(matches)!=1:
+            return None
+        line=matches[0]
+        quotes.append(dict(attempt_id=aid,source_id=f"transcript:{aid}:{line['utterance_id']}",
+            turn_id=ref.turn_id,revision=line['revision'],quote=ref.quote,start_char=ref.start_char,end_char=ref.end_char,
+            role='statement' if not quotes else 'answer'))
+    return quotes[0] if len(quotes)==1 else quotes or None
+
+
+def _attach_wiki(db, actor, row, address, cell, fact):
+    source=fact['source']
+    aid=source.get('attempt_id')
+    identifier=source.get('observation_id')
+    if not isinstance(aid,str) or not isinstance(identifier,str):
+        return
+    cell['wiki_observation']=dict(attempt_id=aid,observation_id=identifier)
+    try:
+        cell['source']=_wiki_source(db,actor,row,aid,identifier,address,cell['value'])
+    except (PermissionError,ValueError):
+        cell['source']=None
+    if fact.get('confirmation')=='confirmed':
+        cell['status']='confirmed' if cell['source'] else 'pending_evidence'
+
+
 def _attach(db, actor, row, cache, path, address, cell, fact):
     if not _same(cell['value'], fact.get('value')) or not _same(cell['unit'], fact.get('unit')):
         return
@@ -280,6 +333,15 @@ def _attach(db, actor, row, cache, path, address, cell, fact):
 def _refresh(db, actor, row, card):
     cache = {}
     for _, address, cell in _cells(card):
+        wiki = cell.get('wiki_observation')
+        if wiki:
+            try:
+                cell['source']=_wiki_source(db,actor,row,wiki['attempt_id'],wiki['observation_id'],address,cell['value'])
+            except (PermissionError,ValueError):
+                cell['source']=None
+            if cell['status'] in ('confirmed','pending_evidence'):
+                cell['status']='confirmed' if cell['source'] else 'pending_evidence'
+            continue
         ref = cell.get('observation')
         if not ref:
             continue
@@ -352,7 +414,9 @@ def _project_materials(db, actor, row, schema, values, facts, cache):
     for path, address, cell in _cells(card):
         fact = facts.get(path, {})
         source = fact.get('source')
-        if address[0] is None and type(source) is dict and 'import_id' in source:
+        if type(source) is dict and source.get('kind')=='wiki':
+            _attach_wiki(db,actor,row,address,cell,fact)
+        elif address[0] is None and type(source) is dict and 'import_id' in source:
             _import_source(db, row, path, cell, fact, types[path])
         else:
             _attach(db, actor, row, cache, path, address, cell, fact)

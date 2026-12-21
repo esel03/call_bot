@@ -26,7 +26,8 @@ _BINDING = (*completion._KEY, 'reservation_version', 'contact_id', 'manager_id',
 # Эти имена принадлежат проекции запуска, но не запрещены в схеме кампании.
 _CARD_META = {'line', 'stage', 'action', 'activity', 'contact_id', 'card_version', 'decision_id', 'json_ref',
               'rule_id', 'reason', 'urgent', 'callback_at', 'time_agreement', 'stop_requested', 'violation',
-              'facts', 'questions', 'lot_bindings', 'missing', 'complete', 'conflicts', 'schema_fields', 'fields'}
+              'facts', 'questions', 'lot_bindings', 'missing', 'complete', 'conflicts', 'schema_fields', 'fields',
+              'wiki_provenance', 'wiki_extraction'}
 
 
 def _receipt(event):
@@ -411,6 +412,32 @@ def _slot(db, packet, projection, view, contact, params, job, now):
                 local_date=proof['local_date'], callback_at=target, time_agreement=proof), None
 
 
+def _wiki_slot(db, packet, proof, view, contact, params, job, now):
+    """Recalculate a typed Wiki confirmation through the existing scheduling policy."""
+    delivery, settings = scheduler.run_policy(params)
+    delivery.update(view['delivery'])
+    delivery['attempt_limit'] = min(delivery['attempt_limit'], params['attempt_limit'])
+    settings = scheduler._owner_time(db, contact['owner_id'], settings)
+    bounds = scheduler._bounds(db, job, contact, params, {}, max(job['card_spent'], job['spent']))
+    zone = bounds['contact_timezone'] or delivery['timezone']
+    if proof['timezone'] != zone:
+        return None, 'timezone_mismatch'
+    # The closed input proves the assent occurred within this call. Use the
+    # terminal timestamp as the conservative lower bound for a successor slot.
+    agreed = datetime.fromisoformat(packet['ended_at'])
+    result = promises.build_promise(dict(revisions=[proof], agreed_at=agreed),delivery,settings,bounds,now)
+    if result['decision'] != 'schedule':
+        return None,result['reason']
+    target=utc(result['T'])
+    if target!=proof['target']:
+        return None,'agreement_mismatch'
+    agreement={k:proof[k] for k in ('readback_ref','confirmation_ref','local_time')}
+    agreement.update(local_date=result['local_date'],timezone=zone,offset=result['offset'],
+                     agreed_at=utc(result['agreed_at']),T=target,D=utc(result['D']))
+    return dict(confirmed=True,allowed=True,agreed_local_date=agreed.astimezone(ZoneInfo(zone)).date().isoformat(),
+                local_date=agreement['local_date'],callback_at=target,time_agreement=agreement),None
+
+
 def _is_retry(packet, job):
     # _finish уже создаёт преемника при любом порядке доставки конца и исхода.
     # Ни снятый повтор, ни более новая версия плана им не являются.
@@ -470,10 +497,13 @@ def _conversation(packet, projection):
                 open_question=bool(pending), hangup=machine)
 
 
-def _evaluate(db, run, row, *, prepared=None, report=None):
+def _evaluate(db, run, row, *, prepared=None, report=None, transform=None):
     """Одна проекция для правила и записи. Допуск проверяется в той же транзакции."""
     inputs = _projection_inputs(db, row)
     projection = _merge(**inputs)
+    extra_context, extraction_issue = {}, None
+    if transform is not None:
+        projection, extra_context, extraction_issue = transform(inputs, projection)
     if prepared is not None:
         from . import dual_final
         report.update(dual_final.apply(db, row, inputs, projection, prepared))
@@ -493,7 +523,7 @@ def _evaluate(db, run, row, *, prepared=None, report=None):
     line = packet['technical_status']
     ctx = dict(technical_status=line, stage=stored.get('stage'), refusal_status=status,
                refusal_reason=None if refusal == 'active' else refusal.removeprefix('refused_'))
-    issue = _review_reason(db, row, projection, contact)
+    issue = _review_reason(db, row, projection, contact) or extraction_issue
     if not issue and report and (report.get('mandatory') or report.get('status') == 'manual_review'):
         issue = 'dual_review_required'
     if not issue and stored.get('stop_requested'):
@@ -511,11 +541,17 @@ def _evaluate(db, run, row, *, prepared=None, report=None):
                           or job['plan_version'] != packet['plan_version'] or job['state'] != 'connected'
                           or not job['answered_at']):
             issue = 'stale_plan'
-        if not issue and not ctx['hangup'] and (packet['time_agreement'] is not None
+        if not issue and not ctx['hangup'] and extra_context.get('callback_proof') is not None:
+            ctx['slot'], issue = _wiki_slot(db, packet, extra_context['callback_proof'], view, contact, params, job, now)
+        elif not issue and not ctx['hangup'] and (packet['time_agreement'] is not None
                 or packet['time_proposals'] or packet['callback_at'] is not None):
             ctx['slot'], issue = _slot(db, packet, projection, view, contact, params, job, now)
     elif not issue and line in ('busy', 'no_answer'):
         ctx['retry_allowed'] = _retry(db, packet, contact, params, job, now)
+    # The integration transform is a trusted application callback, not model output.
+    # Existing operational statuses and scheduler checks remain authoritative.
+    if line == 'answered':
+        ctx.update({k: v for k, v in extra_context.items() if k in ('qualify', 'silence', 'open_question', 'busy')})
     ctx['mandatory_review'] = issue is not None
     blocks = view['blocks']
     decision = funnel.preview(blocks['schema'], blocks['funnel'], projection['card'], ctx)
@@ -576,7 +612,7 @@ def _save_card(db, row, stored, projection, decision, event):
                (json.dumps(card, allow_nan=False), row['run'], row['contact_id']))
 
 
-def finalize(db, actor, packet, *, dual=None):
+def finalize(db, actor, packet, *, dual=None, guard=None, transform=None):
     """Применить выданную работу либо прочесть неизменную квитанцию её применения."""
     report, prepared = {}, None
     if dual is not None:
@@ -601,12 +637,14 @@ def finalize(db, actor, packet, *, dual=None):
                 or not completion._current(row) or row['status'] != packet['technical_status']
                 or row['started_at'] != packet['started_at'] or row['ended_at'] != packet['ended_at']):
             return forbidden()
+        if guard is not None and not guard(db, row):
+            return dict(outcome='stale', reason='worker_lease')
         if db.execute('''SELECT 1 FROM refusal_holds WHERE run=:run AND recipient_id=:recipient_id
                          AND json_extract(request,'$.attempt_id')=:attempt_id''', row).fetchone():
             # Запрет фиксирует RefusalStore независимо от отката Post-Call.
             return dict(outcome='blocked', reason='refusal_pending')
 
-        decision, projection, stored, view, job = _evaluate(db, run, row, prepared=prepared, report=report)
+        decision, projection, stored, view, job = _evaluate(db, run, row, prepared=prepared, report=report, transform=transform)
         now = completion._now()
         stamp = utc(now)
         event = dict(completion._key(row), kind='result_applied', occurred_at=stamp, packet_id=packet['event_id'],

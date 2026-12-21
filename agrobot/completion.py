@@ -265,6 +265,25 @@ def _evidence(row, view, snapshot):
     # Не переносим разрешения, текущие операции или готовое решение из рабочего view.
     evidence = {k: view[k] for k in (*_MATERIALS, 'timezone', 'busy_reported', 'busy_source',
                 'evening_request', 'time_proposals', 'time_agreement', 'callback_at', 'dialogue_checks') if k in view}
+    if 'dialogue_capture' in view:
+        # The Wiki controller contributes a typed capture to the same accepted
+        # legacy packet. It does not create another attempt or background job.
+        from integration.contracts import DialogueCapture
+        capture = DialogueCapture.model_validate_json(json.dumps(view['dialogue_capture'], allow_nan=False))
+        scope = capture.scope
+        binding = _binding(row) | dict(manager_id=expected['manager_id'], recipient_id=row['recipient_id'],
+                                       contact_id=row['contact_id'], run_id=row['run_id'], job_id=row['job_id'],
+                                       reservation_id=row['reservation_id'], claim_version=row['claim_version'])
+        for name in ('owner_id', 'campaign_id', 'manager_id', 'snapshot_id', 'contact_id', 'recipient_id',
+                     'run_id', 'job_id', 'attempt_id', 'line_id', 'call_id', 'session_id', 'reservation_id',
+                     'reservation_version', 'claim_version', 'plan_version'):
+            if getattr(scope, name) != binding.get(name):
+                raise ValueError('Foreign Wiki capture: ' + name)
+        base_version = row['snapshot'].get('card', {}).get('card_version', 0)
+        if scope.mode != 'live' or capture.base_card_version != base_version or scope.base_card_version != base_version:
+            raise ValueError('Wiki capture version mismatch')
+        version = base_version
+        evidence['dialogue_capture'] = capture.model_dump(mode='json')
     return dict(evidence, card_version=version, facts_state=state, question_state=queue)
 
 
@@ -366,6 +385,11 @@ def _packet(db, row):
     packet['missing'] = {k: missing for k in ('call_id', *_MATERIALS) if packet[k] is None}
     if packet['end_reason'] is None:
         packet['missing']['end_reason'] = 'unavailable'
+    if 'dialogue_capture' in packet:
+        from hashlib import sha256
+        packet['schema_version'] = 1
+        packet['packet_digest'] = 'sha256:' + sha256(json.dumps(
+            packet, sort_keys=True, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()).hexdigest()
     return packet
 
 
