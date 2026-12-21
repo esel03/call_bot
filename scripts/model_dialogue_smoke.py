@@ -1,0 +1,147 @@
+"""Exercise the new campaign controller against the real configured GigaChat4.
+
+Synthetic campaigns and browser-test scopes only; no live telephone or business
+operation is performed. Run on the model host or on its private network.
+"""
+import argparse
+import asyncio
+from datetime import datetime
+import json
+from pathlib import Path
+from time import perf_counter
+from uuid import uuid4
+
+import httpx
+
+from agrobot.agro_template import build_agro_blocks
+from app.config import Settings, ROOT
+from app.llm import LlamaCpp
+from app.prompts import Prompts
+from integration.contracts import CallScope, CampaignSnapshot, ToolReceipt
+from integration.model_dialogue import ModelDialogueController
+from integration.postcall import _callback_proof
+from types import SimpleNamespace
+
+
+class ObservedModel(LlamaCpp):
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.decisions = []
+
+    async def interpret_campaign(self, context, text, actions):
+        started = perf_counter()
+        result = await super().interpret_campaign(context, text, actions)
+        self.decisions.append(dict(action=result.action, quote=result.quote, field=result.address.path() if result.address else None,
+                                   facts=[fact.model_dump(mode='json') for fact in result.facts], elapsed_ms=round((perf_counter()-started)*1000)))
+        return result
+
+
+def equipment_blocks():
+    return {'dialogue': {'role':'Диспетчер сервиса оборудования', 'goal':'Понять, что требуется для ремонта и на какой срок',
+        'script':'Поздоровайся и расскажи цель звонка. Уточни нужное оборудование и время работы. Отвечай на вопросы о регламенте.'},
+        'schema': {'fields': [{'key':'requests', 'label':'Заявки', 'type':'array<object>', 'fields': [
+            {'key':'machine','label':'оборудование','type':'string','ask_in_call':True, 'required_for_completion':True},
+            {'key':'duration','label':'длительность','type':'number','unit':'ч','unit_aliases':['часа','часов','час'],
+             'ask_in_call':True,'required_for_completion':True}]}]},
+        'funnel':{'stages':['Новая']},'actions':{'tools':[]},'delivery':{'timezone':'Europe/Moscow'}}
+
+
+def make_controller(model, blocks, *, initial=None, knowledge=False):
+    scope = CallScope(owner_id='synthetic', manager_id='m', campaign_id='c', snapshot_id=uuid4().hex,
+        attempt_id=uuid4().hex,session_id=uuid4().hex,mode='browser_test',manager_version=1,config_version=1)
+    snapshot = CampaignSnapshot(owner_id='synthetic',manager_id='m',campaign_id='c',snapshot_id=scope.snapshot_id,
+        profile={'name':'Анна','skills':[]},blocks=blocks,manager_version=1,config_version=1,
+        kb_versions={'c':1} if knowledge else {})
+
+    async def fixture_effect(effect):
+        if effect.kind not in ('read', 'write'):
+            return None
+        assert effect.kind == 'read' and effect.intent.tool_id == 'published_knowledge_search'
+        fragment = 'Регламент обслуживания. Выезд по заявке после согласования времени с диспетчером.'
+        query = effect.intent.inputs['query']
+        rows = [dict(scope='campaign',owner_id='c',version=1,commercial=False,document_id='regulation',
+                     locator='1',fragment=fragment)] if query.casefold() in fragment.casefold() else []
+        return ToolReceipt(receipt_id=uuid4().hex,tool_call_id=effect.intent.tool_call_id,scope=scope,
+                           mode='read',outcome='succeeded',result={'query':query,'rows':rows})
+
+    return ModelDialogueController(snapshot,scope,model,fixture_effect,initial_card=initial,
+                                  started_at='2026-12-21T10:00:00+03:00')
+
+
+async def run_case(model, name, controller, utterances, check):
+    result = {'name':name,'turns':[],'passed':False}
+    started=perf_counter(); greeting=await controller.start_call()
+    await controller.on_delivery(greeting.response_id)
+    result['greeting']={'text':greeting.text,'latency_ms':round((perf_counter()-started)*1000)}
+    try:
+        for utterance in utterances:
+            start=perf_counter(); before=len(model.decisions)
+            response=await controller.on_final(utterance)
+            await controller.on_delivery(response.response_id)
+            turn=dict(input=utterance,answer=response.text,decision=model.decisions[-1] if len(model.decisions)>before else None,
+                      latency_ms=round((perf_counter()-start)*1000),terminal=response.terminal)
+            result['turns'].append(turn)
+            print(json.dumps({'case':name,**turn},ensure_ascii=False),flush=True)
+        capture=await controller.finish()
+        result.update(status=capture.status,card=capture.card,callback_at=capture.callback_at,
+                      refusal_reason=capture.refusal_reason,issues=capture.issues)
+        check(controller,capture,result)
+        result['passed']=True
+    except Exception as error:
+        result['error']=f'{type(error).__name__}: {error}'
+    return result
+
+
+def multirow_check(controller,capture,result):
+    rows=capture.card['requests']
+    assert len(rows)==2, rows
+    assert [r['machine'].casefold() for r in rows]==['трактор','комбайн'], rows
+    assert [r['duration'] for r in rows]==[7,2], rows
+    assert capture.status=='complete', capture.issues
+    assert any(t['decision'] and t['decision']['action']=='chat' for t in result['turns']), 'no contextual reply'
+
+
+def callback_check(controller,capture,result):
+    assert capture.callback_at=='2026-12-22T15:30:00+00:00', capture.callback_at
+    assert _callback_proof(controller.snapshot,SimpleNamespace(started_at='2026-12-21T10:00:00+03:00'),capture), 'missing callback proof'
+
+
+def refusal_check(controller,capture,result):
+    assert capture.refusal_reason=='do_not_call', capture.refusal_reason
+    assert capture.status=='refused'
+
+
+async def main(output):
+    settings=Settings()
+    async with httpx.AsyncClient() as client:
+        model=ObservedModel(client,settings,Prompts(ROOT/'prompts'))
+        cases=[]
+        cases.append(await run_case(model,'natural multirow and addressed correction',make_controller(model,equipment_blocks()),[
+            'А вы, простите, вообще по какому поводу звоните?',
+            'Для ремонта нужен трактор на пять часов.',
+            'Именно так, устраивает.',
+            'Да, ещё одна заявка.',
+            'Комбайн понадобится на два часа.',
+            'Всё правильно, оставим так.',
+            'На этом с оборудованием всё.',
+            'Ошибся насчёт длительности первой позиции: семь часов.',
+            'Угу, семь часов, именно так.',
+            'Благодарю, можем завершить разговор.'
+        ],multirow_check))
+        cases.append(await run_case(model,'natural callback and unlisted assent',make_controller(model,equipment_blocks()),[
+            'Мне неудобно говорить, давайте свяжемся завтра в 18:30.',
+            'Отлично, мне это время вполне подходит.'
+        ],callback_check))
+        cases.append(await run_case(model,'paraphrased do-not-call',make_controller(model,build_agro_blocks()),[
+            'Пожалуйста, исключите мой номер из всех ваших будущих обзвонов.'
+        ],refusal_check))
+    report={'model':settings.llm_model,'cases':cases,'passed':all(c['passed'] for c in cases)}
+    output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+    print(json.dumps({'passed':report['passed'],'cases':[{'name':c['name'],'passed':c['passed'],'error':c.get('error')} for c in cases]},ensure_ascii=False),flush=True)
+    return 0 if report['passed'] else 1
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output',type=Path,required=True)
+    raise SystemExit(asyncio.run(main(parser.parse_args().output)))

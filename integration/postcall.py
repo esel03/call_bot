@@ -153,10 +153,12 @@ def _callback_proof(snapshot, packet, capture, zone_name=None):
                     continue
                 speech=next((x for x in capture.speech if x.response_id==delivery_ref.response_id
                     and x.playback_epoch==delivery_ref.playback_epoch),None)
-                if speech is None or speech.text!=expected:
+                if speech is None or not speech.text.endswith(expected):
                     continue
                 for assent in bound:
-                    if (assent.kind=='transcript_quote' and canonical(assent.quote).strip(' .!?') in _YES
+                    if (assent.kind=='transcript_quote' and
+                        (assent.assent_for == speech.response_id or
+                         (assent.assent_for is None and canonical(assent.quote).strip(' .!?') in _YES))
                         and t_index.get(assent.turn_id,-1)>max(t_index.get(statement.turn_id,-1),
                             t_index.get(speech.turn_id,-1))):
                         local=stamp.astimezone(zone)

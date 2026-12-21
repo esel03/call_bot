@@ -1,0 +1,134 @@
+from copy import deepcopy
+from types import SimpleNamespace
+import unittest
+
+from integration.contracts import FieldAddress, SemanticFieldProposal, SemanticProposal
+from integration.model_dialogue import ModelDialogueController
+from integration.postcall import _callback_proof
+from integration.postcall_merge import _proof, verified_evidence
+from tests.test_business_dialogue import example
+
+
+class ScriptedModel:
+    def __init__(self):
+        self.decisions = []
+        self.contexts = []
+        self.compositions = []
+
+    async def interpret_campaign(self, context, text, actions):
+        self.contexts.append((deepcopy(context), text))
+        assert self.decisions, text
+        return self.decisions.pop(0)
+
+    async def compose_campaign_reply(self, context, outcome, required_text=''):
+        self.compositions.append((deepcopy(context), outcome, required_text))
+        return ('Уточню один момент. ' + required_text) if required_text else ('Давайте продолжим. ' + outcome)
+
+
+class ModelDialogueTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.scope, self.snapshot = example()
+        self.model = ScriptedModel()
+        self.controller = ModelDialogueController(self.snapshot, self.scope, self.model,
+            started_at='2026-12-21T10:00:00+03:00')
+
+    async def open(self):
+        reply = await self.controller.start_call()
+        self.assertTrue(await self.controller.on_delivery(reply.response_id))
+        return reply
+
+    def address(self, field, row=0):
+        return FieldAddress(table_key='requests', item_id=self.controller.card['requests'][row]['item_id'], field_key=field)
+
+    async def turn(self, text, action, *, delivered=True, quote=None, **options):
+        self.model.decisions.append(SemanticProposal(action=action, quote=text if quote is None else quote, **options))
+        reply = await self.controller.on_final(text)
+        if delivered:
+            self.assertTrue(await self.controller.on_delivery(reply.response_id))
+        return reply
+
+    async def test_natural_context_and_batch_with_semantic_confirmation(self):
+        opening = await self.open()
+        chat = await self.turn('А вы вообще по какому поводу?', 'chat', reply='Хочу узнать, какая техника нужна для обслуживания.')
+        self.assertEqual(chat.text, 'Хочу узнать, какая техника нужна для обслуживания.')
+        self.assertIsNone(self.controller.card['requests'][0].get('machine'))
+        reply = await self.turn('Для ремонта нужен трактор на 5 часов, пожалуйста.', 'collect', facts=[
+            SemanticFieldProposal(address=self.address('machine'), quote='трактор'),
+            SemanticFieldProposal(address=self.address('duration'), quote='5 часов')], delivered=False)
+        self.assertEqual(self.controller.card['requests'][0]['machine'], 'трактор')
+        self.assertIsNone(self.controller.card['requests'][0].get('duration'))
+        self.assertIn('5', reply.text)
+        await self.controller.on_interrupt(reply.response_id)
+        self.assertFalse(await self.controller.on_delivery(reply.response_id))
+        await self.turn('Именно так, всё верно.', 'confirm')
+        self.assertIsNone(self.controller.card['requests'][0].get('duration'))
+        await self.turn('Да, эта длительность подходит.', 'confirm')
+        self.assertEqual(self.controller.card['requests'][0]['duration'], 5)
+        await self.turn('Больше оборудования не понадобится.', 'close_table')
+        await self.turn('Спасибо, на этом закончим.', 'finish')
+        capture = await self.controller.finish()
+        self.assertEqual(capture.status, 'complete')
+        observation = next(o for o in reversed(capture.observations) if o.address.field_key == 'duration' and o.status == 'confirmed')
+        valid = verified_evidence(capture)
+        refs = [valid[r] for r in observation.evidence_refs]
+        self.assertTrue(any(r.assent_for for r in refs))
+        self.assertTrue(_proof(self.snapshot.blocks['schema']['fields'][0]['fields'][1], observation, refs,
+                               capture, '2026-12-21T10:00:00+03:00', 'Europe/Moscow'))
+        history = self.model.contexts[1][0]['history']
+        self.assertIn({'speaker':'manager', 'text':opening.text}, history)
+        self.assertIn({'speaker':'manager', 'text':chat.text}, history)
+        self.assertEqual(len(self.model.contexts), 6)
+
+    async def test_natural_skip_and_multirow_correction(self):
+        await self.open()
+        await self.turn('Требуется комбайн.', 'answer', quote='комбайн', address=self.address('machine'))
+        await self.turn('Пока не могу сказать, сколько он понадобится.', 'skip')
+        await self.turn('Добавьте пожалуйста и трактор.', 'new_item')
+        await self.turn('Трактор, обычный.', 'answer', quote='Трактор', address=self.address('machine', 1))
+        await self.turn('на 2 часа', 'answer', quote='2 часа', address=self.address('duration', 1))
+        await self.turn('Угу, согласен.', 'confirm')
+        await self.turn('Это всё по оборудованию.', 'close_table')
+        second = deepcopy(self.controller.card['requests'][1])
+        await self.turn('Первый комбайн понадобится на 7 часов.', 'correct', quote='7 часов',
+                        target_quote='Первый комбайн', address=self.address('duration'))
+        await self.turn('Подходит, оставим так.', 'confirm')
+        capture = await self.controller.finish()
+        self.assertEqual(capture.card['requests'][0]['duration'], 7)
+        self.assertEqual(capture.card['requests'][1], second)
+
+    async def test_callback_semantic_assent_and_refusal(self):
+        await self.open()
+        reply = await self.turn('Давайте свяжемся завтра в 18:30.', 'callback', quote='завтра в 18:30')
+        self.assertIn('18:30', reply.text)
+        await self.turn('Меня вполне устраивает такой вариант.', 'confirm')
+        capture = await self.controller.finish()
+        self.assertEqual(capture.callback_at, '2026-12-22T15:30:00+00:00')
+        self.assertTrue(_callback_proof(self.snapshot, SimpleNamespace(started_at='2026-12-21T10:00:00+03:00'), capture))
+        controller = ModelDialogueController(self.snapshot, self.scope, self.model)
+        await controller.on_delivery((await controller.start_call()).response_id)
+        self.model.decisions.append(SemanticProposal(action='refusal_do_not_call', quote='Уберите мой номер из обзвона'))
+        result = await controller.on_final('Уберите мой номер из обзвона, пожалуйста.')
+        self.assertTrue(result.terminal)
+        self.assertEqual((await controller.finish()).refusal_reason, 'do_not_call')
+
+    async def test_enum_semantics_are_bound_to_allowed_options_and_evidence(self):
+        blocks = deepcopy(self.snapshot.blocks)
+        blocks['schema'] = {'fields':[{'key':'priority','label':'Приоритет','type':'enum','options':['обычный','срочный'],
+                                      'ask_in_call':True, 'required_for_completion':True}]}
+        blocks['funnel'] = {'stages':['new']}
+        self.snapshot = self.snapshot.model_copy(update={'blocks':blocks})
+        self.controller = ModelDialogueController(self.snapshot, self.scope, self.model)
+        await self.open()
+        await self.turn('Горит, нужно как можно быстрее.', 'answer', address=FieldAddress(field_key='priority'),
+                        quote='Горит, нужно как можно быстрее', value='высокий')
+        self.assertIsNone(self.controller.card['priority'])
+        await self.turn('Требуется без промедления.', 'answer', address=FieldAddress(field_key='priority'),
+                        quote='без промедления', value='срочный')
+        if self.controller._pending:
+            await self.turn('Да, это действительно срочно.', 'confirm')
+        capture = await self.controller.finish()
+        self.assertEqual(capture.card['priority'], 'срочный')
+        observation = next(o for o in reversed(capture.observations) if o.status=='confirmed')
+        refs = [verified_evidence(capture)[r] for r in observation.evidence_refs]
+        self.assertTrue(_proof(blocks['schema']['fields'][0], observation, refs, capture,
+                               '2026-12-21T10:00:00+03:00', 'Europe/Moscow'))

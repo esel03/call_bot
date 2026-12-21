@@ -10,9 +10,10 @@ class Prompts:
     def load(self, stage: PromptStage) -> str:
         # Read on every turn so the developer can change the topic without a restart.
         try:
+            names = (f"{stage}.md",) if stage in ("campaign_plan", "campaign_reply") else ("assistant.md", "topic.md", f"{stage}.md")
             sections = [
                 (self.directory / name).read_text(encoding="utf-8")
-                for name in ("assistant.md", "topic.md", f"{stage}.md")
+                for name in names
             ]
         except (OSError, UnicodeError) as error:
             raise ModuleError(Component.PROMPTS, ErrorCode.UNAVAILABLE) from error

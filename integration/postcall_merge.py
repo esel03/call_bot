@@ -91,7 +91,9 @@ def _proof(spec, observation, refs, capture, started_at, zone):
         try:
             verify_quote(spec, observation.value, ref.quote, at=started_at, timezone=zone)
         except ValueError:
-            continue
+            if not (spec['type'] in ('enum', 'boolean') and ref.semantic_field == observation.address.path()
+                    and same(ref.semantic_value, observation.value) and _valid_scalar(spec, ref.semantic_value)):
+                continue
         matched.append(ref)
     if needs_spoken(spec):
         if not matched:
@@ -109,12 +111,14 @@ def _proof(spec, observation, refs, capture, started_at, zone):
                 expected = render_readback(spec, observation.value, row)
             except ValueError:
                 continue
-            if speech.text != expected and not speech.text.endswith(': ' + expected):
+            if not speech.text.endswith(expected):
                 continue
             for statement in matched:
                 if statement.turn_id not in indexes or speech.turn_id not in indexes:
                     continue
-                if any(canonical(assent.quote).strip(' .!?') in _YES and assent.turn_id != statement.turn_id
+                if any((assent.assent_for == speech.response_id or
+                        (assent.assent_for is None and canonical(assent.quote).strip(' .!?') in _YES))
+                       and assent.turn_id != statement.turn_id
                        and indexes.get(assent.turn_id, -1) > max(indexes[statement.turn_id], indexes[speech.turn_id])
                        for assent in quoted):
                     return True

@@ -34,7 +34,7 @@ from app.contracts import ContinuousInputEvent, ErrorEvent, ModuleError, PCMInpu
 from app.session import Services
 from integration.actions import CampaignActions
 from integration.contracts import CallScope, CampaignSnapshot
-from integration.dialogue import DialogueController
+from integration.model_dialogue import ModelDialogueController
 from integration.extraction import DeepSeekExtractor
 from integration.postcall import CompletionCoordinator
 from integration.voice import business_conversation
@@ -368,7 +368,7 @@ def install_routes(app):
         scope = CallScope(owner_id=runtime.owner, manager_id=snapshot.manager_id, campaign_id=cid,
                           snapshot_id=snapshot.snapshot_id, attempt_id=uuid4().hex, mode="browser_test",
                           session_id=uuid4().hex, config_version=snapshot.config_version, manager_version=snapshot.manager_version)
-        controller = DialogueController(snapshot, scope, semantic_model=services.dialogue.llm,
+        controller = ModelDialogueController(snapshot, scope, semantic_model=services.dialogue.llm,
                                         effects=runtime.action_port(scope, snapshot))
         await socket.accept()
         started = utc_now()

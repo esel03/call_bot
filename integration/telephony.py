@@ -34,7 +34,7 @@ from agrobot.post_call import _fields
 from agrobot.refusals import RefusalStore
 from agrobot.telephony import AriAdapter
 from integration.contracts import CallScope, CampaignSnapshot, ToolReceipt
-from integration.dialogue import DialogueController
+from integration.model_dialogue import ModelDialogueController
 from integration.media import AsteriskPlayback, PhoneMedia
 from integration.voice import business_conversation
 
@@ -253,7 +253,7 @@ class LiveRuntime:
                           manager_version=who.manager_version, base_card_version=version)
         snapshot = CampaignSnapshot.from_view(access.snapshot, scope)
         effects = self.effects_factory(scope, snapshot) if self.effects_factory else RefusalOnlyEffects(self.path)
-        controller = DialogueController(snapshot, scope, services.dialogue.llm, effects,
+        controller = ModelDialogueController(snapshot, scope, services.dialogue.llm, effects,
                                         initial_card=_fields(snapshot.blocks['schema'], card), base_card_version=version,
                                         started_at=row['started_at'])
         recording = CallRecording.from_call(db, actor, address, _clock())

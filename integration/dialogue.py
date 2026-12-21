@@ -236,7 +236,7 @@ class DialogueController:
         self._pending = None
         routes = [route for route in self._routes if _matches(route['when'], self.card)]
         skipped = [key for route in routes for key in route.get('skip_tables', [])]
-        position = _advance({'card': self.card, 'closed': self._closed_tables + skipped}, self.schema['fields'])
+        position = self._advance_position(skipped)
         if position is None:
             if any(route.get('request_callback') for route in routes) and not self._callback_at:
                 self._new_question('callback')
@@ -246,8 +246,7 @@ class DialogueController:
             self._status = 'complete' if validate_card(self.schema, self.card)['complete'] else 'manager_review'
             if self._status == 'manager_review':
                 self._issues.append('missing_required_fields')
-                self._terminal = True
-                return self._response(prefix + 'Сведения собраны не полностью. Передам их менеджеру.', terminal=True)
+                return self._incomplete_response(prefix)
             return self._response(prefix + self._question_text())
         table, iid, field = position
         if field is None:
@@ -256,6 +255,13 @@ class DialogueController:
             self._new_question('field', FieldAddress(table_key=table, item_id=iid, field_key=field))
         self._status = 'open'
         return self._response(prefix + self._question_text())
+
+    def _advance_position(self, skipped_tables):
+        return _advance({'card': self.card, 'closed': self._closed_tables + skipped_tables}, self.schema['fields'])
+
+    def _incomplete_response(self, prefix):
+        self._terminal = True
+        return self._response(prefix + 'Сведения собраны не полностью. Передам их менеджеру.', terminal=True)
 
     def _ensure_open(self):
         if self._finished is not None:

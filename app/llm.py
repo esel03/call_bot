@@ -31,6 +31,29 @@ class SemanticWireProposal(ContractModel):
     inputs: dict[str, str | int | float | bool | None] = Field(default_factory=dict)
 
 
+class CampaignWireFact(ContractModel):
+    address_ref: str
+    quote: str
+    value: str | bool | int | float | None = None
+
+
+class CampaignWireProposal(SemanticWireProposal):
+    action: Literal['answer', 'correct', 'revoke', 'new_item', 'more', 'finish', 'callback',
+                    'refusal_non_target', 'clarify', 'read', 'prepare_write', 'unknown',
+                    'confirm', 'decline', 'close_table', 'select_option', 'chat', 'busy',
+                    'refusal_do_not_call', 'skip', 'collect']
+    address_ref: str = ''
+    target_quote: str = ''
+    reply: Annotated[str, Field(max_length=1000)] = ''
+    option_index: Annotated[int, Field(ge=1, le=50)] | None = None
+    facts: list[CampaignWireFact] = Field(default_factory=list, max_length=12)
+    value: str | bool | int | float | None = None
+
+
+class CampaignReply(ContractModel):
+    text: Annotated[str, Field(min_length=1, max_length=1000)]
+
+
 def _semantic_addresses(context: dict):
     from integration.contracts import FieldAddress
 
@@ -210,6 +233,48 @@ class LlamaCpp:
             if proposal.action not in allowed_effects:
                 raise ModuleError(Component.LLM, ErrorCode.INVALID_RESPONSE)
             return proposal
+
+    async def interpret_campaign(self, context: dict, text: str, allowed_effects: tuple[str, ...]):
+        """Interpret the full conversational turn; only known references leave this adapter."""
+        from integration.contracts import SemanticFieldProposal, SemanticProposal
+
+        original, labels = _semantic_addresses(context)
+        aliases = {path: f'a{index}' for index, path in enumerate(original, 1)}
+        addresses = {aliases[path]: address for path, address in original.items()}
+        compact_labels = [dict(label, ref=aliases[label['ref']]) for label in labels]
+        context = dict(context, addresses=compact_labels)
+        if context.get('current_question') and context['current_question'].get('address'):
+            address = context['current_question']['address']
+            path = '/'.join(k for k in (address.get('table_key'), address.get('item_id'), address['field_key']) if k)
+            context['current_question'] = dict(context['current_question'], address_ref=aliases.get(path, ''))
+        schema = CampaignWireProposal.model_json_schema()
+        schema['properties']['action']['enum'] = list(allowed_effects)
+        schema['properties']['address_ref']['enum'] = ['', *addresses]
+        wire = await self._structured(self._campaign_payload('campaign_plan', schema,
+            {'context': context, 'text': text}, max_tokens=440), CampaignWireProposal)
+        with http_boundary(Component.LLM):
+            if wire.action not in allowed_effects or (wire.address_ref and wire.address_ref not in addresses):
+                raise ValueError('Unbound campaign action or field')
+            facts = [SemanticFieldProposal(address=addresses[f.address_ref], quote=f.quote, value=f.value) for f in wire.facts]
+            return SemanticProposal(action=wire.action, quote=wire.quote, address=addresses.get(wire.address_ref),
+                tool_id=wire.tool_id, inputs=wire.inputs, target_quote=wire.target_quote,
+                reply=wire.reply, option_index=wire.option_index, facts=facts, value=wire.value)
+
+    async def compose_campaign_reply(self, context: dict, outcome: str, required_text: str = '') -> str:
+        """Let the language model verbalize the already verified business outcome."""
+        payload = self._campaign_payload('campaign_reply', CampaignReply.model_json_schema(),
+            {'context': context, 'authoritative_outcome': outcome, 'required_text': required_text}, max_tokens=300)
+        return (await self._structured(payload, CampaignReply)).text.strip()
+
+    def _campaign_payload(self, stage, schema, data, *, max_tokens):
+        return {
+            'model': self.settings.llm_model,
+            'messages': [{'role': 'system', 'content': require_result(self.prompts.load(stage), str, Component.PROMPTS)},
+                         {'role': 'user', 'content': json.dumps(data, ensure_ascii=False)}],
+            'chat_template_kwargs': {'reasoning': False},
+            'response_format': {'type': 'json_object', 'schema': schema},
+            'temperature': 0.1, 'max_tokens': max_tokens, 'stream': False,
+        }
 
     async def _structured(self, payload: dict, schema: type[Result]) -> Result:
         with http_boundary(Component.LLM):

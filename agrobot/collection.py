@@ -69,11 +69,11 @@ def _row(state, address):
     return rows[0]
 
 
-def _advance(state, fields):
+def _advance(state, fields, skipped=()):
     for f in fields:
         name = f['key']
         if f['type'] != _TABLE:
-            if f.get('ask_in_call') and state['card'].get(name) is None:
+            if f.get('ask_in_call') and state['card'].get(name) is None and (None, None, name) not in skipped:
                 return [None, None, name]
             continue
         questions = _questions(f['fields'])
@@ -84,7 +84,7 @@ def _advance(state, fields):
             rows.append(dict(item_id=uuid4().hex))
         for row in rows:
             for column in questions:
-                if row.get(column['key']) is None:
+                if row.get(column['key']) is None and (name, row['item_id'], column['key']) not in skipped:
                     return [name, row['item_id'], column['key']]
         return [name, rows[-1]['item_id'], None]
     return None
