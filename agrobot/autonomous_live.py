@@ -262,7 +262,8 @@ def _transfer(db, pump, choice):
         if pump._stop.is_set():
             return dict(outcome='stopped')
         plan = dialog_plan.prepare_dialog_plan(db, scope, data['job_id'], **generation,
-                snapshot=snapshot, revision=data['revision'], policy=_policy(scope, snapshot), client=None, now=now, dual=pump._dual)
+                snapshot=snapshot, revision=data['revision'], policy=_policy(scope, snapshot, unified=pump._unified_plan),
+                client=None, now=now, dual=pump._dual)
         if plan['status'] != 'ready':
             return dict(outcome=plan['status'], reason=plan['reason'])
         with closing(_Gateway(pump, adapter)) as gateway:

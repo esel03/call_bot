@@ -80,7 +80,7 @@ def create_app(db_path, *, owner_id='local', dids=None, lines=None, skills=None,
     else:
         service.dual = None
         service.voices = tuple(integration.capabilities()['voices'])
-        if allow_training or allow_stock or dual is not None or dual_config is not None:
+        if studio is not None or allow_training or allow_stock or dual is not None or dual_config is not None:
             raise ValueError('Legacy studio options are unavailable in the integrated profile')
     training = None
     if allow_training is True:
@@ -218,8 +218,11 @@ def create_app(db_path, *, owner_id='local', dids=None, lines=None, skills=None,
             if name not in FONTS:
                 raise PermissionError
             return Response(FONTS[name], media_type='font/woff2')
-        if name not in ('app.js', 'style.css', 'dual_profile.js', 'dual_profile.css',
-                        'dual_settings.js', 'dual_settings.css', 'speed_settings.js', 'speed_settings.css'):
+        allowed = ('app.js', 'style.css')
+        if integration is None:
+            allowed += ('dual_profile.js', 'dual_profile.css', 'dual_settings.js', 'dual_settings.css',
+                        'speed_settings.js', 'speed_settings.css')
+        if name not in allowed:
             raise PermissionError
         return FileResponse(_STATIC / name)
 
@@ -353,6 +356,10 @@ def create_app(db_path, *, owner_id='local', dids=None, lines=None, skills=None,
             _body(body, ('version',), ('text', 'campaign_id', 'config_version', 'manager_version'))
             data = await integration.preview_voice(service, mid, body)
             return Response(data, media_type='audio/wav')
+
+        @app.get('/api/diagnostics')
+        async def diagnostics():
+            return await integration.diagnostics()
 
         @app.get(_C + '/test-results/{aid}')
         def test_result(cid: str, aid: str):

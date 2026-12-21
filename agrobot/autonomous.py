@@ -64,8 +64,10 @@ def _jobs(db, run):
         WHERE j.run=? ORDER BY j.due_at,j.job_id''', (run['id'],)).fetchall()
 
 
-def _policy(scope, snapshot):
+def _policy(scope, snapshot, *, unified=False):
     """Compile only the published local schema. No model or invented answers."""
+    if unified:
+        return dict(mode='LOCAL_ONLY', unified_controller=True)
     individual = snapshot['blocks']['dialogue'].get('individual_required', False)
     policy = dict(mode='LOCAL_ONLY', individual_required=individual)
     if individual is False:
@@ -218,7 +220,7 @@ class AutonomousQueue:
     """
 
     def __init__(self, db_path, owner_id='local', *, enabled=False, adapters=(), limits=None,
-                 live=None, status_session=None, dual=None, finish_one=None, before_step=None):
+                 live=None, status_session=None, dual=None, finish_one=None, before_step=None, unified_plan=False):
         self.path = _path(db_path)
         if not commands._id(owner_id) or type(enabled) is not bool:
             raise ValueError('owner_id/enabled')
@@ -240,6 +242,9 @@ class AutonomousQueue:
             self._adapters[adapter.profile_id] = adapter
         self._process_results = enabled
         self._enabled = bool(enabled and self._adapters and self._limits and live is not None)
+        if type(unified_plan) is not bool or unified_plan and (dual is not None or not callable(finish_one)):
+            raise ValueError('Unified queue requires its own completion worker and no legacy Dual')
+        self._unified_plan = unified_plan
         self._dual = dual
         self._finish_one = finish_one
         self._before_step = before_step
@@ -261,9 +266,18 @@ class AutonomousQueue:
                 params = json.loads(run['settings'])
                 scope = _scope(run)
                 paths = []
+                ready_plan = False
                 if snapshot:
-                    policy = _policy(scope, snapshot)
-                    if 'template' in policy:
+                    policy = _policy(scope, snapshot, unified=self._unified_plan)
+                    if self._unified_plan:
+                        try:
+                            from .schema import validate_schema
+                            validate_schema(snapshot['blocks']['schema'])
+                        except (KeyError, ValueError):
+                            pass
+                        else:
+                            ready_plan = True
+                    elif 'template' in policy:
                         try:
                             checked = dialog_plan.validate_dialog_plan(policy['template'], snapshot,
                                                                        scope=scope, revision=1)
@@ -271,9 +285,10 @@ class AutonomousQueue:
                             pass
                         else:
                             paths = [fact['path'] for fact in checked['facts']]
+                            ready_plan = bool(paths)
                 jobs = [_inspect(db, run, params, snapshot, job, self._live, instant) for job in _jobs(db, run)]
                 for job in jobs:
-                    if job['reason'] != 'eligible' or job['rights_error'] or not paths:
+                    if job['reason'] != 'eligible' or job['rights_error'] or not ready_plan:
                         continue
                     if (job['basis'] in attempts._CALLBACKS or ordinary and ordinary['job_id'] == job['job_id']
                             and all(ordinary[k] == v for k, v in scope.items())):

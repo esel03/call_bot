@@ -30,12 +30,11 @@ from uuid import uuid4
 
 from . import dispatch
 from .line_session import (_Access, _basis, _check, _clock, _models, _private_socket, _recognizers,
-                           LineDenied, LineFlow, run_answered)
-from .line_session_policy import LineApproval, LineIdentity, LinePolicy, channel_id
+                           LineDenied, run_answered)
+from .line_session_policy import LineApproval, LineIdentity, LinePolicy, VoiceReview, channel_id
 from .media import ExternalMediaChannel
 from .storage import handoff
 from .telephony import AriAdapter, _bounded, _LIMIT, _response
-from .line_session_voice import VoiceReview
 
 
 _CONNECTION = 'agrobot-work-media'
@@ -363,6 +362,8 @@ class MediaEndpoint:
         temp = _Temporary(access)
         temp.guard()
         if wiki_runtime is None:
+            from .line_session_voice import LineFlow
+            _check(plan.get('unified_controller') is not True)
             flow = open_flow(who, deepcopy(snapshot), deepcopy(plan))
             _check(type(flow) is LineFlow)
             flow.validate(who)

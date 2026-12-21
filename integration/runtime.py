@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
-from contextlib import AsyncExitStack, asynccontextmanager, closing
+from contextlib import AsyncExitStack, aclosing, asynccontextmanager, closing
 from datetime import datetime, timezone
 import hmac
 import json
@@ -13,9 +13,11 @@ from pathlib import Path
 import secrets
 import struct
 import tomllib
+from time import perf_counter, time
 from uuid import uuid4
 import wave
 
+import httpx
 from fastapi import HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import TypeAdapter
@@ -55,6 +57,8 @@ def csv_env(name, default=""):
 
 class IntegrationRuntime:
     def __init__(self, path, services, settings, detector_factory):
+        if settings.llm_model.casefold() != "gigachat4":
+            raise ValueError("Integrated real-time model must be GigaChat4")
         self.path = Path(path).resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.test_path = Path(os.getenv("CALL_BOT_TEST_DB", str(self.path.with_name("browser-tests.sqlite")))).resolve()
@@ -121,6 +125,62 @@ class IntegrationRuntime:
         return dict(llm=True, asr=True, tts=True, voices=self.voices(), dial=self.live is not None,
                     operations=bool(self.live and self.allowed_action_hosts), campaign_test=True,
                     post_call_configured=self.extractor.configured, mode=self.mode)
+
+    async def diagnostics(self):
+        """Authenticated on-demand health probe and local durable queue counters."""
+        async def http_health(client, endpoint):
+            at = perf_counter()
+            try:
+                url = endpoint.rstrip("/").removesuffix("/v1") + "/health"
+                response = await client.get(url)
+                state = "ready" if response.is_success else "unavailable"
+                return dict(state=state, status=response.status_code,
+                            latency_ms=round((perf_counter() - at) * 1000, 1))
+            except httpx.HTTPError:
+                return dict(state="unavailable", error="provider_transport")
+
+        async def tts_health():
+            at = perf_counter()
+            try:
+                async with asyncio.timeout(3), aclosing(self.services.tts.stream(SpeechRequest(text="Проверка."))) as stream:
+                    async for chunk in stream:
+                        if chunk.data:
+                            return dict(state="ready", latency_ms=round((perf_counter() - at) * 1000, 1))
+                return dict(state="unavailable", error="empty_audio")
+            except (TimeoutError, ModuleError, httpx.HTTPError):
+                return dict(state="unavailable", error="provider_transport")
+
+        async with httpx.AsyncClient(timeout=2, trust_env=False) as client:
+            llm, asr, tts = await asyncio.gather(http_health(client, self.settings.llm_api_url),
+                http_health(client, self.settings.stt_api_url or self.settings.audio_api_url), tts_health())
+
+        def counts(db, statement, params):
+            return {str(row[0]): row[1] for row in db.execute(statement, params)}
+
+        with closing(self.test_completion._connect()) as db:
+            tested = counts(db, "SELECT state,count(*) FROM callbot_finish WHERE owner_id=? GROUP BY state", (self.owner,))
+            stalled_test = db.execute("SELECT count(*) FROM callbot_finish WHERE owner_id=? AND state='processing' AND lease_until<=?",
+                                      (self.owner, time())).fetchone()[0]
+            test_errors = counts(db, "SELECT last_error,count(*) FROM callbot_finish WHERE owner_id=? AND last_error IS NOT NULL GROUP BY last_error", (self.owner,))
+        with closing(connect(self.path)) as db:
+            runs = counts(db, "SELECT state,count(*) FROM attempt_runs WHERE owner_id=? GROUP BY state", (self.owner,))
+            jobs = counts(db, "SELECT j.state,count(*) FROM attempt_jobs j JOIN attempt_runs r ON r.id=j.run WHERE r.owner_id=? GROUP BY j.state", (self.owner,))
+            live_jobs = counts(db, "SELECT p.background,count(*) FROM reservation_progress p JOIN attempt_runs r ON r.id=p.run WHERE r.owner_id=? GROUP BY p.background", (self.owner,))
+            columns = {row[1] for row in db.execute("PRAGMA table_info(reservation_progress)")}
+            live_errors, stalled_live = {}, 0
+            if "callbot_error" in columns:
+                live_errors = counts(db, "SELECT p.callbot_error,count(*) FROM reservation_progress p JOIN attempt_runs r ON r.id=p.run WHERE r.owner_id=? AND p.callbot_error IS NOT NULL GROUP BY p.callbot_error", (self.owner,))
+                stalled_live = db.execute("SELECT count(*) FROM reservation_progress p JOIN attempt_runs r ON r.id=p.run WHERE r.owner_id=? AND p.background='running' AND p.callbot_lease_until<=?", (self.owner, time())).fetchone()[0]
+            unknown = 0
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='integrated_tool_receipts'").fetchone():
+                unknown = db.execute("SELECT count(*) FROM integrated_tool_receipts WHERE owner_id=? AND (receipt IS NULL OR json_extract(receipt,'$.outcome')='unknown')", (self.owner,)).fetchone()[0]
+        return dict(mode=self.mode, voice=dict(llm=dict(model=self.settings.llm_model, **llm),
+            asr=dict(model=self.settings.stt_model, **asr), tts=dict(provider=self.settings.tts_provider, **tts)),
+            queue=dict(runs=runs, jobs=jobs, dialer=self.live is not None),
+            post_call=dict(configured=self.extractor.configured, model="deepseek-flash", live=live_jobs,
+                           browser_test=tested, stalled_live=stalled_live, stalled_test=stalled_test,
+                           live_errors=live_errors, browser_errors=test_errors),
+            actions=dict(unknown=unknown))
 
     def services_for_voice(self, voice):
         if voice not in self.voices():

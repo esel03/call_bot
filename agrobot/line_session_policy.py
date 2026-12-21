@@ -4,6 +4,10 @@ from dataclasses import dataclass
 import re
 
 
+class VoiceReview(RuntimeError):
+    """Call needs reconciliation. Nothing in this error is a transcript."""
+
+
 def _identifier(value):
     return (type(value) is str and value == value.strip() and 0 < len(value) <= 256
             and value.isprintable())

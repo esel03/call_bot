@@ -115,7 +115,7 @@ class LiveRuntime:
             finish_one = LivePostCallWorker().finish_one
         self.executor = AutonomousQueue(self.path, owner_id, enabled=True, adapters=(self.adapter,),
                                         limits=limits, live=self.rights, before_step=self._refresh,
-                                        finish_one=finish_one)
+                                        finish_one=finish_one, unified_plan=True)
 
     def _refresh(self, db):
         self._rights_version += 1

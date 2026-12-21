@@ -2195,8 +2195,12 @@ async function shellAction(act,id,b){
    if(!S.c)return;
    if(S.page!==0)await goPage(0);
    if(S.page===0)await goTab('simulate');return;
+ case 'ux-diagnostics':{
+   const d=await api('/diagnostics');
+   dialog('Диагностика системы',`<div class="stack">${panel('Голосовые сервисы',details(d.voice))}${panel('Очередь',details(d.queue))}${panel('Post-Call',details(d.post_call))}${panel('Внешние операции',details(d.actions))}</div>`);return;
+ }
  case 'ux-menu':case 'ux-help':
-   dialog(act==='ux-menu'?'Разделы':'AI / Management',`<div class="ux-menu">${uxNav()}${S.c?btn('ux-sim','Тест разговора','wave'):''}${btn('refresh','Обновить данные','arrow')}${btn('tree','Менеджеры и кампании','cube')}</div>`);return;
+   dialog(act==='ux-menu'?'Разделы':'AI / Management',`<div class="ux-menu">${uxNav()}${S.c?btn('ux-sim','Тест разговора','wave'):''}${S.tree.studio?.campaign_test?btn('ux-diagnostics','Диагностика системы','chart'):''}${btn('refresh','Обновить данные','arrow')}${btn('tree','Менеджеры и кампании','cube')}</div>`);return;
  default:return uxAction(act,id,b);
  }
 }

@@ -15,14 +15,24 @@ from weakref import WeakSet
 
 from . import completion as finish, dispatch, operation_input, publication
 from .line_session_policy import LineApproval, LineIdentity, LinePolicy
-from .line_session_voice import LineFlow, conversation
 from .media import ExternalMediaChannel, bind_media
 from .storage import handoff
 from .telephony import AriAdapter
-from .voice_completion import VoiceCompletion
 
 
 _recognizers = WeakSet()
+
+
+def __getattr__(name):
+    # Historical direct imports continue to work, while the shared admission
+    # and media transport used by Wiki never imports the former turn runtime.
+    if name in ('LineFlow', 'conversation'):
+        from . import line_session_voice
+        return getattr(line_session_voice, name)
+    if name == 'VoiceCompletion':
+        from .voice_completion import VoiceCompletion
+        return VoiceCompletion
+    raise AttributeError(name)
 
 
 class LineDenied(PermissionError):
@@ -97,7 +107,9 @@ def _plan(db, record, event_id):
     _check(len(row) == 1)
     plan = json.loads(row[0]['plan'])
     _check(type(plan) is dict and type(plan.get('facts')) is list and type(plan.get('questions')) is list)
-    if not plan['facts']:
+    if plan.get('unified_controller') is True:
+        _check(not plan['facts'] and not plan['questions'])
+    elif not plan['facts']:
         individual = plan.get('individual')
         _check(type(individual) is dict and not plan['questions']
                and (individual.get('purpose_kind') == 'free'
@@ -191,7 +203,7 @@ def _basis(db, actor, scope, line, session_id, bridge_id, policy):
     _check(type(line) is AriAdapter and line._stand is None and line.source == 'ui'
            and line._url.hostname == '127.0.0.1' and line._controlled()
            and type(policy) is LinePolicy and not db.in_transaction
-           and callable(getattr(VoiceCompletion, 'capture', None)))
+           and callable(finish.capture))
     record = operation_input.origin(db, actor, scope)
     _check(record and actor.get('manager_id', record['manager_id']) == record['manager_id'])
     operation_input.active_card(db, record)
@@ -229,6 +241,7 @@ async def run_answered(db, actor, scope, *, line, channel, websocket, bridge_id,
     Neither callable comes from an HTTP body. Caller must release the physical
     bridge separately and handle missing/unknown line status through reconciliation.
     """
+    from .line_session_voice import LineFlow, conversation
     from .audio_pipeline import AudioPipeline
     from .local_dialogue import DialogueSession
     from .speech import LocalVAD, SpeechSession
@@ -244,6 +257,7 @@ async def run_answered(db, actor, scope, *, line, channel, websocket, bridge_id,
             actor, scope = deepcopy(actor), deepcopy(scope)
             access, plan = _authorize(db, actor, scope, line, channel, session_id, bridge_id,
                                       rights, policy, approval)
+            _check(plan.get('unified_controller') is not True)
             who = access.identity
             await access.verify()
             flow = open_flow(who, deepcopy(access.snapshot), plan)

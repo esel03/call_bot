@@ -123,6 +123,18 @@ def _gate(mode, policy, snapshot):
 
 def _prepare(gate, policy, client, scope, snapshot, revision):
     reason = gate['reason']
+    if policy.get('unified_controller') is True:
+        # Wiki's DialogueController owns all questions and field state. The
+        # historical admission ledger only needs a validated pinned schema;
+        # it must not require a separate model-generated call plan.
+        try:
+            if policy.get('mode') != 'LOCAL_ONLY' or client is not None or not _matches(scope, snapshot):
+                raise ValueError('foreign unified plan')
+            validate_schema(snapshot['blocks']['schema'])
+        except (KeyError, ValueError):
+            return dict(status='held', reason='invalid_schema', source='none', plan=None)
+        return dict(status='ready', reason='unified_controller', source='local_template',
+                    plan=dict(facts=[], questions=[], unified_controller=True))
     if gate['allowed']:
         # Возвращаемую метку проверяем вместо отправки внутренних ключей области.
         alias = uuid4().hex
@@ -202,6 +214,8 @@ def prepare_dialog_plan(db, scope, job_id, *, reservation_id, claim_version, adm
     binding = scope, job_id, reservation_id, claim_version, admission_version, snapshot
     options = None
     if dual is not None:
+        if policy.get('unified_controller') is True:
+            return stale
         from . import dual_plan
         path = db.execute('PRAGMA database_list').fetchone()[2]
         options = dual_plan.settings(dual, scope['owner_id'], scope['campaign_id'], path=path)
@@ -219,9 +233,15 @@ def prepare_dialog_plan(db, scope, job_id, *, reservation_id, claim_version, adm
                     and previous['snapshot_id'] == snapshot['snapshot_id'] and previous['plan_version'] == job['plan_version']
                     and previous['reservation_id'] == reservation_id and previous['claim_version'] == claim_version):
                 cached = json.loads(previous['plan'])
+                if ((cached.get('unified_controller') is True) != (policy.get('unified_controller') is True)):
+                    return stale
                 if previous['purpose'] == 'call_plan':
+                    # No old model is loaded merely to inspect a cached legacy
+                    # plan when the selected runtime has no such provider.
+                    if not active:
+                        return stale
                     chosen = dual_plan.session_map(cached)
-                    if (not active or not chosen or dual_plan.current(
+                    if (not chosen or dual_plan.current(
                             db, job, scope, snapshot, now(), mapping=chosen, dual=dual)):
                         return stale
                 elif active:

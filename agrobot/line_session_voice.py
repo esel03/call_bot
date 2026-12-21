@@ -8,11 +8,8 @@ from typing import Callable
 from uuid import uuid4
 
 from .question_session import QuestionSession
+from .line_session_policy import VoiceReview
 from .question_state import Context, Event
-
-
-class VoiceReview(RuntimeError):
-    """Call needs reconciliation. Nothing in this error is a transcript."""
 
 
 def _need(condition):

@@ -184,6 +184,20 @@ class Planning(unittest.TestCase):
         self.assertEqual(result['plan']['questions'][0]['path'], 'offers.price')
         self.assertEqual(self.db.execute('SELECT sum(sent) FROM dual_audit').fetchone()[0], 0)
 
+    def test_cached_legacy_plan_is_not_reactivated_in_unified_controller(self):
+        self.start()
+        legacy = self.prepare(self.provider())
+        self.assertEqual(legacy['status'], 'ready')
+        result = dialog_plan.prepare_dialog_plan(
+            self.db, self.scope, self.jid, **self.generation, snapshot=self.snapshot, revision=1,
+            policy=autonomous._policy(self.scope, self.snapshot, unified=True), client=None,
+            now=self.clock, dual=None)
+        self.assertEqual(result['status'], 'stale')
+        self.assertEqual(self.db.execute('SELECT count(*) FROM dual_audit').fetchone()[0], 1)
+        self.assertEqual(self.db.execute('SELECT purpose FROM dialog_plan_checked').fetchone()[0], 'call_plan')
+        # Even another legacy entrypoint without its provider cannot revive it.
+        self.assertEqual(self.prepare(None)['status'], 'stale')
+
     def test_p2_required(self):
         self.start()
         result = self.prepare(self.provider(required=['call_plan']))
