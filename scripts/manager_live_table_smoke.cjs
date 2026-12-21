@@ -5,7 +5,8 @@ const fs = require('node:fs');
 
 (async()=>{
   const base=process.env.CALL_BOT_UI_BASE||'http://127.0.0.1:8002';
-  const fixture='+12025550183';
+  const fixture=process.env.CALL_BOT_UI_FIXTURE||'+12025550183';
+  assert.ok(['+12025550183','+12025550182'].includes(fixture));
   assert.ok(process.env.CALL_BOT_ADMIN_PASSWORD);
   assert.ok((process.env.CALL_BOT_ALLOWED_TARGETS||'').split(',').includes(fixture));
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
