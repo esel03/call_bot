@@ -1,0 +1,162 @@
+{
+  "campaign_id": "84c7d6f4e913402f8c7fe653a89270af",
+  "run_id": "3db846cd075d4465b03e93b3fd947409",
+  "attempt_id": "ece7b055f1a6433899c22ddab47283a7",
+  "fixture": "+12025550195",
+  "status": "answered",
+  "ended_at": "2026-12-21T04:27:54.724000+00:00",
+  "recording_state": "ready",
+  "transcripts": 3,
+  "confirmed_field_count": 3,
+  "measurement": "Actual synchronized MixMonitor digital SIP receiver/transmitter. 20 ms frames; primary RMS threshold 200, additional thresholds sensitivity. Overlaps/missing audio excluded.",
+  "receiver": {
+    "rate": 8000,
+    "frames": 243040,
+    "sha256": "83ce09cb8e7b7b615adf55fe6cc3a3a8af4dfd16aeff917e36208a17e557a587"
+  },
+  "transmitter": {
+    "rate": 8000,
+    "frames": 243040,
+    "sha256": "a43215beb28592280ad6479c725188b6ac208312175dfd1de5c02c45415cdda8"
+  },
+  "primary": {
+    "threshold_rms_pcm16": 200,
+    "detected_utterances": 5,
+    "eligible": 3,
+    "excluded": [
+      {
+        "utterance": 4,
+        "reason": "no_received_response",
+        "speech_range_ms": [
+          23940,
+          24500
+        ]
+      },
+      {
+        "utterance": 5,
+        "reason": "no_received_response",
+        "speech_range_ms": [
+          30200,
+          30380
+        ]
+      }
+    ],
+    "samples": [
+      {
+        "utterance": 1,
+        "speech_end_ms": 5780,
+        "reply_onset_ms": 6940,
+        "latency_ms": 1160
+      },
+      {
+        "utterance": 2,
+        "speech_end_ms": 12020,
+        "reply_onset_ms": 13160,
+        "latency_ms": 1140
+      },
+      {
+        "utterance": 3,
+        "speech_end_ms": 18260,
+        "reply_onset_ms": 19320,
+        "latency_ms": 1060
+      }
+    ],
+    "p90_ms": 1160,
+    "all_30_measured": false,
+    "target_2s_met": false
+  },
+  "sensitivity": [
+    {
+      "threshold_rms_pcm16": 100,
+      "detected_utterances": 5,
+      "eligible": 3,
+      "excluded": [
+        {
+          "utterance": 4,
+          "reason": "no_received_response",
+          "speech_range_ms": [
+            23940,
+            24640
+          ]
+        },
+        {
+          "utterance": 5,
+          "reason": "no_received_response",
+          "speech_range_ms": [
+            30200,
+            30380
+          ]
+        }
+      ],
+      "samples": [
+        {
+          "utterance": 1,
+          "speech_end_ms": 5920,
+          "reply_onset_ms": 6800,
+          "latency_ms": 880
+        },
+        {
+          "utterance": 2,
+          "speech_end_ms": 12160,
+          "reply_onset_ms": 13040,
+          "latency_ms": 880
+        },
+        {
+          "utterance": 3,
+          "speech_end_ms": 18400,
+          "reply_onset_ms": 19280,
+          "latency_ms": 880
+        }
+      ],
+      "p90_ms": 880,
+      "all_30_measured": false,
+      "target_2s_met": false
+    },
+    {
+      "threshold_rms_pcm16": 300,
+      "detected_utterances": 5,
+      "eligible": 3,
+      "excluded": [
+        {
+          "utterance": 4,
+          "reason": "no_received_response",
+          "speech_range_ms": [
+            23940,
+            24480
+          ]
+        },
+        {
+          "utterance": 5,
+          "reason": "no_received_response",
+          "speech_range_ms": [
+            30200,
+            30380
+          ]
+        }
+      ],
+      "samples": [
+        {
+          "utterance": 1,
+          "speech_end_ms": 5760,
+          "reply_onset_ms": 6940,
+          "latency_ms": 1180
+        },
+        {
+          "utterance": 2,
+          "speech_end_ms": 12000,
+          "reply_onset_ms": 13160,
+          "latency_ms": 1160
+        },
+        {
+          "utterance": 3,
+          "speech_end_ms": 18240,
+          "reply_onset_ms": 19420,
+          "latency_ms": 1180
+        }
+      ],
+      "p90_ms": 1180,
+      "all_30_measured": false,
+      "target_2s_met": false
+    }
+  ]
+}

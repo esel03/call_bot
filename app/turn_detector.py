@@ -25,6 +25,7 @@ class AcousticTurnDetector:
         self.pre_roll = deque(maxlen=ceil(settings.vad_pre_roll_ms / FRAME_MS) + self.min_speech)
         self.remainder = bytearray()
         self.candidate = 0
+        self.candidate_gap = False
         self.active_frames = 0
         self.silence: list[PCMInputChunk] = []
         self.suppressed = False
@@ -52,12 +53,23 @@ class AcousticTurnDetector:
         if not self.active_frames:
             self.pre_roll.append(frame.data)
             threshold = self.barge_threshold if assistant_active else self.start_threshold
-            self.candidate = self.candidate + 1 if probability >= threshold else 0
+            if probability >= threshold:
+                self.candidate += 1
+            elif (probability >= self.end_threshold and self.candidate >= ceil(self.min_speech / 2)
+                  and not self.candidate_gap):
+                # One uncertain 32 ms frame within an established speech
+                # candidate can be a syllable transition. Keep the candidate,
+                # but require the same count of actual above-threshold frames.
+                self.candidate_gap = True
+            else:
+                self.candidate = 0
+                self.candidate_gap = False
             if self.candidate >= self.min_speech:
                 self.active_frames = len(self.pre_roll)
                 events.append(UtteranceStarted(PCMInputChunk(b"".join(self.pre_roll))))
                 self.pre_roll.clear()
                 self.candidate = 0
+                self.candidate_gap = False
             return
         self.active_frames += 1
         if self.active_frames * FRAME_MS > MAX_INPUT_SECONDS * 1000:
