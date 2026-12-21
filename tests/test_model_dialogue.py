@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import unittest
 
 from app.config import Settings
-from app.llm import (CampaignConfirmation, CampaignExtraction, CampaignOptions, CampaignQuestionCheck,
+from app.llm import (CampaignConfirmation, CampaignExtraction, CampaignKnowledgeIntent, CampaignOptions, CampaignQuestionCheck,
                      CampaignSearchQuery, CampaignSpokenReply, CampaignTurnPlan, LlamaCpp)
 from integration.contracts import FieldAddress, SemanticFieldProposal, SemanticProposal
 from integration.model_dialogue import ModelDialogueController
@@ -195,6 +195,8 @@ class CampaignIntentRecoveryTests(unittest.IsolatedAsyncioTestCase):
             if schema is CampaignExtraction:
                 data = json.loads(payload['messages'][1]['content'])
                 return schema(cells={f['ref']:{'quote':'','value':None} for f in data['context']['addresses']}, target_quote='')
+            if schema is CampaignKnowledgeIntent:
+                return schema(requested=True)
             self.assertIs(schema, CampaignSearchQuery)
             return schema(query='регламент')
 

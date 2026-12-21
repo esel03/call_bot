@@ -60,8 +60,16 @@ class CampaignOptions(ContractModel):
     values: dict[str, str | bool | None]
 
 
+class CampaignCorrectionTarget(ContractModel):
+    target_quote: str
+
+
+class CampaignKnowledgeIntent(ContractModel):
+    requested: bool
+
+
 class CampaignSearchQuery(ContractModel):
-    query: Annotated[str, Field(max_length=200)]
+    query: Annotated[str, Field(min_length=1, max_length=200)]
 
 
 class CampaignToolSelection(ContractModel):
@@ -306,16 +314,18 @@ class LlamaCpp:
                 candidate['address_ref'] = compact_address(candidate.pop('address', None))
                 pending['candidate'] = candidate
             compact['pending_confirmation'] = pending
-            if pending['kind'] != 'option' and ('confirm' in allowed_effects or 'decline' in allowed_effects):
-                # Resolve genuine assent against the exact pending readback
-                # before interpreting the same utterance as new field data.
-                confirmation_schema = CampaignConfirmation.model_json_schema()
-                confirmation_schema['properties']['action']['enum'] = [
-                    action for action in ('confirm', 'decline', 'other') if action=='other' or action in allowed_effects]
-                confirmation = await self._structured(self._campaign_payload('campaign_confirmation', confirmation_schema,
-                    {'pending_confirmation':pending, 'history':history[-4:], 'text':text}, max_tokens=60), CampaignConfirmation)
-                if confirmation.action in ('confirm', 'decline') and confirmation.action in allowed_effects:
-                    return SemanticProposal(action=confirmation.action, quote=text)
+        pending = compact.get('pending_confirmation')
+        current = compact.get('current_question') or {}
+        if pending is None and current.get('kind') == 'more':
+            pending = {'kind':'more','readback':current['text'],'delivered':current.get('delivered')}
+        if pending and pending['kind'] != 'option' and ('confirm' in allowed_effects or 'decline' in allowed_effects):
+            confirmation_schema = CampaignConfirmation.model_json_schema()
+            confirmation_schema['properties']['action']['enum'] = [
+                action for action in ('confirm', 'decline', 'other') if action=='other' or action in allowed_effects]
+            confirmation = await self._structured(self._campaign_payload('campaign_confirmation', confirmation_schema,
+                {'pending_confirmation':pending, 'history':history[-4:], 'text':text}, max_tokens=60), CampaignConfirmation)
+            if confirmation.action in ('confirm', 'decline') and confirmation.action in allowed_effects:
+                return SemanticProposal(action=confirmation.action, quote=text)
         schema = CampaignTurnPlan.model_json_schema()
         schema['properties']['action']['enum'] = list(allowed_effects)
         schema['properties']['tool_id']['enum'] = ['', *[tool['id'] for tool in compact['supported_actions']]]
@@ -354,7 +364,10 @@ class LlamaCpp:
                 # The planner may have mistaken a conversational acknowledgement
                 # for an answer. Empty literal extraction must keep the active
                 # question, without recording a failed value or skipping it.
-                return SemanticProposal(action='chat' if extract_action in ('answer','collect') else 'clarify')
+                if extract_action in ('answer','collect'):
+                    plan = plan.model_copy(update={'action':'chat','reply':'','inputs':{},'tool_id':''})
+                else:
+                    return SemanticProposal(action='clarify')
 
         # Resolve contextual REST requests only after checking whether the
         # contact was actually answering a business question.
@@ -379,14 +392,21 @@ class LlamaCpp:
             available = [tool for tool in compact['supported_actions'] if tool['mode']==mode]
             if tool_id is None and len(available)==1:
                 tool_id = available[0]['id']
-            if tool_id == 'published_knowledge_search':
+        kb_available = any(t['id']=='published_knowledge_search' for t in compact['supported_actions'])
+        if kb_available and (tool_id=='published_knowledge_search' or plan.action in ('chat','clarify')):
+            request = await self._structured(self._campaign_payload('campaign_knowledge_intent',
+                CampaignKnowledgeIntent.model_json_schema(), {'text':text,'history':history[-3:],
+                    'current_question':current_question, 'role':context['dialogue'].get('role','')},
+                max_tokens=40), CampaignKnowledgeIntent)
+            if request.requested:
                 query = await self._structured(self._campaign_payload('campaign_search',
-                    CampaignSearchQuery.model_json_schema(), {'text':text,'history':history[-6:],
-                        'current_question':current_question, 'role':context['dialogue'].get('role','')},
+                    CampaignSearchQuery.model_json_schema(), {'question':text,'history':history[-6:],
+                        'proposed_query':inputs.get('query','') if tool_id=='published_knowledge_search' else ''},
                     max_tokens=80), CampaignSearchQuery)
-                if not query.query.strip():
-                    return SemanticProposal(action='chat')
-                inputs = {'query':query.query.strip()}
+                return SemanticProposal(action='read', quote=text, tool_id='published_knowledge_search',
+                                        inputs={'query':query.query.strip()})
+            if tool_id=='published_knowledge_search':
+                return SemanticProposal(action='chat')
         return SemanticProposal(action=plan.action, quote=quote, tool_id=tool_id,
                                 inputs=inputs, reply=plan.reply, option_index=plan.option_index)
 
@@ -417,6 +437,7 @@ class LlamaCpp:
             'type':'object', 'properties':{field['ref']:cell_schema(field) for field in eligible},
             'required':candidates, 'additionalProperties':False,
         }
+        literal_spans = {}
         if extract_action in ('correct','revoke'):
             # Bind the target citation to literal spans of this utterance.
             # Russian inflections generated by the model otherwise turn a
@@ -471,7 +492,18 @@ class LlamaCpp:
                     value = mapping.values.get(field['ref'])
                     if value is not None and value in field['options']:
                         facts.append(SemanticFieldProposal(address=addresses[field['ref']], quote=field['quote'], value=value))
-            return facts, extraction.target_quote
+            target = extraction.target_quote
+            if len(facts)==1 and extract_action in ('correct','revoke') and not target and literal_spans:
+                fact = facts[0]
+                ref = next(ref for ref in candidates if addresses[ref]==fact.address)
+                options = [span for span in literal_spans if extract_action=='revoke' or
+                           (fact.quote not in span and span not in fact.quote)]
+                target_schema = CampaignCorrectionTarget.model_json_schema()
+                target_schema['properties']['target_quote']['enum'] = ['', *options]
+                target = (await self._structured(self._campaign_payload('campaign_correction_target', target_schema,
+                    {'text':text,'field':next(f for f in eligible if f['ref']==ref),'value_quote':fact.quote},
+                    max_tokens=100), CampaignCorrectionTarget)).target_quote
+            return facts, target
 
     async def compose_campaign_reply(self, context: dict, outcome: str, required_text: str = '') -> str:
         """Render a brief answer and the next concrete business question separately."""
