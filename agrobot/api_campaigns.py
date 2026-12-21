@@ -532,6 +532,6 @@ class Editor:
             blocks = publication.current_view(db, self.owner, cid)['blocks']
         checked = schema.validate_card(blocks['schema'], card)
         preview = funnel.preview(blocks['schema'], blocks['funnel'], checked['card'],
-                                 dict(technical_status='answered', stage=blocks['funnel']['stages'][0],
+                                 dict(technical_status='answered', stage=funnel.initial_stage(blocks['funnel']),
                                       failures=failures))
         return dict(checked, **preview)

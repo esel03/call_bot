@@ -64,6 +64,36 @@ class TestRuntime(unittest.TestCase):
                 with closing(connect(Path(work) / 'live.sqlite')) as db:
                     self.assertEqual(db.execute('SELECT count(*) FROM attempts').fetchone()[0], 0)
 
+    def test_initial_agro_contact_remains_unqualified_on_technical_busy(self):
+        from agrobot.agro_template import build_agro_blocks
+        from agrobot.funnel import initial_stage, preview
+        blocks=build_agro_blocks()
+        first=initial_stage(blocks['funnel'])
+        self.assertIsNone(first)
+        decision=preview(blocks['schema'], blocks['funnel'], {},
+                         {'technical_status':'busy','stage':first,'retry_allowed':True})
+        self.assertIsNone(decision['stage'])
+        self.assertEqual(decision['next_action'],'retry')
+        self.assertEqual(decision['refusal_status'],'active')
+        refused=preview(blocks['schema'],blocks['funnel'], {},
+                        {'technical_status':'answered','stage':first,'refusal_reason':'non_target'})
+        self.assertEqual(refused['stage'],'Б1')
+        self.assertEqual(refused['refusal_status'],'refused_non_target')
+        from agrobot.api_queue import Queue
+        with tempfile.TemporaryDirectory() as work:
+            path=Path(work)/'queue.sqlite'
+            service=Queue(path)
+            manager=service.create_manager('Агро','agro')
+            campaign=service.create_campaign(manager['id'],'Тест','agro')
+            token=service.preview(campaign['id'],campaign['version'],manager['version'])['token']
+            service.publish(campaign['id'],token,'test-publish')
+            imported=service.preview_import(campaign['id'],'csv','Phone,Enterprise\n+12025550199,Тест',{'phone':'Phone','enterprise':'Enterprise'})
+            ids=service.commit_import(campaign['id'],imported['import_id'])['contact_ids']
+            service.command(campaign['id'],{'kind':'start','version':0,'command_id':'test-start','contact_ids':ids})
+            with closing(connect(path)) as db:
+                self.assertIsNone(db.execute("SELECT json_extract(card,'$.stage') FROM attempt_cards").fetchone()[0])
+
+
     @staticmethod
     def ack_reply(socket):
         answer = ''

@@ -4,7 +4,7 @@ import json
 from contextlib import closing
 from datetime import datetime, timedelta
 
-from . import attempts, commands, delivery, imports, publication, resources, scheduler, schema
+from . import attempts, commands, delivery, funnel, imports, publication, resources, scheduler, schema
 from .api_campaigns import Conflict, Editor, key, now, title, version
 
 
@@ -204,7 +204,7 @@ class Queue(Editor):
             raise ValueError('contact_ids: выберите контакты без повторов')
         scope = dict(self.actor(cid), run_id=key())
         fields = view['blocks']['schema']
-        stage = view['blocks']['funnel']['stages'][0]
+        stage = funnel.initial_stage(view['blocks']['funnel'])
         cards = {}
         extras = imports.imported_index(db, self.owner, cid, fields)
         for number in ids:

@@ -21,6 +21,13 @@ def _stages(funnel):
     return stages
 
 
+def initial_stage(funnel):
+    """An unqualified contact cannot start in a stage reserved for explicit refusal."""
+    first = _stages(funnel)[0]
+    non_target = funnel.get('refusal_routes', {}).get('non_target', {}).get('stage')
+    return None if first == non_target else first
+
+
 def _validate_condition(fields, when):
     if not isinstance(when, dict) or not isinstance(when.get('field'), str):
         raise ValueError('when.field')
