@@ -185,8 +185,16 @@ class CampaignActions:
                 if intent.mode == "read":
                     return "rejected", None, None, "no browser-test response configured"
                 return "succeeded", {"test_only": True, "inputs": intent.inputs}, "test-" + uuid4().hex, None
-            return (mock.get("outcome", "succeeded"), dict(mock.get("result") or {}, test_only=True),
-                    mock.get("external_id"), mock.get("reason"))
+            delay = mock.get("delay_ms", 0)
+            if type(delay) is not int or not 0 <= delay <= 10000:
+                raise ValueError("invalid browser-test fixture delay")
+            if delay:
+                await asyncio.sleep(delay / 1000)
+            outcome = mock.get("outcome", "succeeded")
+            external_id = mock.get("external_id")
+            if intent.mode == "write" and outcome == "succeeded" and external_id is None:
+                external_id = "test-" + uuid4().hex
+            return outcome, dict(mock.get("result") or {}, test_only=True), external_id, mock.get("reason")
         hostname = urlsplit(request["url"]).hostname
         if hostname not in self.allowed_hosts:
             return "forbidden", None, None, "destination is not permitted"

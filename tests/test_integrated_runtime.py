@@ -166,3 +166,15 @@ class TestActions(unittest.IsolatedAsyncioTestCase):
             rows=receipt.result['rows']
             self.assertEqual({row['document_id'] for row in rows},{'manual','guide','repair'})
             self.assertTrue(all(row['version']==1 and not row['commercial'] for row in rows))
+
+    async def test_test_only_rest_timeout_is_durable_unknown(self):
+        with tempfile.TemporaryDirectory() as directory:
+            scope=CallScope(owner_id='owner',manager_id='m',campaign_id='c',snapshot_id='s',attempt_id='test',session_id='session',mode='browser_test')
+            tool=dict(id='book',skill='booking',kind='rest',mode='write',method='POST',url='https://test.example/book',secret_ref='example',inputs=['date'],params={'date':'date'},result_paths={'status':'state','external_id':'id'},success_status='ok',consent_required=True,retry_policy='same_key',idempotency_header='Idempotency-Key',conflict_policy='reconfirm')
+            snapshot=CampaignSnapshot(owner_id='owner',manager_id='m',campaign_id='c',snapshot_id='s',config_version=1,manager_version=1,profile={'skills':['booking']},blocks={'dialogue':{},'schema':{'fields':[{'key':'date','type':'string'}]},'funnel':{'stages':['New'],'rules':[]},'actions':{'tools':[tool]},'delivery':{}})
+            actions=CampaignActions(Path(directory)/'knowledge.sqlite',Path(directory)/'test.sqlite',snapshot,scope,mock_responses={'book':{'delay_ms':100}})
+            intent=ToolIntent(tool_call_id='t1',scope=scope,turn_id='turn1',tool_id='book',mode='write',inputs={'date':'Monday'},consent_ref='utterance1',idempotency_key='same-key',deadline_ms=20)
+            effect=DialogueEffect(kind='write',scope=scope,effect_id='e1',turn_id='turn1',state_version=1,intent=intent)
+            first=await actions.execute(effect)
+            self.assertEqual(first.outcome,'unknown')
+            self.assertEqual((await actions.execute(effect)).receipt_id,first.receipt_id)
