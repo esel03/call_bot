@@ -616,6 +616,9 @@ def action_receipt_history(db, actor, attempt_id):
             metadata=json.loads(row['intent']); latest=json.loads(row['receipt']) if row['receipt'] else None
         except (ValueError,TypeError):
             continue
+        if (not isinstance(metadata,dict) or metadata.get('mode') not in ('read','write')
+                or latest is not None and not isinstance(latest,dict)):
+            continue
         tool=metadata.get('tool_id')
         if not isinstance(tool,str) or not _display_safe(tool):
             continue
