@@ -231,5 +231,9 @@ class ContinuousConversation:
                 task.cancel()
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
+            # Completed tasks may still have queued done callbacks (notably on
+            # Python 3.12). Sealing the capture must see a drained media runtime.
+            self.jobs.difference_update(tasks)
+            self.retired.difference_update(tasks)
         if turn is not None and self.hooks is not None:
             await self.hooks.interrupt(turn.id, turn.heard_text)

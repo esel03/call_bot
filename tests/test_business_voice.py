@@ -151,6 +151,19 @@ class VoiceContracts(unittest.IsolatedAsyncioTestCase):
         await runtime.control(SegmentPlayedEvent(turn_id=turn, index=1))
         await runtime.control(PlaybackDoneEvent(turn_id=turn))
 
+    async def test_close_drains_completed_tasks_before_sealing_capture(self):
+        runtime = business_conversation(self.services, self.settings, self.detector, self.controller, self._emit)
+        task = asyncio.create_task(asyncio.sleep(0))
+        await task
+        # Model the executor having completed the task before its scheduled
+        # bookkeeping callback has removed it from the runtime's sets.
+        runtime.jobs.add(task)
+        runtime.retired.add(task)
+        await runtime.close()
+        self.assertFalse(runtime.jobs)
+        self.assertFalse(runtime.retired)
+        await runtime.capture()
+
     async def test_browser_interruption_invalidates_readback_and_rejects_stale_ack(self):
         runtime = business_conversation(self.services, self.settings, self.detector, self.controller, self._emit)
         await runtime.start()
