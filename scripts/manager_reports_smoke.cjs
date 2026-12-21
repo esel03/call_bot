@@ -8,6 +8,7 @@ const {createHash}=require('node:crypto');
   const base=process.env.CALL_BOT_UI_BASE||'http://127.0.0.1:8002';
   const cid=process.env.CALL_BOT_REPORT_CAMPAIGN;
   const aid=process.env.CALL_BOT_REPORT_ATTEMPT;
+  const run=process.env.CALL_BOT_REPORT_RUN;
   const refusalCid=process.env.CALL_BOT_REFUSAL_CAMPAIGN;
   const refusalAid=process.env.CALL_BOT_REFUSAL_ATTEMPT;
   assert.ok(cid&&aid&&refusalCid&&refusalAid);
@@ -48,6 +49,13 @@ const {createHash}=require('node:crypto');
     assert.equal(items.length,2);
     await go(3,cid);
     await action('mode','list').click();
+    if(run){
+      assert.equal(record.run_id,run);
+      await action('ux-filter').click();
+      await dialog.locator('[name=run_id]').fill(run);
+      await dialog.locator('button[type=submit]').click();
+      await dialog.waitFor({state:'hidden'});
+    }
     await page.locator('#rows .lot-table tbody tr').first().waitFor();
     const renderedRows=await page.locator('#rows .lot-table tbody tr').count();
     assert.equal(renderedRows,2);
@@ -112,7 +120,7 @@ const {createHash}=require('node:crypto');
     const status=await api('/api/diagnostics');
     assert.ok(Object.values(status.voice).every(provider=>provider.state==='ready'),JSON.stringify(status.voice));
     assert.equal(errors.length,0,errors.join('\n'));
-    const report={campaignId:cid,attemptId:aid,renderedRows,tableText,source,tracks,rangeStatus:range.status(),
+    const report={campaignId:cid,attemptId:aid,runId:record.run_id,renderedRows,tableText,source,tracks,rangeStatus:range.status(),
       transcriptCount,apiLog,refusalCampaign:refusalCid,refusalAttempt:refusalAid,refusalScope:refusalRow.scope,refusalQuote,
       exports:[jsonFirst,zipFirst],repeatedExportsMatch:true,diagnostics:status,errors};
     if(process.env.CALL_BOT_UI_REPORT)fs.writeFileSync(process.env.CALL_BOT_UI_REPORT,JSON.stringify(report,null,2)+'\n');

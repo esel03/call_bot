@@ -1,0 +1,86 @@
+{
+  "campaignId": "375eaf4842f84ec1be94fcb45800a820",
+  "attemptId": "1f22a6f599864e2099693782908a7561",
+  "runId": "6a8f2b52bcc448b7b327276ee21894cd",
+  "renderedRows": 2,
+  "tableText": "Предприятие\tоборудование\tЭтап / Действие\t\n\nСинтетическое оборудование\tтокарный станок\n\tНовая\n\nЗавершить\n\n\t\n6d232137d6644b3a898e1f46d9dced65\n\n\nСинтетическое оборудование\tФрезерный станок\n\tНовая\n\nЗавершить\n\n\t\na2563a5de229481eba976aa1802c3b9c",
+  "source": "Исправьте оборудование первой позиции на токарный станок.",
+  "tracks": 2,
+  "rangeStatus": 206,
+  "transcriptCount": 13,
+  "apiLog": "Внешних запросов в этой попытке нет.",
+  "refusalCampaign": "1e616aaa3d8b419bacb72ffe6f371b53",
+  "refusalAttempt": "c9fe8708579e46dd816d5c9d36d1fa64",
+  "refusalScope": "owner",
+  "refusalQuote": "Не звоните мне больше, пожалуйста.",
+  "exports": [
+    {
+      "format": "json",
+      "bytes": 3460,
+      "sha256": "8ecaf3337af7edb74b5ad9d70f3810f49ca440f09f0493e3cf8ca508c7f6f3a7"
+    },
+    {
+      "format": "csv",
+      "bytes": 1795,
+      "sha256": "0a12685e66facd58f4a929f5284f86a69ab9dba28884d92e092febc8cd41360b"
+    }
+  ],
+  "repeatedExportsMatch": true,
+  "diagnostics": {
+    "mode": "live",
+    "voice": {
+      "llm": {
+        "model": "gigachat4",
+        "state": "ready",
+        "status": 200,
+        "latency_ms": 5.8
+      },
+      "asr": {
+        "model": "Qwen/Qwen3-ASR-0.6B",
+        "state": "ready",
+        "status": 200,
+        "latency_ms": 5.8
+      },
+      "tts": {
+        "provider": "speechkit",
+        "state": "ready",
+        "latency_ms": 92.7
+      }
+    },
+    "queue": {
+      "runs": {
+        "running": 19
+      },
+      "jobs": {
+        "cancelled": 1,
+        "finished": 19,
+        "waiting": 5
+      },
+      "dialer": true
+    },
+    "post_call": {
+      "configured": true,
+      "model": "deepseek-flash",
+      "live": {
+        "done": 20
+      },
+      "browser_test": {
+        "done": 11
+      },
+      "stalled_live": 0,
+      "stalled_test": 0,
+      "live_errors": {
+        "extraction_invalid": 1
+      },
+      "browser_errors": {
+        "extraction_invalid": 2
+      }
+    },
+    "actions": {
+      "unknown": 0
+    }
+  },
+  "errors": [],
+  "deployed_revision": "cb883b10054744f9691e271667268b17fa30d595",
+  "passed": true
+}
