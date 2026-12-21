@@ -78,6 +78,10 @@ class CampaignSpokenReply(ContractModel):
     question: Annotated[str, Field(max_length=1000)]
 
 
+class CampaignQuestionCheck(ContractModel):
+    valid: bool
+
+
 def _semantic_addresses(context: dict):
     from integration.contracts import FieldAddress
 
@@ -502,7 +506,17 @@ class LlamaCpp:
             if answer == required_text or required_text in answer:
                 return required_text
             return ' '.join(filter(None, (answer, required_text)))
-        return ' '.join(filter(None, (answer, question))) or outcome
+        spoken = ' '.join(filter(None, (answer, question))) or outcome
+        if ask and spoken != outcome:
+            check = await self._structured(self._campaign_payload('campaign_question_check',
+                CampaignQuestionCheck.model_json_schema(),
+                {'role':data['role'],'goal':data['goal'],'manager_name':data['manager_name'],
+                 'current_question':current,'authoritative_outcome':outcome,
+                 'last_contact':next((h['text'] for h in reversed(data['history']) if h.get('speaker')=='contact'),''),
+                 'answer':answer,'question':question}, max_tokens=60), CampaignQuestionCheck)
+            if not check.valid:
+                return outcome
+        return spoken
 
     async def converse(self, request: DialogueRequest) -> str:
         """Standalone voice interaction has no inherent external data source."""

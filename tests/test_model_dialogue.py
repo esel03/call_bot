@@ -4,7 +4,8 @@ from types import SimpleNamespace
 import unittest
 
 from app.config import Settings
-from app.llm import CampaignConfirmation, CampaignExtraction, CampaignOptions, CampaignSearchQuery, CampaignTurnPlan, LlamaCpp
+from app.llm import (CampaignConfirmation, CampaignExtraction, CampaignOptions, CampaignQuestionCheck,
+                     CampaignSearchQuery, CampaignSpokenReply, CampaignTurnPlan, LlamaCpp)
 from integration.contracts import FieldAddress, SemanticFieldProposal, SemanticProposal
 from integration.model_dialogue import ModelDialogueController
 from integration.postcall import _callback_proof
@@ -261,3 +262,22 @@ class CampaignIntentRecoveryTests(unittest.IsolatedAsyncioTestCase):
             ('collect','chat','confirm','decline'))
         self.assertEqual(proposal.action,'confirm')
         self.assertEqual(stages,[CampaignConfirmation])
+
+    async def test_natural_wording_is_checked_against_role_and_field_before_delivery(self):
+        scope, snapshot = example()
+        controller = ModelDialogueController(snapshot, scope)
+        opening = await controller.start_call()
+        model = LlamaCpp(None, Settings(), SimpleNamespace(load=lambda _stage: 'fixture'))
+        context = controller._context()
+
+        async def role_reversal(payload, schema):
+            if schema is CampaignSpokenReply:
+                return schema(answer='Здравствуйте, Тест.', question='Какую тему вы хотите обсудить?')
+            self.assertIs(schema, CampaignQuestionCheck)
+            data = json.loads(payload['messages'][1]['content'])
+            self.assertEqual(data['current_question']['field']['key'], 'machine')
+            self.assertEqual(data['role'], 'Диспетчер')
+            return schema(valid=False)
+
+        model._structured = role_reversal
+        self.assertEqual(await model.compose_campaign_reply(context, opening.text), opening.text)
