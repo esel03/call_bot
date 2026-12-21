@@ -9,7 +9,9 @@ import asyncio
 from contextlib import closing, nullcontext, suppress
 from datetime import datetime, timezone
 import json
+import logging
 from pathlib import Path
+import sqlite3
 from threading import Event
 from uuid import uuid4
 
@@ -299,8 +301,16 @@ class LiveRuntime:
                 if media is not None and phone is None:
                     await media.close()
                 evidence.install(db)
-                with suppress(ValueError, OSError):
-                    recording.save(db, actor)
+                # The media socket may close immediately before the independent
+                # ARI terminal event. Request an owned line stop if no other
+                # path already did, and allow ARI to settle outside a write
+                # transaction before sealing the sample timeline.
+                if not (lease.stopped.is_set() or phone and phone.hangup_requested.is_set()
+                        or self._confirmed_stop(db, who)):
+                    with suppress(OSError):
+                        await asyncio.to_thread(self.adapter.hangup, who.line_id)
+                await self._wait_recording_boundary(db, actor, who)
+                self._persist_recording(db, actor, recording)
                 refs = evidence.material_refs(db, actor, who.attempt_id)
                 view = dict(attempt_id=who.attempt_id, line_id=who.line_id, session_id=who.session_id,
                             card_version=version, dialogue_capture=capture.model_dump(mode='json'),
@@ -313,6 +323,35 @@ class LiveRuntime:
                 lease.sealed = True
                 dispatch.unregister_voice(db, who.dispatch_id, lease)
         return dict(status='drained', attempt_id=who.attempt_id, session_id=who.session_id)
+
+    @staticmethod
+    async def _wait_recording_boundary(db, actor, who):
+        deadline = _clock() + 2000
+        while True:
+            row = evidence._attempt(db, actor, who.attempt_id)
+            if row['line_id'] != who.line_id:
+                raise LineDenied('recording_line_changed')
+            if row['ended_at'] or _clock() >= deadline:
+                return
+            await asyncio.sleep(.05)
+
+    @staticmethod
+    def _persist_recording(db, actor, recording):
+        try:
+            recording.save(db, actor)
+        except (ValueError, OSError, sqlite3.Error) as error:
+            logger = logging.getLogger(__name__)
+            attempt_id = recording.address['attempt_id']
+            logger.error('Recording %s unavailable: %s', attempt_id, type(error).__name__)
+            try:
+                with evidence._transaction(db, write=True):
+                    row = evidence._attempt(db, actor, attempt_id)
+                    if any(row[key] != recording.address[key] for key in ('line_id', 'call_id')):
+                        return
+                    evidence.store_evidence(db, actor, attempt_id, events=[dict(
+                        event_id='media:unavailable', kind='recording_unavailable', at_ms=0)])
+            except (ValueError, OSError, sqlite3.Error) as failure:
+                logger.error('Recording %s failure event unavailable: %s', attempt_id, type(failure).__name__)
 
     @staticmethod
     def _confirmed_stop(db, who):

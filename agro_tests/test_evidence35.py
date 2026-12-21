@@ -1,9 +1,11 @@
 """SQLite call materials over real campaign, contact and attempt rows."""
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 
 from agrobot.storage import connect
@@ -277,6 +279,84 @@ class Materials(unittest.TestCase):
         self.assertEqual([u['text'] for u in row['utterances']], ['Сколько тонн?'])
         self.assertEqual(get_audio(self.db, self.actor, 'first', 'out')[0][44:], pcm)
         self.assertEqual([e['kind'] for e in row['events']], ['output_started', 'output_sent'])
+
+    def test_buffered_pcm_tail_does_not_discard_preceding_recording(self):
+        take = self.recording()
+        complete = encode_frame((17,) * 320, SLIN16)
+        buffered = encode_frame((-31,) * 320, SLIN16)
+        # A late native burst reaches beyond the verified 10-second line.
+        for seq, tick, pcm in [(0, 20, complete), (1, 9990, buffered), (2, 10010, buffered)]:
+            take.incoming(seq, pcm, tick, tick, True)
+            turn = 'early' if seq == 0 else 'late'
+            take.speech_event(dict(take.address, kind='vad', turn_id=turn, sequence=seq, voiced=True))
+        for turn, word in [('early', 'Первый'), ('late', 'Последний')]:
+            take.speech_event(dict(take.address, kind='final', turn_id=turn, revision=0, text=word))
+        take.begin_output('greeting', 'greeting:0', 1, None, 20)
+        take.sent('greeting:0', 1, 0, complete, 40)
+        take.release('greeting:0', 1, 'sent', 40)
+        take.save(self.db, self.actor)
+        take.save(self.db, self.actor)
+        row = get_evidence(self.db, self.actor, 'first')
+        # The complete early quote and 30 ms of the late burst survive. We
+        # cannot link the final late quote to a clipped recording.
+        self.assertEqual([u['utterance_id'] for u in row['utterances']], ['early'])
+        self.assertEqual(row['recording_state'], 'unavailable')
+        track_in = next(t for t in row['tracks'] if t['direction'] == 'in')
+        self.assertEqual(track_in['segments'], [dict(start_ms=0, end_ms=20, offset_ms=0),
+                                               dict(start_ms=9970, end_ms=10000, offset_ms=20)])
+        self.assertEqual(get_audio(self.db, self.actor, 'first', 'in')[0][44:],
+                         complete + buffered + buffered[:320])
+        self.assertEqual(resolve_source(self.db, self.actor, 'first', 'early')['quote'], 'Первый')
+        self.assertTrue(any(event['kind'] == 'recording_tail_trimmed' for event in row['events']))
+        self.assertFalse(any(event.get('utterance_id') == 'late' for event in row['events']))
+
+    def test_tail_after_last_final_preserves_two_tracks_and_quote(self):
+        take = self.recording()
+        pcm = encode_frame((17,) * 320, SLIN16)
+        take.incoming(0, pcm, 20, 20, True)
+        take.speech_event(dict(take.address, kind='vad', turn_id='early', sequence=0, voiced=True))
+        take.speech_event(dict(take.address, kind='final', turn_id='early', revision=0, text='Первый'))
+        take.incoming(1, pcm, 10010, 10010, True)
+        take.begin_output('greeting', 'greeting:0', 1, None, 20)
+        take.sent('greeting:0', 1, 0, pcm, 40)
+        take.release('greeting:0', 1, 'sent', 40)
+        take.save(self.db, self.actor)
+        self.assertEqual(material_refs(self.db, self.actor, 'first')['recording_ref'], 'recording:first')
+        self.assertEqual(resolve_source(self.db, self.actor, 'first', 'early')['quote'], 'Первый')
+        self.assertEqual(get_audio(self.db, self.actor, 'first', 'in')[0][44:], pcm + pcm[:320])
+
+    def test_live_recording_waits_for_terminal_event_outside_write_transaction(self):
+        from integration.telephony import LiveRuntime
+        take = self.recording()
+        ended = self.db.execute("SELECT ended_at FROM attempts WHERE attempt_id='first'").fetchone()[0]
+        with self.db:
+            self.db.execute("UPDATE attempts SET ended_at=NULL WHERE attempt_id='first'")
+
+        async def verify():
+            waiting = asyncio.create_task(LiveRuntime._wait_recording_boundary(
+                self.db, self.actor, SimpleNamespace(**take.address)))
+            await asyncio.sleep(.075)
+            self.assertFalse(waiting.done())
+            self.assertFalse(self.db.in_transaction)
+            with self.db:
+                self.db.execute("UPDATE attempts SET ended_at=? WHERE attempt_id='first'", (ended,))
+            await asyncio.wait_for(waiting, 1)
+
+        asyncio.run(verify())
+
+    def test_live_recording_failure_has_durable_unavailable_marker(self):
+        from integration.telephony import LiveRuntime
+        take = self.recording()
+        take.incoming(0, bytes(640), 20, 20, True)
+        # A bad cue or malformed batch must roll back and leave an explicit
+        # status, while the correctly scoped attempt remains available.
+        take._events.append(dict(event_id='invalid', kind='final', at_ms=20, utterance_id='missing'))
+        with self.assertLogs('integration.telephony', level='ERROR') as logs:
+            LiveRuntime._persist_recording(self.db, self.actor, take)
+        row = get_evidence(self.db, self.actor, 'first')
+        self.assertIn('ValueError', logs.output[0])
+        self.assertEqual(row['recording_state'], 'unavailable')
+        self.assertEqual(row['tracks'], [])
 
     def test_cut_output_and_foreign_session_cannot_supply_a_quote(self):
         take = self.recording()

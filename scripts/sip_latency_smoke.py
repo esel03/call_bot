@@ -122,7 +122,9 @@ def main():
         fields=((detail or {}).get('result') or {}).get('fields',{})
         result={'campaign_id':cid,'run_id':run_id,'attempt_id':attempt['attempt_id'],'fixture':phone,'status':attempt['status'],
                 'ended_at':attempt['ended_at'],'recording_state':attempt['recording_state'],'transcripts':len([u for u in (detail or {}).get('utterances',[]) if u['speaker']=='customer']),
-                'confirmed_field_count':sum(bool(v.get('value')) for k,v in fields.items() if k.startswith('value_')),
+                'field_value_count':sum(v.get('value') is not None for k,v in fields.items() if k.startswith('value_')),
+                'confirmed_field_count':sum(v.get('status')=='confirmed' for k,v in fields.items() if k.startswith('value_')),
+                'pending_evidence_field_count':sum(v.get('status')=='pending_evidence' for k,v in fields.items() if k.startswith('value_')),
                 'measurement':'Actual synchronized MixMonitor digital SIP receiver/transmitter. 20 ms frames; primary RMS threshold 200, additional thresholds sensitivity. Overlaps/missing audio excluded.',
                 'receiver':rx_meta,'transmitter':tx_meta,'primary':measure(rx,tx,200),'sensitivity':[measure(rx,tx,t) for t in (100,300)]}
         args.output.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')

@@ -29,10 +29,22 @@ class _Lane:
         self.data.extend(pcm)
         return at, at + size
 
-    def track(self):
+    def track(self, end_ms=None):
+        segments = []
+        duration_ms = 0
+        for segment in self.segments:
+            start = segment['start_ms']
+            end = segment['end_ms'] if end_ms is None else min(segment['end_ms'], end_ms)
+            if start >= end:
+                break
+            segments.append(dict(start_ms=start, end_ms=end, offset_ms=duration_ms))
+            duration_ms += end - start
+        if not segments:
+            return None
+        size = duration_ms * FRAME_BYTES // SLIN16.frame_ms
         return dict(track_id=self.direction, direction=self.direction,
-                    media_type='audio/pcm', sample_rate=SLIN16.sample_rate, data=bytes(self.data),
-                    start_ms=self.segments[0]['start_ms'], segments=self.segments)
+                    media_type='audio/pcm', sample_rate=SLIN16.sample_rate, data=bytes(self.data[:size]),
+                    start_ms=segments[0]['start_ms'], segments=segments)
 
 
 class CallRecording:
@@ -207,14 +219,25 @@ class CallRecording:
             install(db)
             end = _duration(row)
             events = [event.copy() for event in self._events]
-            tracks = [lane.track() for lane in self.lanes.values() if lane.data]
-            if self._truncated or len(tracks) != 2:
+            # The PCM clock can be a little ahead of a confirmed line end
+            # when buffered native frames arrive together. Keep only actual
+            # samples within the attempt, preserving the original cue mapping.
+            tracks = [track for lane in self.lanes.values() if (track := lane.track(end)) is not None]
+            lines = [line for line in self._lines.values() if end is None or line['end_ms'] <= end]
+            omitted = self._lines.keys() - {line['utterance_id'] for line in lines}
+            if self._truncated or len(tracks) != 2 or omitted:
                 events.append(dict(event_id='media:missing', kind='recording_incomplete', at_ms=0))
             if end is not None:
+                if any(lane.segments and lane.segments[-1]['end_ms'] > end for lane in self.lanes.values()):
+                    events.append(dict(event_id='media:tail', kind='recording_tail_trimmed', at_ms=end))
                 for event in events:
+                    # A clipped utterance cannot be used as evidence for its
+                    # full text. Preserve the observed event without that link.
+                    if event.get('utterance_id') in omitted:
+                        event.pop('utterance_id')
                     if event['at_ms'] > end:
                         event['observed_ms'], event['at_ms'] = event['at_ms'], end
-            return store_evidence(db, actor, aid, tracks=tracks, utterances=list(self._lines.values()),
+            return store_evidence(db, actor, aid, tracks=tracks, utterances=lines,
                                   tools=list(self._tools.values()), events=events)
 
     def save_file(self, path, actor):

@@ -8,7 +8,12 @@
   "ended_at": "2026-12-21T04:37:28.125000+00:00",
   "recording_state": "pending",
   "transcripts": 0,
-  "confirmed_field_count": 30,
+  "sealed_dialogue_transcripts": 30,
+  "sealed_dialogue_observations": 30,
+  "field_value_count": 30,
+  "confirmed_field_count": 0,
+  "pending_evidence_field_count": 30,
+  "recording_limitation": "The application media evidence batch was absent when the terminal attempt was inspected. The sealed typed DialogueCapture and post-call decision are retained. The independent MixMonitor latency capture is not imported as app recording or source clips.",
   "measurement": "Actual synchronized MixMonitor digital SIP receiver/transmitter. 20 ms RMS frames; primary threshold 200, additional threshold sensitivity. Overlaps/missing audio excluded. Previous partial series preserved separately. SSH long polling connection closed; this report was generated using completed PBX WAVs and live management API without another call.",
   "receiver": {
     "rate": 8000,
