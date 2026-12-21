@@ -1,0 +1,8 @@
+{
+  "host": "136.234.89.74",
+  "profile": "browser_test",
+  "providers": ["Silero", "Qwen3-ASR", "SpeechKit", "deepseek-flash"],
+  "dnc": {"attempt_id": "0e06e78a160e42668817cc3a449f0536", "technical_status": "answered", "stage": null, "next_action": "manager_review", "refusal_status": "refused_do_not_call", "pcm_received": 130188, "job_state": "done", "last_error": null, "provider_valid": true, "transcribed": true, "simulated_segment_ack": true},
+  "wiki_qa": {"topic": "космонавтика", "answer_chars": 130, "sources": 2, "wav_bytes": 639666},
+  "method": "Real integrated WebSocket and selected remote providers; synthetic PCM utterance and transport ACK, no physical acoustic SLA claim."
+}

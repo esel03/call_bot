@@ -53,6 +53,8 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         result = {"stream_audio": settings.stream_audio}
         if settings.stream_audio and settings.server_vad:
             result["server_vad"] = True
+        if integration_path:
+            result["campaign_management"] = True
         return result
 
     def valid_origin(socket: WebSocket) -> bool:

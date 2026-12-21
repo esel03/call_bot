@@ -13,6 +13,9 @@ const labels = {
   text: ["Готов к вопросу", "Напиши вопрос в поле ниже."],
 };
 
+fetch("/capabilities", {cache:"no-store"}).then(r => r.ok ? r.json() : {}).then(c => {
+  if (c.campaign_management) $("management-link").hidden = false;
+}).catch(() => {});
 const campaign = location.pathname === "/campaign-test" ? new URLSearchParams(location.search).get("campaign") : null;
 if (campaign) {
   document.title = "Call Bot · Тест кампании";
