@@ -1,0 +1,901 @@
+{
+  "model": "gigachat4",
+  "cases": [
+    {
+      "name": "purchase initiative with terse availability and multi-field answers",
+      "turns": [
+        {
+          "input": "Зерновые.",
+          "answer": "Какую именно культуру вы предлагаете?",
+          "decision": {
+            "action": "collect",
+            "quote": "",
+            "field": null,
+            "facts": [
+              {
+                "address": {
+                  "table_key": null,
+                  "item_id": null,
+                  "field_key": "stock"
+                },
+                "quote": "Зерновые",
+                "value": "есть"
+              }
+            ],
+            "tool_id": null,
+            "inputs": {},
+            "target_quote": "",
+            "structured": [
+              {
+                "schema": "CampaignTurnPlan",
+                "value": {
+                  "action": "collect",
+                  "reply": "",
+                  "tool_id": "",
+                  "inputs": {
+                    "stock": "есть"
+                  },
+                  "option_index": null
+                }
+              },
+              {
+                "schema": "CampaignExtraction",
+                "value": {
+                  "cells": {
+                    "a5": {
+                      "quote": "Зерновые",
+                      "value": "позже"
+                    }
+                  },
+                  "target_quote": ""
+                }
+              },
+              {
+                "schema": "CampaignOptions",
+                "value": {
+                  "values": {
+                    "a5": "есть"
+                  }
+                }
+              }
+            ],
+            "elapsed_ms": 1206
+          },
+          "latency_ms": 1719,
+          "terminal": false,
+          "current_task": "product",
+          "pending": null,
+          "writes": 0
+        },
+        {
+          "input": "Ячмень, 18 тонн.",
+          "answer": "Позиция 1: объём партии 18 т, верно?",
+          "decision": {
+            "action": "collect",
+            "quote": "",
+            "field": null,
+            "facts": [
+              {
+                "address": {
+                  "table_key": "offers",
+                  "item_id": "d00dde198d8849359d8755fd196b5ec9",
+                  "field_key": "product"
+                },
+                "quote": "Ячмень",
+                "value": null
+              },
+              {
+                "address": {
+                  "table_key": "offers",
+                  "item_id": "d00dde198d8849359d8755fd196b5ec9",
+                  "field_key": "volume"
+                },
+                "quote": "18 тонн",
+                "value": null
+              }
+            ],
+            "tool_id": null,
+            "inputs": {},
+            "target_quote": "",
+            "structured": [
+              {
+                "schema": "CampaignTurnPlan",
+                "value": {
+                  "action": "collect",
+                  "reply": "",
+                  "tool_id": "",
+                  "inputs": {
+                    "product": "Ячмень",
+                    "volume": 18
+                  },
+                  "option_index": null
+                }
+              },
+              {
+                "schema": "CampaignExtraction",
+                "value": {
+                  "cells": {
+                    "a9": {
+                      "quote": "Ячмень",
+                      "value": null
+                    },
+                    "a10": {
+                      "quote": "18 тонн",
+                      "value": null
+                    },
+                    "a11": {
+                      "quote": "",
+                      "value": null
+                    },
+                    "a12": {
+                      "quote": "",
+                      "value": null
+                    },
+                    "a13": {
+                      "quote": "",
+                      "value": null
+                    },
+                    "a14": {
+                      "quote": "",
+                      "value": null
+                    }
+                  },
+                  "target_quote": ""
+                }
+              }
+            ],
+            "elapsed_ms": 1678
+          },
+          "latency_ms": 1679,
+          "terminal": false,
+          "current_task": "volume",
+          "pending": "field",
+          "writes": 0
+        },
+        {
+          "input": "Да, всё верно.",
+          "answer": "Уточните, пожалуйста, цену за единицу?",
+          "decision": {
+            "action": "confirm",
+            "quote": "Да, всё верно.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "target_quote": "",
+            "structured": [
+              {
+                "schema": "CampaignConfirmation",
+                "value": {
+                  "action": "confirm"
+                }
+              }
+            ],
+            "elapsed_ms": 199
+          },
+          "latency_ms": 573,
+          "terminal": false,
+          "current_task": "price",
+          "pending": null,
+          "writes": 0
+        },
+        {
+          "input": "Продолжайте, я слушаю.",
+          "answer": "Уточните, пожалуйста, цену за единицу?",
+          "decision": {
+            "action": "chat",
+            "quote": "Продолжайте, я слушаю.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "target_quote": "",
+            "structured": [
+              {
+                "schema": "CampaignTurnPlan",
+                "value": {
+                  "action": "collect",
+                  "reply": "Спасибо. Цена за единицу для партии ячменя 18 т — принята к уточнению.",
+                  "tool_id": "",
+                  "inputs": {},
+                  "option_index": null
+                }
+              },
+              {
+                "schema": "CampaignExtraction",
+                "value": {
+                  "cells": {
+                    "a11": {
+                      "quote": "",
+                      "value": null
+                    },
+                    "a12": {
+                      "quote": "",
+                      "value": null
+                    },
+                    "a13": {
+                      "quote": "",
+                      "value": null
+                    },
+                    "a14": {
+                      "quote": "",
+                      "value": null
+                    }
+                  },
+                  "target_quote": ""
+                }
+              },
+              {
+                "schema": "CampaignKnowledgeIntent",
+                "value": {
+                  "requested": false
+                }
+              }
+            ],
+            "elapsed_ms": 1706
+          },
+          "latency_ms": 2087,
+          "terminal": false,
+          "current_task": "price",
+          "pending": null,
+          "writes": 0
+        },
+        {
+          "input": "14700 рублей за тонну.",
+          "answer": "Позиция 1: цену за единицу 14700 ₽/т, верно?",
+          "decision": {
+            "action": "collect",
+            "quote": "",
+            "field": null,
+            "facts": [
+              {
+                "address": {
+                  "table_key": "offers",
+                  "item_id": "d00dde198d8849359d8755fd196b5ec9",
+                  "field_key": "price"
+                },
+                "quote": "14700 рублей за тонну",
+                "value": null
+              }
+            ],
+            "tool_id": null,
+            "inputs": {},
+            "target_quote": "",
+            "structured": [
+              {
+                "schema": "CampaignTurnPlan",
+                "value": {
+                  "action": "answer",
+                  "reply": "Цена за единицу для партии ячменя — 14700 ₽/т. Продолжаю уточнение остальных полей партии.",
+                  "tool_id": "",
+                  "inputs": {},
+                  "option_index": null
+                }
+              },
+              {
+                "schema": "CampaignExtraction",
+                "value": {
+                  "cells": {
+                    "a11": {
+                      "quote": "14700 рублей за тонну",
+                      "value": null
+                    },
+                    "a12": {
+                      "quote": "",
+                      "value": null
+                    },
+                    "a13": {
+                      "quote": "",
+                      "value": null
+                    },
+                    "a14": {
+                      "quote": "",
+                      "value": null
+                    }
+                  },
+                  "target_quote": ""
+                }
+              }
+            ],
+            "elapsed_ms": 1395
+          },
+          "latency_ms": 1396,
+          "terminal": false,
+          "current_task": "price",
+          "pending": "field",
+          "writes": 0
+        },
+        {
+          "input": "Да, именно столько.",
+          "answer": "Условия НДС по этой позиции — включены или без НДС?",
+          "decision": {
+            "action": "confirm",
+            "quote": "Да, именно столько.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "target_quote": "",
+            "structured": [
+              {
+                "schema": "CampaignConfirmation",
+                "value": {
+                  "action": "confirm"
+                }
+              }
+            ],
+            "elapsed_ms": 202
+          },
+          "latency_ms": 746,
+          "terminal": false,
+          "current_task": "vat",
+          "pending": null,
+          "writes": 0
+        }
+      ],
+      "passed": true,
+      "greeting": {
+        "text": "Здравствуйте! Меня зовут Анна. Что есть в продаже сейчас?",
+        "latency_ms": 458
+      },
+      "status": "manager_review",
+      "card": {
+        "enterprise": null,
+        "contact": null,
+        "phone": null,
+        "timezone": null,
+        "stock": "есть",
+        "busy_reported": null,
+        "harvest_date": null,
+        "contact_at": null,
+        "offers": [
+          {
+            "item_id": "d00dde198d8849359d8755fd196b5ec9",
+            "product": "Ячмень",
+            "volume": 18,
+            "price": 14700,
+            "vat": null,
+            "quality": null,
+            "shipment": null
+          }
+        ]
+      },
+      "callback_at": null,
+      "refusal_reason": null,
+      "issues": [
+        "incomplete_dialogue"
+      ],
+      "tool_receipts": []
+    },
+    {
+      "name": "generic contractor coordination and a conversational aside",
+      "turns": [
+        {
+          "input": "Слушаю вас, задавайте вопросы.",
+          "answer": "Какие работы можете выполнить?",
+          "decision": {
+            "action": "chat",
+            "quote": "Слушаю вас, задавайте вопросы.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "target_quote": "",
+            "structured": [
+              {
+                "schema": "CampaignTurnPlan",
+                "value": {
+                  "action": "collect",
+                  "reply": "",
+                  "tool_id": "",
+                  "inputs": {},
+                  "option_index": null
+                }
+              },
+              {
+                "schema": "CampaignExtraction",
+                "value": {
+                  "cells": {
+                    "a1": {
+                      "quote": "",
+                      "value": null
+                    },
+                    "a2": {
+                      "quote": "",
+                      "value": null
+                    },
+                    "a3": {
+                      "quote": "",
+                      "value": null
+                    }
+                  },
+                  "target_quote": ""
+                }
+              }
+            ],
+            "elapsed_ms": 885
+          },
+          "latency_ms": 1420,
+          "terminal": false,
+          "current_task": "kind",
+          "pending": null,
+          "writes": 0
+        },
+        {
+          "input": "Покраска, 50 квадратных метров.",
+          "answer": "Площадь 50 м², верно?",
+          "decision": {
+            "action": "collect",
+            "quote": "",
+            "field": null,
+            "facts": [
+              {
+                "address": {
+                  "table_key": null,
+                  "item_id": null,
+                  "field_key": "kind"
+                },
+                "quote": "Покраска",
+                "value": null
+              },
+              {
+                "address": {
+                  "table_key": null,
+                  "item_id": null,
+                  "field_key": "area"
+                },
+                "quote": "50 квадратных метров",
+                "value": null
+              }
+            ],
+            "tool_id": null,
+            "inputs": {},
+            "target_quote": "",
+            "structured": [
+              {
+                "schema": "CampaignTurnPlan",
+                "value": {
+                  "action": "collect",
+                  "reply": "",
+                  "tool_id": "",
+                  "inputs": {
+                    "kind": "Покраска",
+                    "area": 50
+                  },
+                  "option_index": null
+                }
+              },
+              {
+                "schema": "CampaignExtraction",
+                "value": {
+                  "cells": {
+                    "a1": {
+                      "quote": "Покраска",
+                      "value": null
+                    },
+                    "a2": {
+                      "quote": "50 квадратных метров",
+                      "value": null
+                    },
+                    "a3": {
+                      "quote": "",
+                      "value": null
+                    }
+                  },
+                  "target_quote": ""
+                }
+              }
+            ],
+            "elapsed_ms": 1032
+          },
+          "latency_ms": 1033,
+          "terminal": false,
+          "current_task": "area",
+          "pending": "field",
+          "writes": 0
+        },
+        {
+          "input": "Да, площадь именно такая.",
+          "answer": "За какой срок сможете выполнить работы?",
+          "decision": {
+            "action": "confirm",
+            "quote": "Да, площадь именно такая.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "target_quote": "",
+            "structured": [
+              {
+                "schema": "CampaignConfirmation",
+                "value": {
+                  "action": "confirm"
+                }
+              }
+            ],
+            "elapsed_ms": 200
+          },
+          "latency_ms": 491,
+          "terminal": false,
+          "current_task": "deadline",
+          "pending": null,
+          "writes": 0
+        },
+        {
+          "input": "Две недели.",
+          "answer": "Сведения собраны. Есть ли изменения или можно завершить разговор?",
+          "decision": {
+            "action": "collect",
+            "quote": "",
+            "field": null,
+            "facts": [
+              {
+                "address": {
+                  "table_key": null,
+                  "item_id": null,
+                  "field_key": "deadline"
+                },
+                "quote": "Две недели",
+                "value": null
+              }
+            ],
+            "tool_id": null,
+            "inputs": {},
+            "target_quote": "",
+            "structured": [
+              {
+                "schema": "CampaignTurnPlan",
+                "value": {
+                  "action": "collect",
+                  "reply": "",
+                  "tool_id": "",
+                  "inputs": {
+                    "deadline": "Две недели"
+                  },
+                  "option_index": null
+                }
+              },
+              {
+                "schema": "CampaignExtraction",
+                "value": {
+                  "cells": {
+                    "a3": {
+                      "quote": "Две недели",
+                      "value": null
+                    }
+                  },
+                  "target_quote": ""
+                }
+              }
+            ],
+            "elapsed_ms": 838
+          },
+          "latency_ms": 1224,
+          "terminal": false,
+          "current_task": null,
+          "pending": null,
+          "writes": 0
+        },
+        {
+          "input": "Можем завершить разговор.",
+          "answer": "Спасибо за разговор.",
+          "decision": {
+            "action": "finish",
+            "quote": "Можем завершить разговор.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "target_quote": "",
+            "structured": [
+              {
+                "schema": "CampaignTurnPlan",
+                "value": {
+                  "action": "finish",
+                  "reply": "",
+                  "tool_id": "",
+                  "inputs": {},
+                  "option_index": null
+                }
+              }
+            ],
+            "elapsed_ms": 393
+          },
+          "latency_ms": 393,
+          "terminal": true,
+          "current_task": null,
+          "pending": null,
+          "writes": 0
+        }
+      ],
+      "passed": true,
+      "greeting": {
+        "text": "Здравствуйте! Меня зовут Анна. Какие работы можете выполнить?",
+        "latency_ms": 658
+      },
+      "status": "complete",
+      "card": {
+        "kind": "Покраска",
+        "area": 50,
+        "deadline": "Две недели"
+      },
+      "callback_at": null,
+      "refusal_reason": null,
+      "issues": [],
+      "tool_receipts": []
+    },
+    {
+      "name": "grounded counter-question followed by a compound answer",
+      "turns": [
+        {
+          "input": "А расскажите, как у вас устроен регламент обслуживания?",
+          "answer": "В опубликованном справочнике указано: Регламент обслуживания. Выезд по заявке после согласования времени с диспетчером. Уточните, пожалуйста, оборудование?",
+          "decision": {
+            "action": "read",
+            "quote": "А расскажите, как у вас устроен регламент обслуживания?",
+            "field": null,
+            "facts": [],
+            "tool_id": "published_knowledge_search",
+            "inputs": {
+              "query": "регламент обслуживания"
+            },
+            "target_quote": "",
+            "structured": [
+              {
+                "schema": "CampaignTurnPlan",
+                "value": {
+                  "action": "read",
+                  "reply": "",
+                  "tool_id": "published_knowledge_search",
+                  "inputs": {
+                    "query": "регламент обслуживания оборудования"
+                  },
+                  "option_index": null
+                }
+              },
+              {
+                "schema": "CampaignExtraction",
+                "value": {
+                  "cells": {
+                    "a1": {
+                      "quote": "",
+                      "value": null
+                    },
+                    "a2": {
+                      "quote": "",
+                      "value": null
+                    }
+                  },
+                  "target_quote": ""
+                }
+              },
+              {
+                "schema": "CampaignKnowledgeIntent",
+                "value": {
+                  "requested": true
+                }
+              },
+              {
+                "schema": "CampaignSearchQuery",
+                "value": {
+                  "query": "регламент обслуживания"
+                }
+              }
+            ],
+            "elapsed_ms": 1326
+          },
+          "latency_ms": 1957,
+          "terminal": false,
+          "current_task": "machine",
+          "pending": null,
+          "writes": 0
+        },
+        {
+          "input": "Хорошо, тогда запишите трактор на три часа.",
+          "answer": "Позиция 1: длительность 3 ч, верно?",
+          "decision": {
+            "action": "collect",
+            "quote": "",
+            "field": null,
+            "facts": [
+              {
+                "address": {
+                  "table_key": "requests",
+                  "item_id": "7b12feaf886c4a4b8f56b92341075bc0",
+                  "field_key": "machine"
+                },
+                "quote": "трактор",
+                "value": null
+              },
+              {
+                "address": {
+                  "table_key": "requests",
+                  "item_id": "7b12feaf886c4a4b8f56b92341075bc0",
+                  "field_key": "duration"
+                },
+                "quote": "три часа",
+                "value": null
+              }
+            ],
+            "tool_id": null,
+            "inputs": {},
+            "target_quote": "",
+            "structured": [
+              {
+                "schema": "CampaignTurnPlan",
+                "value": {
+                  "action": "collect",
+                  "reply": "",
+                  "tool_id": "",
+                  "inputs": {
+                    "machine": "трактор",
+                    "duration": 3
+                  },
+                  "option_index": null
+                }
+              },
+              {
+                "schema": "CampaignExtraction",
+                "value": {
+                  "cells": {
+                    "a1": {
+                      "quote": "трактор",
+                      "value": null
+                    },
+                    "a2": {
+                      "quote": "три часа",
+                      "value": null
+                    }
+                  },
+                  "target_quote": ""
+                }
+              }
+            ],
+            "elapsed_ms": 961
+          },
+          "latency_ms": 963,
+          "terminal": false,
+          "current_task": "duration",
+          "pending": "field",
+          "writes": 0
+        },
+        {
+          "input": "Да, столько времени вполне хватит.",
+          "answer": "Хотите добавить что-нибудь ещё?",
+          "decision": {
+            "action": "confirm",
+            "quote": "Да, столько времени вполне хватит.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "target_quote": "",
+            "structured": [
+              {
+                "schema": "CampaignConfirmation",
+                "value": {
+                  "action": "confirm"
+                }
+              }
+            ],
+            "elapsed_ms": 202
+          },
+          "latency_ms": 632,
+          "terminal": false,
+          "current_task": "more",
+          "pending": null,
+          "writes": 0
+        },
+        {
+          "input": "Других заявок сегодня нет.",
+          "answer": "Есть ли изменения по трактору, или можно завершить разговор?",
+          "decision": {
+            "action": "decline",
+            "quote": "Других заявок сегодня нет.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "target_quote": "",
+            "structured": [
+              {
+                "schema": "CampaignConfirmation",
+                "value": {
+                  "action": "decline"
+                }
+              }
+            ],
+            "elapsed_ms": 203
+          },
+          "latency_ms": 724,
+          "terminal": false,
+          "current_task": null,
+          "pending": null,
+          "writes": 0
+        },
+        {
+          "input": "Спасибо, до свидания.",
+          "answer": "Спасибо за разговор.",
+          "decision": {
+            "action": "finish",
+            "quote": "Спасибо, до свидания.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "target_quote": "",
+            "structured": [
+              {
+                "schema": "CampaignTurnPlan",
+                "value": {
+                  "action": "finish",
+                  "reply": "",
+                  "tool_id": "",
+                  "inputs": {},
+                  "option_index": null
+                }
+              }
+            ],
+            "elapsed_ms": 465
+          },
+          "latency_ms": 466,
+          "terminal": true,
+          "current_task": null,
+          "pending": null,
+          "writes": 0
+        }
+      ],
+      "passed": true,
+      "greeting": {
+        "text": "Здравствуйте! Меня зовут Анна. Уточните, пожалуйста, оборудование?",
+        "latency_ms": 679
+      },
+      "status": "complete",
+      "card": {
+        "requests": [
+          {
+            "item_id": "7b12feaf886c4a4b8f56b92341075bc0",
+            "machine": "трактор",
+            "duration": 3
+          }
+        ]
+      },
+      "callback_at": null,
+      "refusal_reason": null,
+      "issues": [],
+      "tool_receipts": [
+        {
+          "receipt_id": "4d19d995f40e4e3b84bc9f1172a368d0",
+          "tool_call_id": "ac33544189474f36b48785bd55bc4cde",
+          "mode": "read",
+          "outcome": "succeeded",
+          "external_id": null,
+          "result": {
+            "rows": [
+              {
+                "scope": "campaign",
+                "owner_id": "c",
+                "version": 1,
+                "document_id": "regulation",
+                "locator": "block:1",
+                "commercial": false,
+                "fragment": "Регламент обслуживания. Выезд по заявке после согласования времени с диспетчером.",
+                "matched_query": "регламент обслуживания"
+              }
+            ],
+            "query": "регламент обслуживания"
+          },
+          "result_ref": "4d19d995f40e4e3b84bc9f1172a368d0",
+          "source_refs": [
+            "4d19d995f40e4e3b84bc9f1172a368d0"
+          ],
+          "operation_key": null,
+          "request_fingerprint": null,
+          "reason": null
+        }
+      ]
+    }
+  ],
+  "passed": true,
+  "runtime_revision": "4e23db63a17c74616c5e83be2154ad3804378d4f"
+}
