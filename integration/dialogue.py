@@ -30,7 +30,8 @@ from integration.contracts import (
 _CORRECTION = re.compile(r'\b(?:исправ[ьилт]\w*|поправ\w*|уточн\w*|измен\w*|замен\w*|ошиб\w*|неверно)\b')
 _BUSY = re.compile(r'\b(?:я занят[а]?|мы заняты|сейчас (?:занят[а]?|заняты|неудобно|нет времени)|нет времени говорить|не могу сейчас говорить|руководитель занят)\b')
 _CALLBACK = re.compile(r'\b(?:перезвон\w*|позвон\w*|набер\w*|свяж\w*)\b')
-_NON_TARGET = re.compile(r'\b(?:не (?:наш|наша|наше) (?:профиль|сфера|деятельность)|не занимаемся этим|нецелев\w*|не производим и не продаем)\b')
+_NON_TARGET = re.compile(r'\b(?:не (?:наш|наша|наше) (?:профиль|сфера|деятельность)|не занимаемся этим|нецелев\w*|не производим и не продаем|не оказываем такие услуги)\b')
+_EXPLICIT_OUTSIDE_PROFILE = re.compile(r'\b(?:не занимаемся|не специализируемся|не работаем с|не оказываем|не производим и не продаем)\b')
 _DIRECT_ACTION = re.compile(r'\b(?:проверь\w*|узнай\w*|подскаж\w*|заброниру\w*|закаж\w*|получ\w* данные|сколько стоит|какая цена)\b')
 _UNCERTAIN = re.compile(r'\b(?:или|либо|наверное|возможно|не уверен\w*|не знаю|не помню|неизвестно)\b')
 _RELATIVE = re.compile(r'\b(?:сегодня|завтра|послезавтра) в (?:[01]?[0-9]|2[0-3])(?::[0-5][0-9])?(?: час(?:а|ов)?)?\b', re.I)
@@ -85,6 +86,8 @@ class DialogueController:
         self.semantic_model = semantic_model
         self.effects = effects
         self.base_card_version = self.scope.base_card_version if base_card_version is None else base_card_version
+        if self.base_card_version != self.scope.base_card_version:
+            raise ValueError('Base card version differs from admitted scope')
         self.started_at = (datetime.fromisoformat(started_at) if isinstance(started_at, str)
                            else started_at or datetime.now(timezone.utc))
         if self.started_at.utcoffset() is None:
@@ -565,6 +568,10 @@ class DialogueController:
                 self._new_question('callback')
                 self._pending = None
                 return self._response('Понимаю. ' + self._question_text())
+        if spoken in ('не сейчас', 'позвоните позже', 'перезвоните позже'):
+            self._new_question('callback')
+            self._pending = None
+            return self._response(self._question_text())
         if _CALLBACK.search(spoken) or self._question and self._question.kind == 'callback' and not self._pending:
             quote = _RELATIVE.search(transcript.text) or _ISO.search(transcript.text)
             if quote:
@@ -659,7 +666,9 @@ class DialogueController:
         if action == 'callback' and (_CALLBACK.search(canonical(transcript.text)) or
                                      self._question and self._question.kind == 'callback'):
             return self._callback(transcript, quote if quote in transcript.text else '')
-        if action == 'refusal_non_target' and _NON_TARGET.search(canonical(transcript.text)):
+        if (action == 'refusal_non_target' and quote and quote in transcript.text and
+                (_NON_TARGET.search(canonical(quote)) or _EXPLICIT_OUTSIDE_PROFILE.search(canonical(quote))) and
+                not re.search(r'\b(?:сейчас|сегодня|пока|временно|в этом месяце)\b', canonical(transcript.text))):
             return self._refusal(transcript, 'non_target')
         if action == 'finish' and canonical(transcript.text).strip(' .!?') in _DONE:
             return self._finish_response()
@@ -762,7 +771,6 @@ class DialogueController:
                       else self._read_phrase(tool, intent, receipt))
             return self._response(prefix + self._question_text(), sources=[ref])
         if receipt.outcome == 'conflict':
-            self._issues.append('tool_conflict:' + receipt.tool_call_id)
             options = self._conflict_options(tool, intent, receipt)
             if options:
                 self._previous_question = self._question
@@ -771,6 +779,7 @@ class DialogueController:
                 phrases = [f'Вариант {i}: ' + ', '.join(f'{key}: {value}' for key, value in option.items())
                            for i, option in enumerate(options, 1)]
                 return self._response('Данные изменились. ' + '. '.join(phrases) + '. Какой вариант выбрать?', sources=[ref])
+            self._issues.append('tool_conflict:' + receipt.tool_call_id)
             return self._response('Данные изменились. Нужно заново согласовать параметры перед новой операцией. ' + self._question_text())
         if receipt.mode == 'write' and receipt.outcome in ('unknown', 'timeout'):
             return self._review('tool_outcome_unknown:' + receipt.tool_call_id)

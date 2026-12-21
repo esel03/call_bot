@@ -208,7 +208,9 @@ class BusinessDialog(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(effects[1].inputs, {'slot':'15:00'})
         self.assertNotEqual(effects[0].idempotency_key, effects[1].idempotency_key)
         self.assertNotEqual(effects[0].consent_ref, effects[1].consent_ref)
-        self.assertEqual(len((await controller.finish()).tool_receipts), 2)
+        capture = await controller.finish()
+        self.assertEqual(len(capture.tool_receipts), 2)
+        self.assertFalse(any(issue.startswith('tool_conflict:') for issue in capture.issues))
 
     async def test_tool_receipt_requires_external_identity(self):
         with self.assertRaises(ValueError):
