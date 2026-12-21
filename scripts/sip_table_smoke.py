@@ -29,6 +29,7 @@ FIXTURES = {
                         ('токарный станок','фрезерный станок')),
 }
 FIXTURES['+12025550182']=FIXTURES['+12025550183']
+FIXTURES['+12025550181']=FIXTURES['+12025550183']
 
 
 async def generate_audio(output,fixture,verify_asr=False):
