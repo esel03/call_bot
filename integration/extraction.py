@@ -69,6 +69,8 @@ def _projection(snapshot, packet, capture):
         'snapshot_id': packet.snapshot_id,
         'base_card_version': packet.base_card_version,
         'schema': snapshot.blocks['schema'],
+        'bound_items': {spec['key']: [row['item_id'] for row in capture.card.get(spec['key'], []) or []]
+                        for spec in snapshot.blocks['schema']['fields'] if spec['type'] == 'array<object>'},
         'transcripts': [
             {k: v for k, v in t.model_dump(mode='json').items()
              if k in ('turn_id', 'revision', 'text', 'transcript_ref', 'final', 'capture_epoch')}
@@ -91,6 +93,7 @@ def _projection(snapshot, packet, capture):
             for s in capture.speech
         ],
         'callback_at': capture.callback_at,
+        'busy_reported': getattr(capture, 'busy_reported', False),
         'refusal_reason': capture.refusal_reason,
         'issues': list(capture.issues),
     }
@@ -112,7 +115,7 @@ class DeepSeekExtractor:
 
     @classmethod
     def from_env(cls):
-        return cls(os.getenv('DEEPSEEK_BASE_URL') or DEFAULT_ENDPOINT, os.getenv('DEEPSEEK_API_KEY'),
+        return cls(os.getenv('DEEPSEEK_BASE_URL') or DEFAULT_ENDPOINT, os.getenv('DEEPSEEK_API_KEY') or None,
                    timeout=float(os.getenv('DEEPSEEK_TIMEOUT_SECONDS', '20')),
                    allow_context=os.getenv('DEEPSEEK_ALLOW_CONTEXT', '').casefold() == 'true')
 
