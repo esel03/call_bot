@@ -1,0 +1,12 @@
+{
+  "method": "Actual authenticated Chromium UI creation, schema, delivery, publication, deduplicated CSV import and explicit live start",
+  "campaignId": "cd2ef62191db472da1ae3095afa5ca11",
+  "runId": "748d8c5c15d54a10a61d4515e0b902d6",
+  "fixture": "+12025550180",
+  "publishedVersion": 1,
+  "managerId": "fe60aab451584dd1a24a6886735d7d9f",
+  "deduplicated": 1,
+  "apiReadsOnly": true,
+  "errors": [],
+  "deployed_revision": "1eedd23d44a05c3bbb137d6f4c0762cb3d6fff6f"
+}
