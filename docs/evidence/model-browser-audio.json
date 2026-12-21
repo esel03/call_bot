@@ -1,0 +1,58 @@
+{
+  "method": "Actual same published live SIP campaign, same 6 subscriber PCM utterances via Chromium MediaStream and production WebAudio ACK; real ASR/TTS/DeepSeek",
+  "campaignId": "375eaf4842f84ec1be94fcb45800a820",
+  "liveAttemptId": "1f22a6f599864e2099693782908a7561",
+  "browserAttemptId": "c713b8560a0b419c8dfb48c458c15d2b",
+  "liveValues": [
+    "токарный станок",
+    "Фрезерный станок"
+  ],
+  "browserValues": [
+    "токарный станок",
+    "Фрезерный станок"
+  ],
+  "axes": {
+    "technical_status": "answered",
+    "stage": "Новая",
+    "next_action": "complete",
+    "refusal_status": "active"
+  },
+  "turns": [
+    {
+      "transcript": "Трактор для ремонта.",
+      "answer": "Менеджер\n\nПонял, трактор в ремонте. Хотите добавить что-нибудь ещё?"
+    },
+    {
+      "transcript": "Да, верно.",
+      "answer": "Менеджер\n\nКакое оборудование?"
+    },
+    {
+      "transcript": "Фрезерный станок",
+      "answer": "Менеджер\n\nДа, конечно. Что-нибудь ещё потребуется?"
+    },
+    {
+      "transcript": "На этом все.",
+      "answer": "Менеджер\n\nСведения собраны. Есть ли изменения или можно завершить разговор?"
+    },
+    {
+      "transcript": "Исправьте оборудование первой позиции на токарный станок.",
+      "answer": "Менеджер\n\nПонял, первая позиция — токарный станок. Сведения собраны, есть изменения или можно завершать?"
+    },
+    {
+      "transcript": "На этом все.",
+      "answer": "Менеджер\n\nПонял, сведения собраны. Не удалось однозначно понять детали — есть ли изменения или можно завершить разговор?"
+    }
+  ],
+  "fixtureSha256": [
+    "158d2f48cf00ac9d02d0273fc6a16cf36d4fc81464f262b670ed5ee2db53be26",
+    "2ac00498985047d1069ca6967bfb6bcee8072567e57ba5baaa8f6d3cd44f8ea5",
+    "7bdd5e6c9354718065ba7c5cf462eef2030f05b5005f56a56e86067b6da7cce0",
+    "089008c4c4c202ddf5743ff114e17639de08cb60bf555ef2e4c8f8e37783eb6a",
+    "1c7ee548f5d9db24bef0f9ec19cbe201ec75aba9d784c0e1337d94150132cbef",
+    "004d24406dd007295ea1db4f9d49546ee98a56fccfcb43bdab11be3aba024c5a"
+  ],
+  "acks": 7,
+  "providerValid": true,
+  "liveQueueUnchanged": true,
+  "errors": []
+}
