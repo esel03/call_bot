@@ -97,7 +97,8 @@ def _start(text):
     return fields
 
 
-async def bind_media(websocket, session_id, channel, *, supports_flush, wait_empty=None, on_control=None):
+async def bind_media(websocket, session_id, channel, *, supports_flush, wait_empty=None, on_control=None,
+                     reframe_input=False):
     """Match the accepted socket to the ARI ExternalMedia response before output."""
     wire = MediaWebSocket(websocket, wait_empty=wait_empty)
     try:
@@ -108,12 +109,16 @@ async def bind_media(websocket, session_id, channel, *, supports_flush, wait_emp
         start = _start(message)
         if (not isinstance(channel, ExternalMediaChannel) or not start.get('connection_id')
                 or channel.identity != (channel.get('id'), channel.get('name'))
-                or channel.identity != ('media-' + session_id, start.get('channel'))):
+                or channel.identity != ('media-' + session_id, start.get('channel'))
+                or start.get('channel_id', channel['id']) != channel['id']
+                or supports_flush and (start.get('passthrough', 'false') != 'false'
+                                       or start.get('unbuffered', 'false') != 'false')):
             raise ValueError('Wrong ExternalMedia channel')
         session = MediaSession(session_id, wire, SLIN16, supports_flush=supports_flush,
                                passthrough=False)
         session._started = True
         session._on_control = on_control
+        session._reframe_input = reframe_input
         session._control = channel.control
         channel.control.register(channel, session)
         return session
@@ -155,6 +160,8 @@ class MediaSession:
         self._close_pipeline = None
         self._reading = False
         self._on_control = None
+        self._reframe_input = False
+        self._rx_pending = bytearray()
         self.received_ms = None
         self.diagnostics = []
 
@@ -214,6 +221,10 @@ class MediaSession:
 
     async def _receive(self):
         while self._connected():
+            if self._reframe_input and len(self._rx_pending) >= FRAME_BYTES:
+                payload = bytes(self._rx_pending[:FRAME_BYTES])
+                del self._rx_pending[:FRAME_BYTES]
+                return decode_frame(payload, self._fmt)
             try:
                 message = await self._wire.recv()
             except Exception:
@@ -225,6 +236,15 @@ class MediaSession:
             if not isinstance(message, str):
                 if self._receive_clock is not None:
                     self.received_ms = self._receive_clock()
+                if self._reframe_input:
+                    # Native chan_websocket can emit the short tail of a source
+                    # frame (e.g. a WAV file) as well as a nominal SLIN16 frame.
+                    # Never create samples: retain the even PCM remainder and
+                    # form exact internal 20 ms frames only as bytes arrive.
+                    if type(message) is not bytes or not 0 < len(message) <= 64 * FRAME_BYTES or len(message) % 2:
+                        raise AudioFrameError('Invalid native PCM message')
+                    self._rx_pending.extend(message)
+                    continue
                 return decode_frame(message, self._fmt)
             if message.split()[:1] == ['MEDIA_START']:
                 try:

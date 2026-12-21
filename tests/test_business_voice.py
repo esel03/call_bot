@@ -1,6 +1,5 @@
 import asyncio
 import unittest
-from copy import deepcopy
 
 import numpy as np
 
@@ -174,6 +173,22 @@ class VoiceContracts(unittest.IsolatedAsyncioTestCase):
         interrupted = next(observation for observation in capture.playback if observation.status == 'interrupted')
         self.assertNotIn(interrupted.response_id, {x.response_id for x in capture.playback if x.status == 'delivered'})
         self.assertTrue(any(x.evidence_ref.startswith('browser-segment:') for x in capture.playback if x.evidence_ref))
+
+    async def test_native_asterisk_short_tail_reframes_without_inventing_samples(self):
+        playback = AsteriskPlayback()
+        wire = FakeWire(playback)
+        media = MediaSession('session', wire, SLIN16, supports_flush=True, passthrough=False)
+        media._reframe_input = True
+        payload = np.arange(640, dtype='<i2').tobytes()
+        # Short PCM tail from a WAV source, then the next RTP stream frame.
+        wire.incoming.put_nowait(payload[:248])
+        wire.incoming.put_nowait(payload[248:888])
+        wire.incoming.put_nowait(payload[888:])
+        first = await asyncio.wait_for(media.receiveAudio(), 1)
+        second = await asyncio.wait_for(media.receiveAudio(), 1)
+        self.assertEqual(first, tuple(range(320)))
+        self.assertEqual(second, tuple(range(320, 640)))
+        await media.close()
 
     async def test_phone_requires_correlated_mark_and_flushes_interrupted_generation(self):
         playback = AsteriskPlayback(timeout=1)

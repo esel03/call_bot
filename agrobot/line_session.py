@@ -29,9 +29,9 @@ class LineDenied(PermissionError):
     """No permission to use this media channel. Never retry by dialing again."""
 
 
-def _check(condition):
+def _check(condition, reason='voice admission denied'):
     if not condition:
-        raise LineDenied('voice admission denied')
+        raise LineDenied(reason)
 
 
 def _clock():
@@ -123,33 +123,33 @@ class _Access:
         """Short synchronous checks. No ARI request or model work in the audio path."""
         who = self.identity
         now = _clock()
-        _check(not require_bridge or self.verified_ms is not None and now - self.verified_ms < 1500)
-        _check(self.line.available(self.snapshot['did']))
+        _check(not require_bridge or self.verified_ms is not None and now - self.verified_ms < 1500, 'bridge_probe_stale')
+        _check(self.line.available(self.snapshot['did']), 'caller_id_unavailable')
         if self.channel is None:
             _check(not require_bridge)
         else:
             _check(self.channel.control is self.line._control
                    and self.channel.identity == (who.media_id, self.channel['name'])
-                   and self.channel['id'] == who.media_id)
+                   and self.channel['id'] == who.media_id, 'media_identity_changed')
         grant = self.approval(who)
-        _check(type(grant) is LineApproval and grant.permits(who, self.policy, _clock()))
+        _check(type(grant) is LineApproval and grant.permits(who, self.policy, _clock()), 'line_grant_revoked')
         with handoff:
             key = dispatch._database(self.db), who.dispatch_id
-            _check(dispatch._adapters.get(key, (None,))[0] is self.line)
+            _check(dispatch._adapters.get(key, (None,))[0] is self.line, 'dispatch_binding_revoked')
             operation_input.active_card(self.db, self.record)
             progress = finish.current_dispatch(self.db, who.dispatch_id, who.attempt_id)
             _check(progress and progress['line_id'] == who.line_id
                    and progress['media_session_id'] in (None, who.session_id)
-                   and not progress['voice_drained_at'] and not progress['input_closed'])
+                   and not progress['voice_drained_at'] and not progress['input_closed'], 'dispatch_generation_closed')
             flags = self.db.execute('SELECT stop_requested,stopped FROM dispatch_receipts WHERE event_id=?',
                                     (who.dispatch_id,)).fetchone()
-            _check(flags and tuple(flags) == (0, 0))
+            _check(flags and tuple(flags) == (0, 0), 'dispatch_stop_requested')
             scope = dict(owner_id=who.owner_id, campaign_id=who.campaign_id, run_id=who.run_id)
             # A new draft or publication is not the script of an existing
             # conversation. Recheck current permissions against its frozen DID
             # and skills, without substituting new terms or a newer voice.
             live = self.rights(scope)
-            _check(live.get('blocked') is False)
+            _check(live.get('blocked') is False, 'live_rights_blocked')
             publication._rights(self.snapshot, live)
 
     def _probe(self):
@@ -159,15 +159,15 @@ class _Access:
         deadline = monotonic() + min(0.9, line._event_seconds)
         binding = line._binding(aid=who.attempt_id)
         _check(binding and binding['event_id'] == who.dispatch_id and binding['status'] == 'answered'
-               and not binding['ended_at'] and binding['line_id'] == who.line_id)
+               and not binding['ended_at'] and binding['line_id'] == who.line_id, 'human_line_binding_changed')
         remote = line._request('GET', '/channels/' + who.line_id, deadline)
-        _check(line._channel_matches(binding, remote) and remote.get('state') == 'Up')
+        _check(line._channel_matches(binding, remote) and remote.get('state') == 'Up', 'human_line_not_up')
         media = line._request('GET', '/channels/' + who.media_id, deadline)
-        _check(media.get('state') == 'Up' and (media.get('id'), media.get('name')) == self.channel.identity)
+        _check(media.get('state') == 'Up' and (media.get('id'), media.get('name')) == self.channel.identity, 'media_channel_not_up')
         bridge = line._request('GET', '/bridges/' + who.bridge_id, deadline)
         members = bridge.get('channels')
         _check(bridge.get('id') == who.bridge_id and type(members) is list and len(members) == 2
-               and set(members) == {who.line_id, who.media_id})
+               and set(members) == {who.line_id, who.media_id}, 'bridge_membership_changed')
 
     async def verify(self):
         self.live(require_bridge=False)

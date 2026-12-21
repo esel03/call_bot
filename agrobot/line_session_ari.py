@@ -334,8 +334,8 @@ class MediaEndpoint:
             raise
         except (LineDenied, VoiceReview, asyncio.CancelledError):
             raise
-        except Exception:
-            raise LineDenied('private voice admission unavailable') from None
+        except Exception as error:
+            raise LineDenied('private_voice_admission:' + type(error).__name__) from None
         finally:
             with handoff:
                 _active.discard(key)
@@ -396,8 +396,8 @@ class MediaEndpoint:
                                       tts=tts, approval=approve, open_flow=existing, dual=dual)
         except (LineDenied, VoiceReview, asyncio.CancelledError):
             raise
-        except Exception:
-            raise LineDenied('media setup or session requires reconciliation') from None
+        except Exception as error:
+            raise LineDenied('media_session:' + type(error).__name__) from None
         finally:
             if not waiting.socket.done():
                 waiting.socket.cancel()

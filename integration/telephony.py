@@ -177,8 +177,9 @@ class LiveRuntime:
         self._sessions.pop(attempt_id, None)
         if not task.cancelled() and task.exception() is not None:
             import logging
-            logging.getLogger(__name__).error('ARI session %s requires review: %s', attempt_id,
-                                               type(task.exception()).__name__)
+            error = task.exception()
+            reason = str(error) if isinstance(error, LineDenied) else type(error).__name__
+            logging.getLogger(__name__).error('ARI session %s requires review: %s', attempt_id, reason)
 
     async def _answered(self, event):
         actor = event['scope'].copy()
@@ -261,7 +262,7 @@ class LiveRuntime:
         dispatch.register_voice(db, who.dispatch_id, lease)
         try:
             media = await bind_media(websocket, who.session_id, access.channel, supports_flush=True,
-                                     wait_empty=playback.wait_empty, on_control=playback.control)
+                                     wait_empty=playback.wait_empty, on_control=playback.control, reframe_input=True)
             playback.media = media
             async def hangup():
                 await asyncio.to_thread(self.adapter.hangup, who.line_id)

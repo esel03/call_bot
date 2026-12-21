@@ -249,7 +249,7 @@ class PhoneMedia:
             raise ConnectionError('Media output rejected')
         self.recording.sent(str(turn_id), turn_id, sequence, frame, clock_ms())
         self.sequence += 1
-        self.next_frame_at = max(monotonic(), self.next_frame_at) + .020
+        self.next_frame_at = max(self.next_frame_at + .020, monotonic() - .020)
 
     async def _mark(self, turn_id, index):
         proof = await self.playback.mark()
