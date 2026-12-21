@@ -1,0 +1,220 @@
+{
+  "campaign_id": "1e616aaa3d8b419bacb72ffe6f371b53",
+  "run_id": "234910a3c4dc452db3e8c520a806d82f",
+  "jobs": [
+    {
+      "job_id": "f49c11f550444871a22eea0b7a49a0f3",
+      "contact_id": 3,
+      "state": "cancelled",
+      "basis": "initial",
+      "attempt_id": "c9fe8708579e46dd816d5c9d36d1fa64",
+      "line_status": "answered",
+      "next_action": "manager_review"
+    }
+  ],
+  "attempts": [
+    {
+      "attempt_id": "c9fe8708579e46dd816d5c9d36d1fa64",
+      "phone_e164": "+12025550197",
+      "status": "answered",
+      "ended_at": "2026-12-21T04:15:43.340000+00:00",
+      "recording_state": "ready",
+      "has_refusal": true,
+      "tracks": [
+        {
+          "track_id": "in",
+          "sample_rate": 16000,
+          "frames": 95360,
+          "sha256": "d9cdc6b58f1fd131ca80d1f07cfc1c10a7b7946afe745ca3930fc55318d38f34",
+          "digest_matches": true
+        },
+        {
+          "track_id": "out",
+          "sample_rate": 16000,
+          "frames": 56640,
+          "sha256": "ffa97ce792fe567c77089c41270894ac6a0a0706bbffdc5f485e140a34235f15",
+          "digest_matches": true
+        }
+      ],
+      "transcript": [
+        {
+          "speaker": "customer",
+          "text": "Не звоните мне больше, пожалуйста."
+        }
+      ],
+      "result_axes": {
+        "next_action": "manager_review",
+        "refusal_status": "refused_do_not_call",
+        "stage": "Б1",
+        "technical_status": "answered"
+      },
+      "refusal": {
+        "refusal_id": "65bcf9074e684536990d7a69b1935b08",
+        "reason": "do_not_call",
+        "quote": "Не звоните мне больше, пожалуйста.",
+        "occurred_at": "2026-12-21T04:15:43.315181+00:00",
+        "enterprise": "Локальный тест 1",
+        "phone_e164": "+12025550197",
+        "utterance_id": "2",
+        "source_id": "2",
+        "track_id": "in",
+        "complete": true
+      }
+    }
+  ],
+  "observed_at": "2026-12-21T04:18:46.621153+00:00",
+  "scope": "Actual SIP/ARI local loopback only, synthetic fixture speech",
+  "revision": "3ada956",
+  "asterisk": "22.12.0",
+  "previous_test": {
+    "campaign_id": "2d9da917e99e43f6888aa748084e19a4",
+    "run_id": "3f9c130bc1dd4382a5d0806c80533022",
+    "jobs": [
+      {
+        "basis": "initial",
+        "state": "finished",
+        "contact_id": 1,
+        "attempt_id": "039c1a48c6e1470899f93ee2c4663a37",
+        "status": "answered",
+        "ended_at": "2026-12-21T04:06:54.901000+00:00",
+        "next_action": "manager_review"
+      },
+      {
+        "basis": "initial",
+        "state": "finished",
+        "contact_id": 2,
+        "attempt_id": "a6c68326a5df46dfb4836a9e469b2dc6",
+        "status": "busy",
+        "ended_at": "2026-12-21T04:06:47.864000+00:00",
+        "next_action": "manager_review"
+      },
+      {
+        "basis": "retry",
+        "state": "finished",
+        "contact_id": 2,
+        "attempt_id": "281944b2fa094a41abc6a39f39a8cfa0",
+        "status": "busy",
+        "ended_at": "2026-12-21T04:09:48.729000+00:00",
+        "next_action": "manager_review"
+      }
+    ],
+    "note": "First answered session had a native short PCM tail and lacked trailing RTP silence, preserved ASR review hold; busy was retried once according to pause and attempt_limit=2."
+  },
+  "post_call": {
+    "background": "done",
+    "asr": "received",
+    "callbot_generation": 1,
+    "callbot_tries": 1,
+    "callbot_error": null,
+    "decision_id": "dd8e33085f6f4a239f96a95281b7964e",
+    "capture_status": "refused",
+    "capture_issues": [],
+    "transcript_count": 1,
+    "refusal_reason": "do_not_call"
+  },
+  "refusals": [
+    {
+      "refusal_id": "65bcf9074e684536990d7a69b1935b08",
+      "attempt_id": "c9fe8708579e46dd816d5c9d36d1fa64",
+      "reason": "do_not_call",
+      "quote": "Не звоните мне больше, пожалуйста.",
+      "occurred_at": "2026-12-21T04:15:43.315181+00:00",
+      "audio_ref": "in",
+      "transcript_ref": "2",
+      "contact_id": 3,
+      "enterprise": "Локальный тест 1",
+      "phone_e164": "+12025550197",
+      "complete": true,
+      "run_id": "234910a3c4dc452db3e8c520a806d82f"
+    }
+  ],
+  "source": {
+    "manager_id": "8f704b7b8f8c4234824dc4695c1bfb61",
+    "campaign_id": "1e616aaa3d8b419bacb72ffe6f371b53",
+    "run_id": "234910a3c4dc452db3e8c520a806d82f",
+    "contact_id": 3,
+    "attempt_id": "c9fe8708579e46dd816d5c9d36d1fa64",
+    "call_id": "fda3d2ae2e8147b28d24db9d2209ebe3",
+    "source_id": "2",
+    "kind": "quote",
+    "utterance_id": "2",
+    "revision": 0,
+    "quote": "Не звоните мне больше, пожалуйста.",
+    "start_char": 0,
+    "end_char": 34,
+    "utterance": {
+      "direction": "in",
+      "end_ms": 6043,
+      "revision": 0,
+      "speaker": "customer",
+      "start_ms": 3775,
+      "text": "Не звоните мне больше, пожалуйста.",
+      "track_id": "in",
+      "turn_id": "2",
+      "utterance_id": "2",
+      "audio_start_ms": 3480,
+      "audio_end_ms": 5740
+    },
+    "track_id": "in",
+    "audio_start_ms": 3480,
+    "audio_end_ms": 5740
+  },
+  "exports": {
+    "json": {
+      "status": 200,
+      "bytes": 3396,
+      "content_type": "application/json",
+      "sha256": "ede8bfbc644868954e7aad69c5c50284b41131da6acaad287530816ff4802759"
+    },
+    "csv": {
+      "status": 200,
+      "bytes": 1750,
+      "content_type": "application/zip",
+      "sha256": "d3d8b0303eca7aec85bde3616e481632af81c23041cd7c21df4bd1540ebfc1a3",
+      "entries": [
+        "contacts.csv",
+        "table-6f6666657273.csv"
+      ]
+    }
+  },
+  "barge_in": {
+    "measurement": "One real digital SIP subscriber sample; synchronized MixMonitor RX/TX, 20-ms RMS frames; consecutive TX speech onset and last RX robot-audio frame. Not a physical acoustic measurement or 30-sample distribution.",
+    "received": {
+      "rate": 8000,
+      "frames": 47840,
+      "sha256": "f647e8ac8ba2e7d02a39826c7f3b3de0275794f4ce19a68aef782fb0e18a1cf2"
+    },
+    "transmitted": {
+      "rate": 8000,
+      "frames": 47840,
+      "sha256": "50d03b33aa850e9bb661b40b32570bc40a2e019ded883474048604804988f061"
+    },
+    "measurements": [
+      {
+        "rms_threshold_pcm16": 100,
+        "interruption_onset_ms": 3220,
+        "last_old_robot_frame_end_ms": 3540,
+        "stop_latency_upper_frame_edge_ms": 320
+      },
+      {
+        "rms_threshold_pcm16": 200,
+        "interruption_onset_ms": 3220,
+        "last_old_robot_frame_end_ms": 3540,
+        "stop_latency_upper_frame_edge_ms": 320
+      },
+      {
+        "rms_threshold_pcm16": 300,
+        "interruption_onset_ms": 3220,
+        "last_old_robot_frame_end_ms": 3540,
+        "stop_latency_upper_frame_edge_ms": 320
+      },
+      {
+        "rms_threshold_pcm16": 500,
+        "interruption_onset_ms": 3240,
+        "last_old_robot_frame_end_ms": 3540,
+        "stop_latency_upper_frame_edge_ms": 300
+      }
+    ]
+  },
+  "known_diagnostic": "media_session:ValueError logged, although the ban, terminal status, recording and decision were committed. Confirmed revocation is handled by a follow-up source fix; no third real DNC test (allowed fixtures preserve holds)."
+}

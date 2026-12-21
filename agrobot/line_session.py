@@ -136,7 +136,12 @@ class _Access:
         with handoff:
             key = dispatch._database(self.db), who.dispatch_id
             _check(dispatch._adapters.get(key, (None,))[0] is self.line, 'dispatch_binding_revoked')
-            operation_input.active_card(self.db, self.record)
+            try:
+                operation_input.active_card(self.db, self.record)
+            except ValueError as error:
+                if str(error) in ('inactive_call', 'inactive_claim', 'inactive_card'):
+                    raise LineDenied('active_card_revoked') from None
+                raise
             progress = finish.current_dispatch(self.db, who.dispatch_id, who.attempt_id)
             _check(progress and progress['line_id'] == who.line_id
                    and progress['media_session_id'] in (None, who.session_id)

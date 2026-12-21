@@ -269,13 +269,20 @@ class LiveRuntime:
             phone = PhoneMedia(media, playback, recording, check=access.live, stop_line=hangup)
             runtime = business_conversation(services, self.settings, self.detector_factory, controller, phone.emit)
             serve = asyncio.create_task(phone.serve(runtime, silence_ms=access.policy.threshold_ms))
-            watch = asyncio.create_task(self._watch(access, lease))
+            watch = asyncio.create_task(self._watch(access, lease, actor, address))
             stopped = asyncio.create_task(lease.stopped.wait())
             done, _ = await asyncio.wait((serve, watch, stopped), return_when=asyncio.FIRST_COMPLETED)
             if watch in done:
                 watch.result()
             if serve in done:
                 serve.result()
+        except LineDenied:
+            # Refusal updates the live card and rights before the physical
+            # stop is delivered to this event loop. The resulting admission
+            # revocation is normal when backed by the already persisted ban
+            # or terminal ARI fact. Unexpected denials still require review.
+            if not self._confirmed_stop(db, who):
+                raise
         finally:
             for task in (serve, watch, stopped):
                 if task is not None and not task.done():
@@ -308,11 +315,25 @@ class LiveRuntime:
         return dict(status='drained', attempt_id=who.attempt_id, session_id=who.session_id)
 
     @staticmethod
-    async def _watch(access, lease):
+    def _confirmed_stop(db, who):
+        return bool(db.execute("""SELECT 1 FROM attempts a JOIN attempt_runs r ON r.id=a.run
+            WHERE a.attempt_id=? AND a.line_id=? AND r.owner_id=? AND r.campaign_id=?
+              AND (a.ended_at IS NOT NULL OR EXISTS (SELECT 1 FROM refusals WHERE attempt_id=a.attempt_id))""",
+                               (who.attempt_id, who.line_id, who.owner_id, who.campaign_id)).fetchone())
+
+    @staticmethod
+    async def _watch(access, lease, actor, address):
+        heartbeat_at = _clock()
         while not lease.revoked.is_set():
             await asyncio.sleep(.35)
             if not lease.revoked.is_set():
                 await access.verify()
+                if _clock() - heartbeat_at >= 10000:
+                    heartbeat = completion.apply(access.db, actor, dict(address, kind='heartbeat',
+                                                 event_id=uuid4().hex, occurred_at=utc(now())))
+                    if heartbeat.get('outcome') not in ('applied', 'duplicate'):
+                        raise LineDenied('voice_heartbeat_rejected')
+                    heartbeat_at = _clock()
 
     @staticmethod
     def _seal(db, actor, address, phone):
