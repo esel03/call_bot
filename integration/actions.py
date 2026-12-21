@@ -14,6 +14,7 @@ from uuid import uuid4
 
 import httpx
 
+from agrobot.commands import _contact, blocked
 from agrobot.knowledge import KnowledgeStore
 from agrobot.publication import current_view
 from agrobot.storage import connect
@@ -47,6 +48,9 @@ class ActionJournal:
                 owner_id TEXT NOT NULL, campaign_id TEXT NOT NULL, attempt_id TEXT NOT NULL,
                 operation_key TEXT NOT NULL, request_digest TEXT NOT NULL,
                 intent TEXT NOT NULL, receipt TEXT, PRIMARY KEY(owner_id,campaign_id,attempt_id,operation_key))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS integrated_tool_receipt_history (
+                receipt_id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, campaign_id TEXT NOT NULL,
+                attempt_id TEXT NOT NULL, operation_key TEXT NOT NULL, receipt TEXT NOT NULL)""")
 
     def connect(self):
         return sqlite3.connect(self.path, timeout=5)
@@ -63,9 +67,20 @@ class ActionJournal:
             db.execute("INSERT INTO integrated_tool_receipts VALUES (?,?,?,?,?,?,NULL)", (*identity, fingerprint, encode(intent)))
             return "claimed", None
 
-    def complete(self, scope, key, fingerprint, receipt):
+    def complete(self, scope, key, fingerprint, receipt, *, reconciled=False):
         with closing(self.connect()) as db, db:
-            db.execute("UPDATE integrated_tool_receipts SET receipt=? WHERE owner_id=? AND campaign_id=? AND attempt_id=? AND operation_key=? AND request_digest=? AND receipt IS NULL", (encode(receipt), scope["owner_id"], scope["campaign_id"], scope["attempt_id"], key, fingerprint))
+            db.execute("BEGIN IMMEDIATE")
+            identity = (scope["owner_id"], scope["campaign_id"], scope["attempt_id"], key)
+            row = db.execute("SELECT receipt,request_digest FROM integrated_tool_receipts WHERE owner_id=? AND campaign_id=? AND attempt_id=? AND operation_key=?", identity).fetchone()
+            if row is None or row[1] != fingerprint:
+                return False
+            if row[0] is not None:
+                previous = json.loads(row[0])
+                if not reconciled or previous["outcome"] != "unknown" or receipt["outcome"] != "succeeded":
+                    return False
+            db.execute("UPDATE integrated_tool_receipts SET receipt=? WHERE owner_id=? AND campaign_id=? AND attempt_id=? AND operation_key=?", (encode(receipt), *identity))
+            db.execute("INSERT INTO integrated_tool_receipt_history VALUES (?,?,?,?,?,?)", (receipt["receipt_id"], *identity, encode(receipt)))
+            return True
 
 
 class CampaignActions:
@@ -81,6 +96,23 @@ class CampaignActions:
         self.allowed_hosts = frozenset(allowed_hosts)
         self.transport = transport
 
+    def _live_current(self, db):
+        scope = self.scope
+        contact = _contact(db, scope, scope["contact_id"])
+        if contact is None or contact["recipient_id"] != scope["recipient_id"] or blocked(contact):
+            return False
+        candidate = db.execute("""SELECT 1 FROM attempts a JOIN attempt_runs r ON r.id=a.run
+            JOIN attempt_jobs j ON j.run=a.run AND j.job_id=a.job_id
+            JOIN reservations s ON s.run=j.run AND s.job_id=j.job_id
+            JOIN attempt_calls k ON k.run=a.run AND k.attempt_id=a.attempt_id
+            WHERE r.owner_id=:owner_id AND r.campaign_id=:campaign_id AND r.run_id=:run_id
+              AND a.attempt_id=:attempt_id AND a.contact_id=:contact_id AND a.line_id=:line_id
+              AND j.job_id=:job_id AND j.plan_version=:plan_version AND k.call_id=:call_id
+              AND s.reservation_id=:reservation_id AND s.admission_version=:admission_version
+              AND s.claim_version=:claim_version AND s.released_at IS NULL
+              AND a.status='answered' AND a.ended_at IS NULL""", scope).fetchone()
+        return candidate is not None
+
     def _tool(self, intent):
         view = self.snapshot
         tools = available_tools(view["profile"]["skills"], view["blocks"]["actions"]["tools"])
@@ -89,6 +121,8 @@ class CampaignActions:
             raise ValueError("tool unavailable in snapshot")
         if not self.test_mode:
             with closing(connect(self.knowledge_db)) as db:
+                if not self._live_current(db):
+                    raise ValueError("call authorization expired")
                 current = current_view(db, self.scope["owner_id"], self.scope["campaign_id"])
                 if tool not in available_tools(current["profile"]["skills"], current["blocks"]["actions"]["tools"]):
                     raise ValueError("tool revoked")
@@ -123,6 +157,25 @@ class CampaignActions:
             for name, column in keys.items())]
         return {"rows": rows[:12], "source_id": tool["lookup"]["source_id"]}
 
+    def _general_knowledge(self, query):
+        if not isinstance(query, str) or not query.strip() or len(query) > 300:
+            raise ValueError("knowledge query must be a short literal phrase")
+        if not self.test_mode:
+            with closing(connect(self.knowledge_db)) as db:
+                if not self._live_current(db):
+                    raise ValueError("call authorization expired")
+        snapshot = self.snapshot
+        mid, cid = snapshot["manager_id"], snapshot["campaign_id"]
+        versions = snapshot["kb_versions"]
+        with closing(KnowledgeStore(self.knowledge_db)) as store:
+            rows = store.search(query, manager_id=mid, manager_version=versions[mid], campaign_id=cid,
+                                campaign_version=versions[cid], commercial=False)
+        # Preserve source identity and a verbatim excerpt. Only noncommercial
+        # knowledge is exposed here; commercial data requires declared lookup.
+        keys = ("scope", "owner_id", "version", "document_id", "locator", "commercial")
+        return {"rows": [{**{k: row[k] for k in keys}, "fragment": row["fragment"][:800]}
+                         for row in rows[:3]], "query": query}
+
     async def _request(self, tool, request, intent):
         if tool["kind"] == "knowledge":
             return "succeeded", await asyncio.to_thread(self._knowledge, tool, intent), None, None
@@ -143,14 +196,19 @@ class CampaignActions:
         headers = dict(request.get("headers", {}), Authorization="Bearer " + secret)
         kwargs = {"params" if request["method"] in ("GET", "HEAD") else "json": request["params"]}
         async with httpx.AsyncClient(timeout=3, follow_redirects=False, transport=self.transport) as client:
-            response = await client.request(request["method"], request["url"], headers=headers, **kwargs)
-            if response.status_code == 409:
-                return "conflict", None, None, "external conflict; reconcile before new intent"
-            if response.status_code >= 500:
-                return ("unknown" if intent.mode == "write" else "rejected"), None, None, "provider error"
-            if not response.is_success or len(response.content) > 1024 * 1024:
-                return "rejected", None, None, "invalid provider response"
-            payload = response.json()
+            async with client.stream(request["method"], request["url"], headers=headers, **kwargs) as response:
+                if response.status_code == 409:
+                    return "conflict", None, None, "external conflict; reconcile before new intent"
+                if response.status_code >= 500:
+                    return ("unknown" if intent.mode == "write" else "rejected"), None, None, "provider error"
+                if not response.is_success:
+                    return "rejected", None, None, "invalid provider response"
+                raw = bytearray()
+                async for part in response.aiter_bytes(chunk_size=8192):
+                    if len(raw) + len(part) > 1024 * 1024:
+                        return ("unknown" if intent.mode == "write" else "rejected"), None, None, "response too large"
+                    raw.extend(part)
+                payload = json.loads(raw)
         selected = {name: at_path(payload, path) for name, path in tool["result_paths"].items()}
         if str(selected.get("status")) != tool["success_status"]:
             return ("unknown" if intent.mode == "write" else "rejected"), None, None, "unconfirmed status"
@@ -160,6 +218,33 @@ class CampaignActions:
         if secret in encode(selected):
             return "unknown", None, None, "provider returned forbidden data"
         return "succeeded", selected, external_id, None
+
+    async def _reconcile(self, tool, intent, key, fingerprint):
+        # A duplicate uncertain write may only query the provider about the
+        # original idempotency key. Never send the write again on uncertainty.
+        policy = tool.get("verification")
+        if not policy:
+            return None
+        try:
+            status_tool = next(t for t in self.snapshot["blocks"]["actions"]["tools"] if t.get("id") == policy["status_tool_id"])
+            values = {**intent.inputs, policy["key_input"]: key}
+            status_intent = ToolIntent(tool_call_id=uuid4().hex, scope=intent.scope, turn_id=intent.turn_id,
+                tool_id=status_tool["id"], mode="read", inputs={k: values[k] for k in status_tool["inputs"]})
+            permitted, request = self._tool(status_intent)
+            async with asyncio.timeout(3):
+                outcome, data, external_id, _ = await self._request(permitted, request, status_intent)
+            expected = sha256(encode(intent.inputs).encode()).hexdigest()
+            if (outcome != "succeeded" or not isinstance(data, dict) or not external_id or
+                    data.get("input_fingerprint") != expected or not data.get("resource")):
+                return None
+            proof = self._receipt(intent, "succeeded", external_id=external_id,
+                                  result={"verification": data, "status_tool_call_id":status_intent.tool_call_id},
+                                  fingerprint=fingerprint)
+            if self.journal.complete(self.scope, key, fingerprint, proof.model_dump(mode="json"), reconciled=True):
+                return proof
+        except (ValueError, KeyError, TypeError, StopIteration, TimeoutError, httpx.HTTPError):
+            pass
+        return None
 
     def _refuse(self, effect):
         if self.test_mode:
@@ -185,6 +270,27 @@ class CampaignActions:
         intent = effect.intent
         if intent is None or as_dict(intent.scope) != self.scope or intent.mode != effect.kind:
             raise ValueError("intent scope mismatch")
+        if intent.tool_id == "published_knowledge_search":
+            if intent.mode != "read" or set(intent.inputs) != {"query"}:
+                return self._receipt(intent, "forbidden", reason="invalid knowledge request")
+            try:
+                async with asyncio.timeout(min(intent.deadline_ms, 3000) / 1000):
+                    result = await asyncio.to_thread(self._general_knowledge, intent.inputs["query"])
+                receipt = self._receipt(intent, "succeeded", result=result)
+                identity = {"tool_id": intent.tool_id, "mode": "read", "inputs": intent.inputs,
+                            "snapshot_id": self.scope["snapshot_id"]}
+                fingerprint = sha256(encode(identity).encode()).hexdigest()
+                status, saved = self.journal.claim(self.scope, intent.tool_call_id, fingerprint, identity)
+                if status == "conflict":
+                    return self._receipt(intent, "conflict", reason="knowledge request identity conflict")
+                if status == "duplicate" and saved:
+                    return ToolReceipt.model_validate(saved)
+                self.journal.complete(self.scope, intent.tool_call_id, fingerprint, receipt.model_dump(mode="json"))
+                return receipt
+            except TimeoutError:
+                return self._receipt(intent, "timeout", reason="knowledge deadline")
+            except (ValueError, KeyError, TypeError):
+                return self._receipt(intent, "forbidden", reason="knowledge snapshot unavailable")
         try:
             tool, request = self._tool(intent)
         except (ValueError, KeyError):
@@ -201,6 +307,10 @@ class CampaignActions:
         if status == "conflict":
             return self._receipt(intent, "conflict", reason="operation key conflicts", fingerprint=fingerprint)
         if status == "duplicate":
+            if intent.mode == "write" and (saved is None or saved["outcome"] == "unknown"):
+                proof = await self._reconcile(tool, intent, key, fingerprint)
+                if proof is not None:
+                    return proof
             if saved is not None:
                 return ToolReceipt.model_validate(saved).model_copy(update={"tool_call_id": intent.tool_call_id})
             return self._receipt(intent, "unknown", reason="previous action requires reconciliation", fingerprint=fingerprint)

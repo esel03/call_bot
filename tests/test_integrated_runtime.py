@@ -108,3 +108,61 @@ class TestActions(unittest.IsolatedAsyncioTestCase):
             changed = effect.model_copy(update={'intent':intent.model_copy(update={'inputs':{'date':'Tuesday'}})})
             self.assertEqual((await port.execute(changed)).outcome, 'conflict')
             self.assertFalse((Path(directory)/'knowledge.sqlite').exists())
+
+    async def test_unknown_write_reconciles_using_original_key(self):
+        from hashlib import sha256
+        from integration.actions import encode
+        with tempfile.TemporaryDirectory() as directory:
+            scope = CallScope(owner_id='owner', manager_id='m', campaign_id='c', snapshot_id='s', attempt_id='test',
+                              session_id='session', mode='browser_test')
+            write = dict(id='book',skill='booking',kind='rest',mode='write',method='POST',url='https://test.example/book',
+                         secret_ref='example',inputs=['date'],params={'date':'date'},result_paths={'status':'state','external_id':'id'},
+                         success_status='ok',consent_required=True,retry_policy='same_key',idempotency_header='Idempotency-Key',conflict_policy='reconfirm',
+                         verification={'status_tool_id':'status','key_input':'op_key','excluded_status':'absent'})
+            status = dict(id='status',skill='booking',kind='rest',mode='read',method='GET',url='https://test.example/status',
+                          secret_ref='example',inputs=['date','op_key'],params={'date':'date','key':'op_key'},
+                          result_paths={'status':'state','external_id':'id','resource':'resource','input_fingerprint':'fingerprint'},
+                          success_status='ok',consent_required=False,retry_policy='none',idempotency_header=None,conflict_policy='stop')
+            snapshot = CampaignSnapshot(owner_id='owner', manager_id='m', campaign_id='c', snapshot_id='s', config_version=1,
+                manager_version=1, profile={'skills':['booking']}, blocks={'dialogue':{},'schema':{'fields':[{'key':'date','type':'string'},{'key':'op_key','type':'string'}]},
+                'funnel':{'stages':['New'],'rules':[]},'actions':{'tools':[write,status]},'delivery':{}})
+            path=Path(directory)/'test.sqlite'
+            port=CampaignActions(Path(directory)/'knowledge.sqlite',path,snapshot,scope,mock_responses={
+                'book':{'outcome':'unknown','reason':'timeout'},
+                'status':{'outcome':'succeeded','external_id':'test-confirmed','result':{'resource':'reservation',
+                    'input_fingerprint':sha256(encode({'date':'Monday'}).encode()).hexdigest()}}})
+            intent=ToolIntent(tool_call_id='t1',scope=scope,turn_id='turn1',tool_id='book',mode='write',inputs={'date':'Monday'},
+                              consent_ref='utterance1',idempotency_key='same-key')
+            effect=DialogueEffect(kind='write',scope=scope,effect_id='e1',turn_id='turn1',state_version=1,intent=intent)
+            self.assertEqual((await port.execute(effect)).outcome,'unknown')
+            receipt=await port.execute(effect)
+            self.assertEqual(receipt.outcome,'succeeded')
+            self.assertEqual(receipt.external_id,'test-confirmed')
+            self.assertEqual((await port.execute(effect)).external_id,'test-confirmed')
+            with closing(port.journal.connect()) as db:
+                self.assertEqual(db.execute('SELECT count(*) FROM integrated_tool_receipts').fetchone()[0],1)
+                self.assertEqual(db.execute('SELECT count(*) FROM integrated_tool_receipt_history').fetchone()[0],2)
+
+    async def test_published_knowledge_search_is_versioned_and_excludes_commercial(self):
+        from agrobot.knowledge import KnowledgeStore
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'knowledge.sqlite'
+            with closing(KnowledgeStore(path)) as store:
+                store.publish('manager','m',0,[dict(id='manual',format='markdown',content='Справка: регламент обслуживания.',commercial=False)])
+                store.publish('campaign','c',0,[
+                    dict(id='prices',format='csv',content='name,price\nсекретный регламент,500',commercial=True),
+                    dict(id='guide',format='json',content='{"service":"Плановый регламент"}',commercial=False),
+                    dict(id='repair',format='csv',content='name,description\nрегламент,тест',commercial=False)])
+                store.publish('campaign','c',1,[dict(id='later',format='markdown',content='Новая версия',commercial=False)])
+            scope=CallScope(owner_id='owner',manager_id='m',campaign_id='c',snapshot_id='s',attempt_id='test',session_id='session',mode='browser_test')
+            snapshot=CampaignSnapshot(owner_id='owner',manager_id='m',campaign_id='c',snapshot_id='s',config_version=1,
+                manager_version=1,kb_versions={'m':1,'c':1},profile={'skills':[]},blocks={'dialogue':{},'schema':{'fields':[]},
+                'funnel':{'stages':['New'],'rules':[]},'actions':{'tools':[]},'delivery':{}})
+            port=CampaignActions(path,Path(directory)/'test.sqlite',snapshot,scope)
+            intent=ToolIntent(tool_call_id='t1',scope=scope,turn_id='turn1',tool_id='published_knowledge_search',mode='read',inputs={'query':'регламент'})
+            effect=DialogueEffect(kind='read',scope=scope,effect_id='e1',turn_id='turn1',state_version=1,intent=intent)
+            receipt=await port.execute(effect)
+            self.assertEqual(receipt.outcome,'succeeded')
+            rows=receipt.result['rows']
+            self.assertEqual({row['document_id'] for row in rows},{'manual','guide','repair'})
+            self.assertTrue(all(row['version']==1 and not row['commercial'] for row in rows))
