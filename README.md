@@ -11,6 +11,8 @@
 3. `/` — прежний Wiki Q&A, `/manager` — менеджеры/кампании, очередь, воронка/отказы, журнал. Создание/публикация кампании и её структуры выполняются в менеджерском UI. Для теста открывается `/campaign-test?campaign=<published id>` с `WS /ws/campaign/{cid}`; браузерный тест ведёт отдельный журнал, не меняет реальную очередь и использует mock write. После завершения доступен JSON результата и тестовые аудиодорожки. `CALL_BOT_SEED_AGRO=true` создаёт начальный опубликованный Агро-профиль через те же use cases.
 4. Для внешнего доступа к управлению установите `CALL_BOT_ADMIN_HOSTS`, `CALL_BOT_ADMIN_USER`, `CALL_BOT_ADMIN_PASSWORD`, TLS reverse proxy на loopback (Uvicorn `--no-proxy-headers`). Менеджерский API защищён Basic/cookie, Origin/Host и CSRF. Прежний Q&A доступен отдельно. Ключи и БД не кладутся в Git.
 5. `CALL_BOT_MODE=observation` — просмотр/управление кампанией без живого исполнителя. `live` — необходимы локальный Asterisk с `chan_websocket`, доступный ARI, приватный `/media` на 127.0.0.1:9001, доверенная конфигурация `CALL_BOT_ARI_*`, `CALL_BOT_DIDS`, `CALL_BOT_LINE_ID`, `CALL_BOT_ALLOWED_TARGETS`. `deployment/pbx/` содержит локальный тестовый стенд. `CALL_BOT_ACTION_HOSTS` разрешает конкретные адреса REST-инструментов вместе с опубликованными правами и `CALL_BOT_SECRET_<SECRET_REF>`.
+6. Необязательный webhook результатов включается через `CALL_BOT_POSTCALL_WEBHOOK_ENABLED=true`. Укажите `CALL_BOT_POSTCALL_WEBHOOK_URL`, `CALL_BOT_POSTCALL_WEBHOOK_SECRET_REF`, явный список кампаний `CALL_BOT_POSTCALL_WEBHOOK_CAMPAIGNS` и разрешённых полей `CALL_BOT_POSTCALL_WEBHOOK_FIELDS`. Хост должен входить в `CALL_BOT_ACTION_HOSTS`, значение секрета задаётся через `CALL_BOT_SECRET_<SECRET_REF>`. Включайте `CALL_BOT_POSTCALL_WEBHOOK_IDEMPOTENT=true` только для получателя, гарантирующего идемпотентность по ключу и телу запроса. При первом включении отправляются только новые решения live-кампаний. По умолчанию webhook отключён.
+7. В меню «О студии» откройте «Диагностика системы». Диагностика получает фактическое состояние LLM, ASR и TTS, состояние очереди, ошибки и просроченные lease Post-Call, число внешних операций с неопределённым исходом. API `/api/diagnostics` доступен авторизованному менеджеру.
 
 ## Проверки
 
@@ -22,6 +24,8 @@ python scripts/deepseek_smoke.py
 ```
 
 См. [provider smoke](docs/provider-smoke.md) и [DeepSeek evidence](docs/evidence/deepseek-smoke.json). Отдельно проверяются live transport, latency и acceptance matrix; unit tests и отдельный provider smoke не подтверждают фактический звонок либо NFR voice-to-voice. Для legacy Agro бизнес-тестов используйте `PYTHONPATH=. python -m unittest discover -s agro_tests -p 'test_schema.py'` и соответствующие test-файлы. В некоторых legacy сценариях требуется доступ к локальным портам и исходной Git-истории.
+
+Для изолированной браузерной приёмки на сервере используйте `deployment/run-isolated-acceptance.sh`. Он запускает отдельный observation-контейнер на 8003 с независимыми SQLite, без доступа к исходящему набору. `scripts/manager_config_smoke.cjs` и `scripts/manager_agro_smoke.cjs` проверяют публикацию, голосовые тесты и результаты через Chromium. `scripts/browser_playback_smoke.cjs` измеряет фактическое цифровое воспроизведение. Методика, JSON наблюдений и результаты сравнения старого набора тестов с объединённой системой доступны в [материалах приёмки](docs/acceptance.md).
 
 ---
 
