@@ -453,6 +453,7 @@ class ModelDialogueController(DialogueController):
                 raise StaleTurn('Response was superseded before wording')
             context = self._context()
             context['reply_hint'] = self._reply_hints.pop(response.response_id, '')
+            context['allow_spoken_answer'] = bool(response.turn_id == 'opening' or response.sources or context['reply_hint'])
             # Exact readbacks and receipts must remain part of the actual audio.
             knowledge = any(ref.kind == 'knowledge_fragment' and ref.evidence_id in response.sources for ref in self._evidence)
             cited_receipts = {ref.receipt_id for ref in self._evidence if ref.kind=='tool_receipt' and ref.evidence_id in response.sources}

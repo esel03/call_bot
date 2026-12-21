@@ -56,8 +56,12 @@ class CampaignConfirmation(ContractModel):
     action: Literal['confirm', 'decline', 'other']
 
 
+class CampaignOptions(ContractModel):
+    values: dict[str, str | bool | None]
+
+
 class CampaignSearchQuery(ContractModel):
-    query: Annotated[str, Field(min_length=1, max_length=200)]
+    query: Annotated[str, Field(max_length=200)]
 
 
 class CampaignToolSelection(ContractModel):
@@ -373,14 +377,17 @@ class LlamaCpp:
                 tool_id = available[0]['id']
             if tool_id == 'published_knowledge_search':
                 query = await self._structured(self._campaign_payload('campaign_search',
-                    CampaignSearchQuery.model_json_schema(), {'question':text,'history':history},
+                    CampaignSearchQuery.model_json_schema(), {'text':text,'history':history[-6:],
+                        'current_question':current_question, 'role':context['dialogue'].get('role','')},
                     max_tokens=80), CampaignSearchQuery)
+                if not query.query.strip():
+                    return SemanticProposal(action='chat')
                 inputs = {'query':query.query.strip()}
         return SemanticProposal(action=plan.action, quote=quote, tool_id=tool_id,
                                 inputs=inputs, reply=plan.reply, option_index=plan.option_index)
 
     async def _extract_campaign_fields(self, context, compact, eligible, addresses, text, history, extract_action):
-        from agrobot.field_values import field_spec
+        from agrobot.field_values import field_spec, normalize_quote
         from integration.contracts import SemanticFieldProposal
 
         if not eligible:
@@ -425,6 +432,7 @@ class LlamaCpp:
             if set(extraction.cells) != set(candidates):
                 raise ValueError('Extraction must consider each candidate field')
             facts = []
+            unresolved_options = []
             spans = []
             for ref, cell in extraction.cells.items():
                 if not cell.quote:
@@ -437,8 +445,28 @@ class LlamaCpp:
                     raise ValueError('Two independent values have overlapping quotations')
                 spans.append((start, end))
                 spec = field_spec(context['schema'], addresses[ref].table_key, addresses[ref].field_key)
-                value = cell.value if spec['type'] in ('enum','boolean') else None
-                facts.append(SemanticFieldProposal(address=addresses[ref], quote=cell.quote, value=value))
+                if spec['type'] in ('enum','boolean'):
+                    literal = normalize_quote(spec, cell.quote)
+                    if literal is None:
+                        unresolved_options.append(dict(ref=ref, label=spec.get('label',spec['key']),
+                            question=spec.get('question',''), quote=cell.quote,
+                            options=spec['options'] if spec['type']=='enum' else [True,False]))
+                        continue
+                    facts.append(SemanticFieldProposal(address=addresses[ref], quote=cell.quote, value=literal))
+                else:
+                    facts.append(SemanticFieldProposal(address=addresses[ref], quote=cell.quote))
+            if unresolved_options:
+                options_schema = CampaignOptions.model_json_schema()
+                options_schema['properties']['values'] = {
+                    'type':'object', 'properties':{f['ref']:{'enum':[None,*f['options']]} for f in unresolved_options},
+                    'required':[f['ref'] for f in unresolved_options], 'additionalProperties':False}
+                mapping = await self._structured(self._campaign_payload('campaign_options', options_schema,
+                    {'fields':unresolved_options,'current_question':compact.get('current_question'),
+                     'history':history[-2:],'text':text}, max_tokens=min(200,40+25*len(unresolved_options))), CampaignOptions)
+                for field in unresolved_options:
+                    value = mapping.values.get(field['ref'])
+                    if value is not None and value in field['options']:
+                        facts.append(SemanticFieldProposal(address=addresses[field['ref']], quote=field['quote'], value=value))
             return facts, extraction.target_quote
 
     async def compose_campaign_reply(self, context: dict, outcome: str, required_text: str = '') -> str:
@@ -448,12 +476,15 @@ class LlamaCpp:
             return required_text
         current = context.get('current_question')
         ask = not required_text and (bool(current) or outcome.rstrip().endswith('?'))
+        allow_answer = bool(context.get('allow_spoken_answer', True)) or not ask
         data = {'role':dialogue.get('role', ''), 'goal':dialogue.get('goal', ''),
-                'script':dialogue.get('script', ''), 'manager_name':context.get('manager_name', ''),
+                'manager_name':context.get('manager_name', ''),
                 'current_question':current, 'dialogue_status':context.get('dialogue_status'),
                 'history':context.get('history', [])[-6:], 'reply_hint':context.get('reply_hint', ''),
-                'must_ask':ask, 'authoritative_outcome':outcome, 'required_text':required_text}
+                'must_ask':ask, 'allow_answer':allow_answer, 'authoritative_outcome':outcome, 'required_text':required_text}
         schema = CampaignSpokenReply.model_json_schema()
+        if not allow_answer:
+            schema['properties']['answer']['enum'] = ['']
         if not ask:
             schema['properties']['question']['enum'] = ['']
         else:
@@ -461,6 +492,8 @@ class LlamaCpp:
         reply = await self._structured(self._campaign_payload('campaign_reply', schema, data,
             max_tokens=250), CampaignSpokenReply)
         answer, question = reply.answer.strip(), reply.question.strip()
+        if not allow_answer:
+            answer = ''
         # A question must be delivered in the question slot, never concealed
         # in a meandering answer. The exact business readback stays intact.
         if '?' in answer or (ask and (not question.endswith('?') or question.count('?') != 1)):

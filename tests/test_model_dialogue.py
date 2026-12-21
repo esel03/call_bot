@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import unittest
 
 from app.config import Settings
-from app.llm import CampaignConfirmation, CampaignExtraction, CampaignSearchQuery, CampaignTurnPlan, LlamaCpp
+from app.llm import CampaignConfirmation, CampaignExtraction, CampaignOptions, CampaignSearchQuery, CampaignTurnPlan, LlamaCpp
 from integration.contracts import FieldAddress, SemanticFieldProposal, SemanticProposal
 from integration.model_dialogue import ModelDialogueController
 from integration.postcall import _callback_proof
@@ -216,10 +216,16 @@ class CampaignIntentRecoveryTests(unittest.IsolatedAsyncioTestCase):
         async def structured(payload, schema):
             if schema is CampaignTurnPlan:
                 return schema(action='collect', reply='', tool_id='', inputs={})
+            if schema is CampaignOptions:
+                self.assertEqual(payload['response_format']['schema']['properties']['values']['properties']['a1']['enum'],
+                                 [None,'доступен','отсутствует'])
+                return schema(values={'a1':'доступен'})
             cell_schema = payload['response_format']['schema']['properties']['cells']['properties']['a1']
             self.assertEqual(cell_schema['anyOf'][1]['properties']['value']['enum'], ['доступен','отсутствует'])
             statement = json.loads(payload['messages'][1]['content'])['text']
-            cell = {'quote':'Медь','value':'доступен'} if statement=='Медь.' else {'quote':'','value':None}
+            # The broad extractor can choose the wrong category; the narrow
+            # option resolver must make the context-bound semantic decision.
+            cell = {'quote':'Медь','value':'отсутствует'} if statement=='Медь.' else {'quote':'','value':None}
             return schema(cells={'a1':cell}, target_quote='')
 
         model._structured = structured
