@@ -227,16 +227,21 @@ class IntegrationRuntime:
                 await self.live.start(self.services, self.settings, self.detector_factory, effects_factory=self.action_port, services_factory=self.services_for_voice)
                 stack.push_async_callback(self.live.close)
             await stack.enter_async_context(self.management.router.lifespan_context(self.management))
-            worker = asyncio.create_task(self.test_completion.run_worker(self.stop_worker))
+            workers = [asyncio.create_task(self.test_completion.run_worker(self.stop_worker))]
+            if self.live is not None:
+                from integration.actions import run_action_recovery
+                workers.append(asyncio.create_task(run_action_recovery(
+                    self.path, self.path, self.owner, self.allowed_action_hosts, self.stop_worker)))
             try:
                 yield self
             finally:
                 self.stop_worker.set()
                 try:
-                    await asyncio.wait_for(worker, 30)
+                    await asyncio.wait_for(asyncio.gather(*workers), 30)
                 except TimeoutError:
-                    worker.cancel()
-                    await asyncio.gather(worker, return_exceptions=True)
+                    for worker in workers:
+                        worker.cancel()
+                    await asyncio.gather(*workers, return_exceptions=True)
 
 
 class ManagementDispatch:
