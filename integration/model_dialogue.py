@@ -25,7 +25,7 @@ class ModelDialogueController(DialogueController):
         super().__init__(*args, **kwargs)
         self._queued_readbacks = []
         self._skipped_fields = set()
-        self._verbatim_responses = set()
+        self._reply_hints = {}
         self._rendered_responses = set()
 
     def _context(self):
@@ -44,8 +44,16 @@ class ModelDialogueController(DialogueController):
                     elif speech.response_id in self._invalidated:
                         history.append({'speaker': 'manager', 'interrupted': True})
         result['history'] = history[-30:]
+        result['dialogue_status'] = self._status
         if self._question:
-            result['current_question']['delivered'] = self._question.response_id in self._delivered
+            current = result['current_question']
+            current['delivered'] = self._question.response_id in self._delivered
+            if self._question.address:
+                field = self._field(self._question.address)
+                current['field'] = {key: field[key] for key in ('key', 'label', 'type', 'unit', 'options') if key in field}
+            elif self._question.table_key:
+                table = next(f for f in self.schema['fields'] if f['key']==self._question.table_key)
+                current['table_label'] = table.get('label', table['key'])
         pending = self._pending
         result['pending_confirmation'] = None if pending is None else {
             'kind': pending.kind,
@@ -131,11 +139,13 @@ class ModelDialogueController(DialogueController):
         return self._pending_text() if self._pending else self._question_text()
 
     def _conversational_reply(self, message):
-        text = message.strip() if message else self._question_text()
-        if self._pending:
-            text = text + ' ' + self._pending_text() if message else self._pending_text()
-        response = self._response(text)
-        self._verbatim_responses.add(response.response_id)
+        # A conversational aside never replaces the controller's current task.
+        # The planner's free text is a wording hint, not an accepted fact or
+        # a new question on which the next response can depend.
+        response = (self._incomplete_response('') if self._question is None and self._status=='manager_review'
+                    else self._response(self._resume_prompt()))
+        if message.strip():
+            self._reply_hints[response.response_id] = message.strip()
         return response
 
     def _advance_position(self, skipped_tables):
@@ -373,7 +383,9 @@ class ModelDialogueController(DialogueController):
         action = proposal.action
         if self._terminal and action not in ('refusal_do_not_call', 'refusal_non_target'):
             return self._response('Разговор завершён.', terminal=True)
-        if action in ('chat', 'clarify') and proposal.reply.strip():
+        if action == 'clarify' and not proposal.reply.strip():
+            return self._failed('unclear_value')
+        if action in ('chat', 'clarify'):
             return self._conversational_reply(proposal.reply)
         if action == 'unknown':
             return self._failed('undetermined_intent')
@@ -430,7 +442,7 @@ class ModelDialogueController(DialogueController):
         return self._failed('unverified_intent')
 
     async def _render(self, response):
-        if response.response_id in self._verbatim_responses or response.response_id in self._rendered_responses:
+        if response.response_id in self._rendered_responses:
             return response
         composer = getattr(self.semantic_model, 'compose_campaign_reply', None)
         if composer is None:
@@ -440,6 +452,7 @@ class ModelDialogueController(DialogueController):
             if self._finished is not None or self._active_response is not response or response.response_id in self._invalidated:
                 raise StaleTurn('Response was superseded before wording')
             context = self._context()
+            context['reply_hint'] = self._reply_hints.pop(response.response_id, '')
             # Exact readbacks and receipts must remain part of the actual audio.
             knowledge = any(ref.kind == 'knowledge_fragment' and ref.evidence_id in response.sources for ref in self._evidence)
             cited_receipts = {ref.receipt_id for ref in self._evidence if ref.kind=='tool_receipt' and ref.evidence_id in response.sources}
@@ -451,6 +464,7 @@ class ModelDialogueController(DialogueController):
                 required = self._pending_text()
             else:
                 required = response.text if self._pending or (response.sources and not can_rephrase) or response.terminal else ''
+            needs_question = bool(self._question and not response.terminal and not required)
         try:
             text = await composer(context, response.text, required)
         except asyncio.CancelledError:
@@ -463,6 +477,7 @@ class ModelDialogueController(DialogueController):
             self._rendered_responses.add(response.response_id)
             if (not isinstance(text, str) or not text.strip() or len(text) > 1000 or
                     (required and not text.strip().endswith(required)) or
+                    (needs_question and (not text.strip().endswith('?') or text.count('?') != 1)) or
                     set(re.findall(r'\d+', text)) - set(re.findall(r'\d+', response.text))):
                 return response
             rendered = response.model_copy(update={'text': text.strip()})

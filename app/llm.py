@@ -65,6 +65,11 @@ class CampaignReply(ContractModel):
     text: Annotated[str, Field(min_length=1, max_length=1000)]
 
 
+class CampaignSpokenReply(ContractModel):
+    answer: Annotated[str, Field(max_length=1000)]
+    question: Annotated[str, Field(max_length=1000)]
+
+
 def _semantic_addresses(context: dict):
     from integration.contracts import FieldAddress
 
@@ -248,7 +253,7 @@ class LlamaCpp:
     async def interpret_campaign(self, context: dict, text: str, allowed_effects: tuple[str, ...]):
         """Interpret the full conversational turn; only known references leave this adapter."""
         from agrobot.field_values import datetime_quote, field_spec
-        from integration.contracts import SemanticFieldProposal, SemanticProposal
+        from integration.contracts import SemanticProposal
 
         original, labels = _semantic_addresses(context)
         aliases = {path: f'a{index}' for index, path in enumerate(original, 1)}
@@ -297,8 +302,36 @@ class LlamaCpp:
         with http_boundary(Component.LLM):
             if plan.action not in allowed_effects:
                 raise ValueError('Unbound campaign action')
-        # A separate, narrow semantic check resolves requests for declared REST
-        # operations that the conversational planner treated as ordinary chat.
+        # A conversational aside or a misrouted knowledge lookup can contain
+        # an answer to our open question. Check the literal facts before
+        # opening a tool or composing an ungrounded acknowledgement.
+        current_question = compact.get('current_question') or {}
+        recover_answer = ('collect' in allowed_effects and current_question.get('kind') == 'field' and not compact.get('pending_confirmation')
+                          and (plan.action in ('chat', 'clarify') or
+                               plan.action == 'read' and plan.tool_id == 'published_knowledge_search'))
+        extract_action = 'collect' if recover_answer else plan.action
+        if extract_action in ('answer', 'collect', 'correct', 'revoke'):
+            eligible = compact_labels
+            if extract_action in ('answer', 'collect'):
+                current = current_question.get('address_ref')
+                current_address = addresses.get(current)
+                eligible = [d for d in compact_labels if d['value'] is None and
+                    (not d['required_before_call'] or d['ref']==current) and
+                    (not current_address or not current_address.item_id or
+                     not addresses[d['ref']].item_id or addresses[d['ref']].item_id == current_address.item_id)]
+            facts, target_quote = await self._extract_campaign_fields(
+                context, compact, eligible, addresses, text, history, extract_action)
+            if facts and extract_action in ('answer','collect'):
+                return SemanticProposal(action='collect', facts=facts)
+            if len(facts) == 1:
+                fact = facts[0]
+                return SemanticProposal(action=plan.action, address=fact.address, quote=fact.quote, value=fact.value,
+                    target_quote=target_quote)
+            if not recover_answer:
+                return SemanticProposal(action='clarify')
+
+        # Resolve contextual REST requests only after checking whether the
+        # contact was actually answering a business question.
         available = [tool for tool in compact['supported_actions']
                      if tool.get('kind') in ('rest', 'webhook') and tool.get('verified_inputs')
                      and ('read' if tool['mode']=='read' else 'prepare_write') in allowed_effects]
@@ -313,71 +346,6 @@ class LlamaCpp:
                 if len(matching)==1:
                     plan = plan.model_copy(update={'action':'read' if tool['mode']=='read' else 'prepare_write',
                                                    'tool_id':tool['id'], 'inputs':matching[0], 'reply':''})
-        # A conversational clarification can still contain an explicit answer.
-        # Ask the literal extractor before discarding it when a field is open.
-        current_question = compact.get('current_question') or {}
-        extract_action = plan.action
-        if (plan.action == 'clarify' and current_question.get('kind') == 'field'
-                and not compact.get('pending_confirmation')):
-            extract_action = 'collect'
-        if extract_action in ('answer', 'collect', 'correct', 'revoke'):
-            eligible = compact_labels
-            if extract_action in ('answer', 'collect'):
-                current = current_question.get('address_ref')
-                current_address = addresses.get(current)
-                eligible = [d for d in compact_labels if d['value'] is None and
-                    (not d['required_before_call'] or d['ref']==current) and
-                    (not current_address or not current_address.item_id or
-                     not addresses[d['ref']].item_id or addresses[d['ref']].item_id == current_address.item_id)]
-            if not eligible:
-                return SemanticProposal(action='clarify', reply=plan.reply)
-            candidates = [d['ref'] for d in eligible]
-            extraction_schema = CampaignExtraction.model_json_schema()
-            extraction_schema['properties']['cells'] = {
-                'type':'object', 'properties':{ref:{'$ref':'#/$defs/CampaignWireCell'} for ref in candidates},
-                'required':candidates, 'additionalProperties':False,
-            }
-            if extract_action in ('correct','revoke'):
-                # Bind the target citation to literal spans of this utterance.
-                # Russian inflections generated by the model otherwise turn a
-                # correct semantic address into unverifiable evidence.
-                words = list(re.finditer(r'[\w-]+', text))
-                if 0 < len(words) <= 80:
-                    literal_spans = dict.fromkeys(text[words[start].start():words[end].end()]
-                        for start in range(len(words)) for end in range(start, min(start+8,len(words))))
-                    extraction_schema['properties']['target_quote']['enum'] = ['', *literal_spans]
-            extraction_context = {'addresses':eligible, 'current_question':current_question,
-                                  'role':context['dialogue'].get('role', ''), 'goal':context['dialogue'].get('goal', '')}
-            extraction = await self._structured(self._campaign_payload('campaign_extract', extraction_schema,
-                {'context': extraction_context, 'text': text, 'action': extract_action},
-                max_tokens=min(1000, 100 + 50 * len(candidates))), CampaignExtraction)
-            with http_boundary(Component.LLM):
-                if set(extraction.cells) != set(candidates):
-                    raise ValueError('Extraction must consider each candidate field')
-                facts = []
-                spans = []
-                for ref, cell in extraction.cells.items():
-                    if not cell.quote:
-                        continue
-                    if text.count(cell.quote) != 1:
-                        raise ValueError('Model invented or ambiguously quoted a value')
-                    start = text.index(cell.quote)
-                    end = start + len(cell.quote)
-                    if any(start < right and end > left for left, right in spans):
-                        raise ValueError('Two independent values have overlapping quotations')
-                    spans.append((start, end))
-                    spec = field_spec(context['schema'], addresses[ref].table_key, addresses[ref].field_key)
-                    value = cell.value if spec['type'] in ('enum','boolean') else None
-                    facts.append(SemanticFieldProposal(address=addresses[ref], quote=cell.quote, value=value))
-                if not facts:
-                    return SemanticProposal(action='clarify', reply=plan.reply)
-                if extract_action in ('answer','collect'):
-                    return SemanticProposal(action='collect', facts=facts, reply=plan.reply)
-                if len(facts) != 1:
-                    return SemanticProposal(action='clarify', reply=plan.reply)
-                fact = facts[0]
-                return SemanticProposal(action=plan.action, address=fact.address, quote=fact.quote, value=fact.value,
-                    target_quote=extraction.target_quote, reply=plan.reply)
         quote = (datetime_quote(text) or '') if plan.action == 'callback' else text
         tool_id, inputs = plan.tool_id or None, plan.inputs
         if plan.action in ('read','prepare_write'):
@@ -386,8 +354,6 @@ class LlamaCpp:
             if tool_id is None and len(available)==1:
                 tool_id = available[0]['id']
             if tool_id == 'published_knowledge_search':
-                # The Wiki search model formulates a standalone request instead
-                # of requiring the question verbatim to occur in a document.
                 query = await self._structured(self._campaign_payload('campaign_search',
                     CampaignSearchQuery.model_json_schema(), {'question':text,'history':history},
                     max_tokens=80), CampaignSearchQuery)
@@ -395,18 +361,78 @@ class LlamaCpp:
         return SemanticProposal(action=plan.action, quote=quote, tool_id=tool_id,
                                 inputs=inputs, reply=plan.reply, option_index=plan.option_index)
 
+    async def _extract_campaign_fields(self, context, compact, eligible, addresses, text, history, extract_action):
+        from agrobot.field_values import field_spec
+        from integration.contracts import SemanticFieldProposal
+
+        if not eligible:
+            return [], ''
+        candidates = [d['ref'] for d in eligible]
+        extraction_schema = CampaignExtraction.model_json_schema()
+        extraction_schema['properties']['cells'] = {
+            'type':'object', 'properties':{ref:{'$ref':'#/$defs/CampaignWireCell'} for ref in candidates},
+            'required':candidates, 'additionalProperties':False,
+        }
+        if extract_action in ('correct','revoke'):
+                # Bind the target citation to literal spans of this utterance.
+                # Russian inflections generated by the model otherwise turn a
+                # correct semantic address into unverifiable evidence.
+            words = list(re.finditer(r'[\w-]+', text))
+            if 0 < len(words) <= 80:
+                literal_spans = dict.fromkeys(text[words[start].start():words[end].end()]
+                    for start in range(len(words)) for end in range(start, min(start+8,len(words))))
+                extraction_schema['properties']['target_quote']['enum'] = ['', *literal_spans]
+        extraction_context = {'addresses':eligible, 'current_question':compact.get('current_question'),
+                              'history':history[-4:], 'role':context['dialogue'].get('role', ''),
+                              'goal':context['dialogue'].get('goal', '')}
+        extraction = await self._structured(self._campaign_payload('campaign_extract', extraction_schema,
+                {'context': extraction_context, 'text': text, 'action': extract_action},
+                max_tokens=min(1000, 100 + 50 * len(candidates))), CampaignExtraction)
+        with http_boundary(Component.LLM):
+            if set(extraction.cells) != set(candidates):
+                raise ValueError('Extraction must consider each candidate field')
+            facts = []
+            spans = []
+            for ref, cell in extraction.cells.items():
+                if not cell.quote:
+                    continue
+                if text.count(cell.quote) != 1:
+                    raise ValueError('Model invented or ambiguously quoted a value')
+                start = text.index(cell.quote)
+                end = start + len(cell.quote)
+                if any(start < right and end > left for left, right in spans):
+                    raise ValueError('Two independent values have overlapping quotations')
+                spans.append((start, end))
+                spec = field_spec(context['schema'], addresses[ref].table_key, addresses[ref].field_key)
+                value = cell.value if spec['type'] in ('enum','boolean') else None
+                facts.append(SemanticFieldProposal(address=addresses[ref], quote=cell.quote, value=value))
+            return facts, extraction.target_quote
+
     async def compose_campaign_reply(self, context: dict, outcome: str, required_text: str = '') -> str:
-        """Let the language model verbalize the already verified business outcome."""
-        # Wording must not turn an earlier, unconfirmed user claim into a fact.
-        # The controller supplies the actual verified outcome as the source of truth.
-        context = {'role':context.get('dialogue', {}).get('role', ''),
-                   'goal':context.get('dialogue', {}).get('goal', ''),
-                   'current_question':context.get('current_question'),
-                   'last_contact':next((h['text'] for h in reversed(context.get('history', []))
-                                        if h.get('speaker') == 'contact'), '')}
-        payload = self._campaign_payload('campaign_reply', CampaignReply.model_json_schema(),
-            {'context': context, 'authoritative_outcome': outcome, 'required_text': required_text}, max_tokens=300)
-        return (await self._structured(payload, CampaignReply)).text.strip()
+        """Render a brief answer and the next concrete business question separately."""
+        dialogue = context.get('dialogue', {})
+        current = context.get('current_question')
+        ask = not required_text and (bool(current) or outcome.rstrip().endswith('?'))
+        data = {'role':dialogue.get('role', ''), 'goal':dialogue.get('goal', ''),
+                'script':dialogue.get('script', ''), 'manager_name':context.get('manager_name', ''),
+                'current_question':current, 'dialogue_status':context.get('dialogue_status'),
+                'history':context.get('history', [])[-6:], 'reply_hint':context.get('reply_hint', ''),
+                'must_ask':ask, 'authoritative_outcome':outcome, 'required_text':required_text}
+        schema = CampaignSpokenReply.model_json_schema()
+        if not ask:
+            schema['properties']['question']['enum'] = ['']
+        else:
+            schema['properties']['question']['minLength'] = 1
+        reply = await self._structured(self._campaign_payload('campaign_reply', schema, data,
+            max_tokens=250), CampaignSpokenReply)
+        answer, question = reply.answer.strip(), reply.question.strip()
+        # A question must be delivered in the question slot, never concealed
+        # in a meandering answer. The exact business readback stays intact.
+        if '?' in answer or (ask and (not question.endswith('?') or question.count('?') != 1)):
+            return outcome
+        if required_text:
+            return ' '.join(filter(None, (answer, required_text)))
+        return ' '.join(filter(None, (answer, question))) or outcome
 
     async def converse(self, request: DialogueRequest) -> str:
         """Standalone voice interaction has no inherent external data source."""

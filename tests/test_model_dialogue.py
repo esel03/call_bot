@@ -1,7 +1,10 @@
 from copy import deepcopy
+import json
 from types import SimpleNamespace
 import unittest
 
+from app.config import Settings
+from app.llm import CampaignExtraction, CampaignSearchQuery, CampaignTurnPlan, LlamaCpp
 from integration.contracts import FieldAddress, SemanticFieldProposal, SemanticProposal
 from integration.model_dialogue import ModelDialogueController
 from integration.postcall import _callback_proof
@@ -50,7 +53,8 @@ class ModelDialogueTests(unittest.IsolatedAsyncioTestCase):
     async def test_natural_context_and_batch_with_semantic_confirmation(self):
         opening = await self.open()
         chat = await self.turn('А вы вообще по какому поводу?', 'chat', reply='Хочу узнать, какая техника нужна для обслуживания.')
-        self.assertEqual(chat.text, 'Хочу узнать, какая техника нужна для обслуживания.')
+        self.assertTrue(chat.text.endswith(self.controller._question_text()))
+        self.assertEqual(self.model.compositions[-1][0]['reply_hint'], 'Хочу узнать, какая техника нужна для обслуживания.')
         self.assertIsNone(self.controller.card['requests'][0].get('machine'))
         reply = await self.turn('Для ремонта нужен трактор на 5 часов, пожалуйста.', 'collect', facts=[
             SemanticFieldProposal(address=self.address('machine'), quote='трактор'),
@@ -78,6 +82,22 @@ class ModelDialogueTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn({'speaker':'manager', 'text':opening.text}, history)
         self.assertIn({'speaker':'manager', 'text':chat.text}, history)
         self.assertEqual(len(self.model.contexts), 6)
+
+    async def test_unverified_chatter_cannot_replace_the_open_business_question(self):
+        await self.open()
+        question = self.controller._question_text()
+
+        async def ungrounded_reply(*_args):
+            return 'Хорошо, я уточню несколько параметров.'
+
+        self.model.compose_campaign_reply = ungrounded_reply
+        response = await self.turn('Продолжайте, слушаю.', 'chat', reply='Что именно хотите обсудить?')
+        self.assertEqual(response.text, question)
+        self.assertEqual(self.controller._question.address, self.address('machine'))
+        self.assertIsNone(self.controller.card['requests'][0].get('machine'))
+        await self.turn('Компрессор.', 'answer', quote='Компрессор', address=self.address('machine'))
+        self.assertEqual(self.controller.card['requests'][0]['machine'], 'Компрессор')
+        self.assertEqual(self.controller._question.address, self.address('duration'))
 
     async def test_natural_skip_and_multirow_correction(self):
         await self.open()
@@ -132,3 +152,53 @@ class ModelDialogueTests(unittest.IsolatedAsyncioTestCase):
         refs = [verified_evidence(capture)[r] for r in observation.evidence_refs]
         self.assertTrue(_proof(blocks['schema']['fields'][0], observation, refs, capture,
                                '2026-12-21T10:00:00+03:00', 'Europe/Moscow'))
+
+
+class CampaignIntentRecoveryTests(unittest.IsolatedAsyncioTestCase):
+    async def test_literal_collection_precedes_conversational_and_reference_routing(self):
+        scope, snapshot = example()
+        controller = ModelDialogueController(snapshot, scope)
+        await controller.on_delivery((await controller.start_call()).response_id)
+        context = controller._context()
+        context['supported_actions'].append({'id':'published_knowledge_search','mode':'read','inputs':['query']})
+
+        for action in ('chat', 'clarify', 'read'):
+            with self.subTest(action=action):
+                stages = []
+                model = LlamaCpp(None, Settings(), SimpleNamespace(load=lambda _stage: 'fixture'))
+
+                async def structured(payload, schema):
+                    stages.append(schema)
+                    if schema is CampaignTurnPlan:
+                        return schema(action=action, reply='Что хотите обсудить?',
+                            tool_id='published_knowledge_search' if action=='read' else '', inputs={})
+                    if schema is CampaignExtraction:
+                        data = json.loads(payload['messages'][1]['content'])
+                        cells = {field['ref']:{'quote':'Компрессор' if field['field_key']=='machine' else '3 часа','value':None}
+                                 for field in data['context']['addresses']}
+                        return schema(cells=cells, target_quote='')
+                    self.fail(f'Unexpected model step {schema}')
+
+                model._structured = structured
+                proposal = await model.interpret_campaign(context, 'Компрессор на 3 часа.',
+                    ('answer','collect','chat','clarify','read'))
+                self.assertEqual(proposal.action, 'collect')
+                self.assertEqual([fact.quote for fact in proposal.facts], ['Компрессор', '3 часа'])
+                self.assertEqual(stages, [CampaignTurnPlan, CampaignExtraction])
+
+        model = LlamaCpp(None, Settings(), SimpleNamespace(load=lambda _stage: 'fixture'))
+
+        async def actual_question(payload, schema):
+            if schema is CampaignTurnPlan:
+                return schema(action='read', reply='', tool_id='published_knowledge_search', inputs={})
+            if schema is CampaignExtraction:
+                data = json.loads(payload['messages'][1]['content'])
+                return schema(cells={f['ref']:{'quote':'','value':None} for f in data['context']['addresses']}, target_quote='')
+            self.assertIs(schema, CampaignSearchQuery)
+            return schema(query='регламент')
+
+        model._structured = actual_question
+        proposal = await model.interpret_campaign(context, 'А какой у вас регламент?',
+            ('answer','collect','chat','clarify','read'))
+        self.assertEqual(proposal.action, 'read')
+        self.assertEqual(proposal.inputs, {'query':'регламент'})

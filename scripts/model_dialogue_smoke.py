@@ -59,7 +59,7 @@ def equipment_blocks():
         'funnel':{'stages':['Новая']},'actions':{'tools':[]},'delivery':{'timezone':'Europe/Moscow'}}
 
 
-def make_controller(model, blocks, *, initial=None, knowledge=False, skills=(), mock_responses=None):
+def make_controller(model, blocks, *, initial=None, knowledge=False, knowledge_content=None, skills=(), mock_responses=None):
     scope = CallScope(owner_id='synthetic', manager_id='m', campaign_id='c', snapshot_id=uuid4().hex,
         attempt_id=uuid4().hex,session_id=uuid4().hex,mode='browser_test',manager_version=1,config_version=1)
     snapshot = CampaignSnapshot(owner_id='synthetic',manager_id='m',campaign_id='c',snapshot_id=scope.snapshot_id,
@@ -71,7 +71,7 @@ def make_controller(model, blocks, *, initial=None, knowledge=False, skills=(), 
     with closing(KnowledgeStore(db)) as store:
         if knowledge:
             store.publish('campaign','c',0,[dict(id='regulation',format='markdown',commercial=False,
-                content='Регламент обслуживания. Выезд по заявке после согласования времени с диспетчером.')])
+                content=knowledge_content or 'Регламент обслуживания. Выезд по заявке после согласования времени с диспетчером.')])
     effects = CampaignActions(db, Path(work.name) / 'actions.sqlite', snapshot, scope, mock_responses=mock_responses)
     controller = ModelDialogueController(snapshot,scope,model,effects,initial_card=initial,
                                         started_at='2026-12-21T10:00:00+03:00')
@@ -91,6 +91,9 @@ async def run_case(model, name, controller, utterances, check):
             await controller.on_delivery(response.response_id)
             turn=dict(input=utterance,answer=response.text,decision=model.decisions[-1] if len(model.decisions)>before else None,
                       latency_ms=round((perf_counter()-start)*1000),terminal=response.terminal,
+                      current_task=controller._question.address.field_key if controller._question and controller._question.address else
+                                   controller._question.kind if controller._question else None,
+                      pending=controller._pending.kind if controller._pending else None,
                       writes=sum(r.mode=='write' for r in controller._tool_receipts))
             result['turns'].append(turn)
             print(json.dumps({'case':name,**turn},ensure_ascii=False),flush=True)
