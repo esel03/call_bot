@@ -1,0 +1,17 @@
+{
+  "profile": "zero-code-equipment",
+  "campaign_id": "19fd0ddaf8ff41bc8a22f35ba32199f7",
+  "attempt_id": "e3d6feb333184e99af2b7697f71c43d5",
+  "published": 1,
+  "import_accepted": 1,
+  "import_duplicates": 1,
+  "kb_formats": 3,
+  "kb_search_hits": 1,
+  "requests": 2,
+  "durations": [7, 2],
+  "axes": {"technical_status":"answered","stage":"Принята","next_action":"complete","refusal_status":"active"},
+  "provider_valid": true,
+  "kb_voice_verified": false,
+  "mock_write_verified": false,
+  "failure": "Exact query included the generic request phrase; the model did not resolve the explicit reservation request. The controller and regression tests were updated before retry."
+}

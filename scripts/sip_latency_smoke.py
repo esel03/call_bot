@@ -1,6 +1,6 @@
 """Run the 30-turn real PJSIP benchmark on the isolated Call Bot host.
 
-This test is intentionally scoped to the synthetic +12025550195 endpoint.
+This test is intentionally scoped to the synthetic local latency fixture endpoints.
 Host MixMonitor measures actual digital RTP-side speech at the subscriber.
 """
 import argparse
@@ -16,7 +16,7 @@ import wave
 
 import requests
 
-PHONE = '+12025550195'
+PHONES = ('+12025550195', '+12025550194')
 BASE = 'http://127.0.0.1:8002'
 
 
@@ -26,7 +26,7 @@ def api(client, method, path, body=None):
     return response.json()
 
 
-def start(client):
+def start(client,phone):
     mark = dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
     manager = api(client, 'POST', '/api/managers', dict(name='Тест', template='blank', command_id=uuid4().hex))
     campaign = api(client,'POST','/api/managers/'+manager['id']+'/campaigns',dict(name='SIP 30 '+mark,template='blank',command_id=uuid4().hex))
@@ -38,7 +38,7 @@ def start(client):
     campaign=api(client,'PUT',path,dict(version=campaign['version'],name=campaign['name'],blocks=blocks))
     preview=api(client,'POST',path+'/preview',dict(version=campaign['version'],manager_version=manager['version']))
     api(client,'POST',path+'/publish',dict(token=preview['token'],command_id=uuid4().hex))
-    batch=api(client,'POST',path+'/import/preview', dict(source='csv',text=f'Телефон,Название,Зона\n{PHONE},Синтетический SIP fixture,UTC',mapping=dict(phone='Телефон',enterprise='Название',timezone='Зона')))
+    batch=api(client,'POST',path+'/import/preview', dict(source='csv',text=f'Телефон,Название,Зона\n{phone},Синтетический SIP fixture,UTC',mapping=dict(phone='Телефон',enterprise='Название',timezone='Зона')))
     contacts=api(client,'POST',path+'/import',dict(import_id=batch['import_id']))['contact_ids']
     receipt=api(client,'POST',path+'/commands',dict(kind='start',version=0,command_id=uuid4().hex,contact_ids=contacts))
     return cid,receipt['run_id']
@@ -86,19 +86,21 @@ def measure(rx,tx,threshold=200):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--fixture', choices=PHONES, default=PHONES[0])
     parser.add_argument('--env',type=Path,default=Path('/opt/call_bot-state/runtime.env'))
     parser.add_argument('--monitor',type=Path,default=Path('/opt/call-bot-pbx/var/spool/asterisk/monitor/stand-record'))
     parser.add_argument('--output',type=Path,default=Path('/tmp/callbot-sip-latency.json'))
     parser.add_argument('--timeout',type=int,default=240)
     args=parser.parse_args()
+    phone=args.fixture
     env=dict(line.split('=',1) for line in args.env.read_text().splitlines() if '=' in line and not line.startswith('#'))
-    if env.get('CALL_BOT_MODE')!='live' or PHONE not in env.get('CALL_BOT_ALLOWED_TARGETS','').split(','):
+    if env.get('CALL_BOT_MODE')!='live' or phone not in env.get('CALL_BOT_ALLOWED_TARGETS','').split(','):
         raise RuntimeError('Dedicated local SIP latency fixture is not authorized')
     started=time.time();known_files=set(args.monitor.glob('*-received.wav'))
     with requests.Session() as client:
         client.auth=(env.get('CALL_BOT_ADMIN_USER','admin'),env['CALL_BOT_ADMIN_PASSWORD'].strip('"').strip("'"))
         tree=api(client,'GET','/api/tree');client.headers.update({'x-csrf-token':tree['csrf'],'content-type':'application/json'})
-        cid,run_id=start(client);print(json.dumps({'campaign_id':cid,'run_id':run_id,'fixture':PHONE}),flush=True)
+        cid,run_id=start(client,phone);print(json.dumps({'campaign_id':cid,'run_id':run_id,'fixture':phone}),flush=True)
         deadline=time.monotonic()+args.timeout;attempt=None;detail=None
         while time.monotonic()<deadline:
             rows=api(client,'GET','/api/campaigns/'+cid+'/attempts?run_id='+run_id)['rows']
@@ -110,11 +112,15 @@ def main():
             time.sleep(2)
         candidates=[p for p in args.monitor.glob('*-received.wav') if p not in known_files and p.stat().st_mtime>=started-1]
         if not candidates or not attempt or not attempt.get('ended_at'):
-            raise RuntimeError('No completed local SIP receiver capture')
+            partial={'campaign_id':cid,'run_id':run_id,'fixture':phone,'status':attempt.get('status') if attempt else 'no_attempt',
+                     'ended_at':attempt.get('ended_at') if attempt else None,'eligible':0,'reason':'No completed synchronized receiver capture; SLA unverified'}
+            args.output.write_text(json.dumps(partial,ensure_ascii=False,indent=2)+'\n')
+            print(json.dumps(partial,ensure_ascii=False),flush=True)
+            raise SystemExit(2)
         receiver=max(candidates,key=lambda p:p.stat().st_mtime);transmitter=receiver.with_name(receiver.name.replace('-received.wav','-transmitted.wav'))
         rx,rx_meta=read_rms(receiver);tx,tx_meta=read_rms(transmitter)
-        fields=(detail or {}).get('result',{}).get('fields',{})
-        result={'campaign_id':cid,'run_id':run_id,'attempt_id':attempt['attempt_id'],'fixture':PHONE,'status':attempt['status'],
+        fields=((detail or {}).get('result') or {}).get('fields',{})
+        result={'campaign_id':cid,'run_id':run_id,'attempt_id':attempt['attempt_id'],'fixture':phone,'status':attempt['status'],
                 'ended_at':attempt['ended_at'],'recording_state':attempt['recording_state'],'transcripts':len([u for u in (detail or {}).get('utterances',[]) if u['speaker']=='customer']),
                 'confirmed_field_count':sum(bool(v.get('value')) for k,v in fields.items() if k.startswith('value_')),
                 'measurement':'Actual synchronized MixMonitor digital SIP receiver/transmitter. 20 ms frames; primary RMS threshold 200, additional thresholds sensitivity. Overlaps/missing audio excluded.',
