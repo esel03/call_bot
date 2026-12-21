@@ -167,6 +167,40 @@ def reservation_check(controller,capture,result):
     assert intent.consent_ref and intent.inputs=={'slot':'14:00'}, intent
 
 
+def configured_service_controller(model):
+    blocks = equipment_blocks()
+    blocks['dialogue'] = {'role':'Диспетчер сервисной службы', 'goal':'Принимать заявки на обслуживание',
+                          'script':'Уточняйте оборудование и срок обслуживания.'}
+    blocks['schema']['fields'].insert(0, {'key':'priority','label':'Приоритет','type':'enum',
+        'options':['плановое','срочное'],'ask_in_call':True,'required_for_completion':True})
+    fields = blocks['schema']['fields'][1]['fields']
+    fields[0]['label'] = 'Оборудование'
+    fields[1].update(label='Длительность', confirmation='spoken', unit_aliases=['часов','часа'])
+    common = dict(skill='external', kind='rest', secret_ref='service_test', success_status='ok')
+    blocks['actions']['tools'] = [
+        dict(common, id='service_read', label='Проверить состояние заявки',
+             description='Проверить, есть ли ранее оформленная заявка на обслуживание.', mode='read', method='GET',
+             inputs=[], params={}, url='https://example.invalid/service', result_paths={'status':'status'},
+             consent_required=False, retry_policy='none', idempotency_header=None, conflict_policy='stop'),
+        dict(common, id='reserve', label='оформить заявку на обслуживание',
+             description='Создать заявку на обслуживание с согласованным приоритетом по просьбе клиента.',
+             mode='write', method='POST', url='https://example.invalid/service', inputs=['priority'], params={'priority':'priority'},
+             result_paths={'status':'status','external_id':'id'}, consent_required=True,
+             retry_policy='same_key', idempotency_header='Idempotency-Key', conflict_policy='reconfirm'),
+    ]
+    return make_controller(model, blocks, knowledge=True, skills=['external'], mock_responses={'reserve':{'outcome':'succeeded'}})
+
+
+def configured_service_check(controller,capture,result):
+    assert capture.card['priority']=='плановое', capture.card
+    rows = capture.card['requests']
+    assert [r['machine'].casefold() for r in rows]==['трактор','комбайн'], rows
+    assert [r['duration'] for r in rows]==[7,2], rows
+    assert capture.status=='complete', capture.issues
+    assert any(r.mode=='read' and r.outcome=='succeeded' for r in capture.tool_receipts)
+    assert sum(r.mode=='write' and r.outcome=='succeeded' for r in capture.tool_receipts)==1
+
+
 async def main(output):
     settings=Settings()
     async with httpx.AsyncClient() as client:
@@ -208,6 +242,13 @@ async def main(output):
             'Ладно, давайте тогда запишемся на это время.',
             'Согласен, мне подходит, оформляйте.'
         ],reservation_check))
+        cases.append(await run_case(model,'user-configured schema, knowledge, two rows and write',configured_service_controller(model),[
+            'Обслуживание плановое.', 'Подскажите, как у вас устроен регламент?',
+            'Для ремонта нужен трактор на пять часов.', 'Именно так, устраивает.', 'Да, ещё одна заявка.',
+            'Комбайн понадобится на два часа.', 'Всё правильно, оставим так.', 'На этом с оборудованием всё.',
+            'Ошибся насчёт длительности первой позиции: семь часов.', 'Угу, семь часов, именно так.',
+            'Забронируйте обслуживание, пожалуйста.', 'Согласен, оформляйте.', 'Благодарю, можем завершить разговор.'
+        ],configured_service_check))
     report={'model':settings.llm_model,'cases':cases,'passed':all(c['passed'] for c in cases)}
     output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
     print(json.dumps({'passed':report['passed'],'cases':[{'name':c['name'],'passed':c['passed'],'error':c.get('error')} for c in cases]},ensure_ascii=False),flush=True)

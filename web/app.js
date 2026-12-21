@@ -2,21 +2,22 @@ const $ = (id) => document.getElementById(id);
 const labels = {
   idle: ["Начнём разговор?", "Проверьте голосовое общение или откройте тест кампании."],
   connecting: ["Подключаюсь…", "Подготавливаю микрофон."],
-  listening: ["Слушаю тебя", "Говори свободно. Я дождусь окончания фразы."],
-  voice: ["Слышу тебя", "Продолжай, если ещё не закончил."],
+  listening: ["Слушаю вас", "Говорите свободно. Я дождусь окончания фразы."],
+  voice: ["Слышу вас", "Продолжайте, если ещё не закончили."],
   transcribing: ["Распознаю вопрос", "Преобразую речь в текст."],
   planning: ["Понимаю вопрос", "Учитываю наш разговор."],
   searching: ["Уточняю информацию", "Обращаюсь к разрешённым источникам."],
   answering: ["Готовлю ответ", "Учитываю наш разговор."],
   synthesizing: ["Готовлю голос", "Озвучиваю ответ."],
   speaking: ["Отвечаю", "После ответа снова включится микрофон."],
-  text: ["Готов к вопросу", "Напиши вопрос в поле ниже."],
+  text: ["Готов к разговору", "Напишите сообщение в поле ниже."],
 };
 
 fetch("/capabilities", {cache:"no-store"}).then(r => r.ok ? r.json() : {}).then(c => {
   if (c.campaign_management) $("management-link").hidden = false;
 }).catch(() => {});
 const campaign = location.pathname === "/campaign-test" ? new URLSearchParams(location.search).get("campaign") : null;
+const assistantName = campaign ? "Менеджер" : "Call Bot";
 if (campaign) {
   document.title = "Call Bot · Тест кампании";
   $("brand").textContent = "Call Bot";
@@ -446,7 +447,7 @@ async function start() {
         if (event.state !== "ready") state(event.state);
         break;
       case "transcript_partial": $("partial").textContent = event.text; break;
-      case "answer_partial": $("partial").textContent = "Вики: " + event.text; break;
+      case "answer_partial": $("partial").textContent = assistantName + ": " + event.text; break;
       case "transcript":
         $("partial").textContent = "";
         addMessage("Ты", event.text);
@@ -460,7 +461,7 @@ async function start() {
         break;
       case "answer":
         $("partial").textContent = "";
-        addMessage("Вики", event.text, event.sources);
+        addMessage(assistantName, event.text, event.sources);
         break;
       case "error": notice(event.message); break;
       case "turn_done":

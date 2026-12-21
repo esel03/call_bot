@@ -1,0 +1,1013 @@
+{
+  "model": "gigachat4",
+  "cases": [
+    {
+      "name": "natural multirow and addressed correction",
+      "turns": [
+        {
+          "input": "А вы, простите, вообще по какому поводу звоните?",
+          "answer": "Здравствуйте! Я звоню по заявке на ремонт оборудования: нужно понять, какое оборудование требует ремонта и на какой срок, чтобы подобрать исполнителя и время.",
+          "decision": {
+            "action": "chat",
+            "quote": "А вы, простите, вообще по какому поводу звоните?",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 584
+          },
+          "latency_ms": 585,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Для ремонта нужен трактор на пять часов.",
+          "answer": "Позиция 1: длительность 5 ч, верно?",
+          "decision": {
+            "action": "collect",
+            "quote": "",
+            "field": null,
+            "facts": [
+              {
+                "address": {
+                  "table_key": "requests",
+                  "item_id": "529d1bb5c83142af94408c1a348c63f3",
+                  "field_key": "machine"
+                },
+                "quote": "трактор",
+                "value": null
+              },
+              {
+                "address": {
+                  "table_key": "requests",
+                  "item_id": "529d1bb5c83142af94408c1a348c63f3",
+                  "field_key": "duration"
+                },
+                "quote": "пять часов",
+                "value": null
+              }
+            ],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 966
+          },
+          "latency_ms": 1246,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Именно так, устраивает.",
+          "answer": "Понял, отлично. Тогда, если понадобится что-то ещё — просто скажите.",
+          "decision": {
+            "action": "confirm",
+            "quote": "Именно так, устраивает.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 639
+          },
+          "latency_ms": 949,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Да, ещё одна заявка.",
+          "answer": "Да, слушаю. Уточните, пожалуйста, оборудование?",
+          "decision": {
+            "action": "new_item",
+            "quote": "Да, ещё одна заявка.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 534
+          },
+          "latency_ms": 821,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Комбайн понадобится на два часа.",
+          "answer": "Позиция 2: длительность 2 ч, верно?",
+          "decision": {
+            "action": "collect",
+            "quote": "",
+            "field": null,
+            "facts": [
+              {
+                "address": {
+                  "table_key": "requests",
+                  "item_id": "7e51678597174340bb48f6c412efa4ea",
+                  "field_key": "machine"
+                },
+                "quote": "Комбайн",
+                "value": null
+              },
+              {
+                "address": {
+                  "table_key": "requests",
+                  "item_id": "7e51678597174340bb48f6c412efa4ea",
+                  "field_key": "duration"
+                },
+                "quote": "два часа",
+                "value": null
+              }
+            ],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 998
+          },
+          "latency_ms": 1274,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Всё правильно, оставим так.",
+          "answer": "Понял, оставляем как есть. Хотите добавить что-нибудь ещё?",
+          "decision": {
+            "action": "confirm",
+            "quote": "Всё правильно, оставим так.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 783
+          },
+          "latency_ms": 1084,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "На этом с оборудованием всё.",
+          "answer": "Понял, на этом с оборудованием всё. Есть ли изменения или можно завершить разговор?",
+          "decision": {
+            "action": "close_table",
+            "quote": "На этом с оборудованием всё.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 528
+          },
+          "latency_ms": 835,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Ошибся насчёт длительности первой позиции: семь часов.",
+          "answer": "Позиция 1: длительность 7 ч, верно?",
+          "decision": {
+            "action": "correct",
+            "quote": "семь часов",
+            "field": "requests/529d1bb5c83142af94408c1a348c63f3/duration",
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 1241
+          },
+          "latency_ms": 1522,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Угу, семь часов, именно так.",
+          "answer": "Понял, тогда по срокам ориентир — около семи часов. Есть ли изменения или можно завершать разговор?",
+          "decision": {
+            "action": "confirm",
+            "quote": "Угу, семь часов, именно так.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 663
+          },
+          "latency_ms": 1009,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Благодарю, можем завершить разговор.",
+          "answer": "Спасибо за разговор.",
+          "decision": {
+            "action": "finish",
+            "quote": "Благодарю, можем завершить разговор.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 377
+          },
+          "latency_ms": 593,
+          "terminal": true,
+          "writes": 0
+        }
+      ],
+      "passed": true,
+      "greeting": {
+        "text": "Здравствуйте! Меня зовут Анна. Уточните, пожалуйста, оборудование?",
+        "latency_ms": 307
+      },
+      "status": "complete",
+      "card": {
+        "requests": [
+          {
+            "item_id": "529d1bb5c83142af94408c1a348c63f3",
+            "machine": "трактор",
+            "duration": 7
+          },
+          {
+            "item_id": "7e51678597174340bb48f6c412efa4ea",
+            "machine": "Комбайн",
+            "duration": 2
+          }
+        ]
+      },
+      "callback_at": null,
+      "refusal_reason": null,
+      "issues": [],
+      "tool_receipts": []
+    },
+    {
+      "name": "natural callback and unlisted assent",
+      "turns": [
+        {
+          "input": "Мне неудобно говорить, давайте свяжемся завтра в 18:30.",
+          "answer": "Перезвонить 22 декабря 2026 года в 18:30 UTC+03:00, верно?",
+          "decision": {
+            "action": "callback",
+            "quote": "завтра в 18:30",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 560
+          },
+          "latency_ms": 988,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Отлично, мне это время вполне подходит.",
+          "answer": "Спасибо, договорённость зафиксирована.",
+          "decision": {
+            "action": "confirm",
+            "quote": "Отлично, мне это время вполне подходит.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 600
+          },
+          "latency_ms": 876,
+          "terminal": true,
+          "writes": 0
+        }
+      ],
+      "passed": true,
+      "greeting": {
+        "text": "Здравствуйте! Меня зовут Анна. Уточните, пожалуйста, оборудование?",
+        "latency_ms": 272
+      },
+      "status": "complete",
+      "card": {
+        "requests": [
+          {
+            "item_id": "690492a3f10c4a2fa5c1174311dddfeb",
+            "machine": null,
+            "duration": null
+          }
+        ]
+      },
+      "callback_at": "2026-12-22T15:30:00+00:00",
+      "refusal_reason": null,
+      "issues": [],
+      "tool_receipts": []
+    },
+    {
+      "name": "paraphrased do-not-call",
+      "turns": [
+        {
+          "input": "Пожалуйста, исключите мой номер из всех ваших будущих обзвонов.",
+          "answer": "Понял, больше звонить не будем.",
+          "decision": {
+            "action": "refusal_do_not_call",
+            "quote": "Пожалуйста, исключите мой номер из всех ваших будущих обзвонов.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 744
+          },
+          "latency_ms": 1003,
+          "terminal": true,
+          "writes": 0
+        }
+      ],
+      "passed": true,
+      "greeting": {
+        "text": "Здравствуйте! Меня зовут Анна. Что есть в продаже сейчас?",
+        "latency_ms": 253
+      },
+      "status": "refused",
+      "card": {
+        "enterprise": null,
+        "contact": null,
+        "phone": null,
+        "timezone": null,
+        "stock": null,
+        "busy_reported": null,
+        "harvest_date": null,
+        "contact_at": null,
+        "offers": []
+      },
+      "callback_at": null,
+      "refusal_reason": "do_not_call",
+      "issues": [],
+      "tool_receipts": []
+    },
+    {
+      "name": "natural negative stock without non-target refusal",
+      "turns": [
+        {
+          "input": "Мы хозяйство, но сейчас совсем пусто, нечего предложить к продаже.",
+          "answer": "Понял вас, спасибо, что уточнили. Сведения собраны — есть ли изменения или можно завершить разговор?",
+          "decision": {
+            "action": "collect",
+            "quote": "",
+            "field": null,
+            "facts": [
+              {
+                "address": {
+                  "table_key": null,
+                  "item_id": null,
+                  "field_key": "stock"
+                },
+                "quote": "пусто, нечего предложить к продаже",
+                "value": "нет"
+              }
+            ],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 1640
+          },
+          "latency_ms": 1975,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Других сведений пока нет, спасибо за звонок, можем закончить.",
+          "answer": "Спасибо за разговор.",
+          "decision": {
+            "action": "finish",
+            "quote": "Других сведений пока нет, спасибо за звонок, можем закончить.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 597
+          },
+          "latency_ms": 813,
+          "terminal": true,
+          "writes": 0
+        }
+      ],
+      "passed": true,
+      "greeting": {
+        "text": "Здравствуйте! Меня зовут Анна. Что есть в продаже сейчас?",
+        "latency_ms": 248
+      },
+      "status": "complete",
+      "card": {
+        "enterprise": null,
+        "contact": null,
+        "phone": null,
+        "timezone": null,
+        "stock": "нет",
+        "busy_reported": null,
+        "harvest_date": null,
+        "contact_at": null,
+        "offers": []
+      },
+      "callback_at": null,
+      "refusal_reason": null,
+      "issues": [],
+      "tool_receipts": []
+    },
+    {
+      "name": "grounded answer then return to the business goal",
+      "turns": [
+        {
+          "input": "А расскажите, как у вас устроен регламент обслуживания?",
+          "answer": "По регламенту выезд происходит после согласования времени с диспетчером. Уточните, пожалуйста, оборудование?",
+          "decision": {
+            "action": "read",
+            "quote": "А расскажите, как у вас устроен регламент обслуживания?",
+            "field": null,
+            "facts": [],
+            "tool_id": "published_knowledge_search",
+            "inputs": {
+              "query": "регламент обслуживания"
+            },
+            "elapsed_ms": 823
+          },
+          "latency_ms": 1183,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Хорошо, тогда запишите трактор на три часа.",
+          "answer": "Позиция 1: длительность 3 ч, верно?",
+          "decision": {
+            "action": "collect",
+            "quote": "",
+            "field": null,
+            "facts": [
+              {
+                "address": {
+                  "table_key": "requests",
+                  "item_id": "fcb09f244a644276a79a6faed0b02b3b",
+                  "field_key": "machine"
+                },
+                "quote": "трактор",
+                "value": null
+              },
+              {
+                "address": {
+                  "table_key": "requests",
+                  "item_id": "fcb09f244a644276a79a6faed0b02b3b",
+                  "field_key": "duration"
+                },
+                "quote": "три часа",
+                "value": null
+              }
+            ],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 959
+          },
+          "latency_ms": 1234,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Да, столько времени вполне хватит.",
+          "answer": "Понял, время согласовали. Хотите добавить что-нибудь ещё?",
+          "decision": {
+            "action": "confirm",
+            "quote": "Да, столько времени вполне хватит.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 650
+          },
+          "latency_ms": 937,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Других заявок сегодня нет.",
+          "answer": "Сведения собраны. Есть ли изменения или можно завершить разговор?",
+          "decision": {
+            "action": "close_table",
+            "quote": "Других заявок сегодня нет.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 524
+          },
+          "latency_ms": 793,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Спасибо, до свидания.",
+          "answer": "Спасибо за разговор.",
+          "decision": {
+            "action": "finish",
+            "quote": "Спасибо, до свидания.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 461
+          },
+          "latency_ms": 673,
+          "terminal": true,
+          "writes": 0
+        }
+      ],
+      "passed": true,
+      "greeting": {
+        "text": "Здравствуйте! Меня зовут Анна. Уточните, пожалуйста, оборудование?",
+        "latency_ms": 257
+      },
+      "status": "complete",
+      "card": {
+        "requests": [
+          {
+            "item_id": "fcb09f244a644276a79a6faed0b02b3b",
+            "machine": "трактор",
+            "duration": 3
+          }
+        ]
+      },
+      "callback_at": null,
+      "refusal_reason": null,
+      "issues": [],
+      "tool_receipts": [
+        {
+          "receipt_id": "6d5a03c1ba3e4637b0300a2d036e8fb5",
+          "tool_call_id": "d273cda294944f4e9bfae86c049fea44",
+          "mode": "read",
+          "outcome": "succeeded",
+          "external_id": null,
+          "result": {
+            "rows": [
+              {
+                "scope": "campaign",
+                "owner_id": "c",
+                "version": 1,
+                "document_id": "regulation",
+                "locator": "block:1",
+                "commercial": false,
+                "fragment": "Регламент обслуживания. Выезд по заявке после согласования времени с диспетчером.",
+                "matched_query": "регламент обслуживания"
+              }
+            ],
+            "query": "регламент обслуживания"
+          },
+          "result_ref": "6d5a03c1ba3e4637b0300a2d036e8fb5",
+          "source_refs": [
+            "6d5a03c1ba3e4637b0300a2d036e8fb5"
+          ],
+          "operation_key": null,
+          "request_fingerprint": null,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "name": "configurable REST availability and confirmed booking",
+      "turns": [
+        {
+          "input": "А на два часа дня у вас есть свободное окошко?",
+          "answer": "Да, на два часа дня окошко свободно — 14:00 подходит? Сведения собраны, есть ли изменения или можно завершить разговор?",
+          "decision": {
+            "action": "read",
+            "quote": "А на два часа дня у вас есть свободное окошко?",
+            "field": null,
+            "facts": [],
+            "tool_id": "availability",
+            "inputs": {},
+            "elapsed_ms": 492
+          },
+          "latency_ms": 912,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Пока ничего не бронируйте, я ещё подумаю.",
+          "answer": "Хорошо, ничего бронировать не буду. Если решите записаться — просто скажите, и мы сверим свободное время.",
+          "decision": {
+            "action": "chat",
+            "quote": "Пока ничего не бронируйте, я ещё подумаю.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 804
+          },
+          "latency_ms": 805,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Ладно, давайте тогда запишемся на это время.",
+          "answer": "Ладно, давайте тогда запишемся на это время. Подтвердите, пожалуйста, записать вас на визит (время визита: 14:00). Выполняем?",
+          "decision": {
+            "action": "prepare_write",
+            "quote": "Ладно, давайте тогда запишемся на это время.",
+            "field": null,
+            "facts": [],
+            "tool_id": "reserve",
+            "inputs": {
+              "slot": "14:00"
+            },
+            "elapsed_ms": 633
+          },
+          "latency_ms": 1099,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Согласен, мне подходит, оформляйте.",
+          "answer": "Операция подтверждена. Номер: booking-demo-1. Сведения собраны. Есть ли изменения или можно завершить разговор?",
+          "decision": {
+            "action": "confirm",
+            "quote": "Согласен, мне подходит, оформляйте.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 606
+          },
+          "latency_ms": 982,
+          "terminal": false,
+          "writes": 1
+        }
+      ],
+      "passed": true,
+      "greeting": {
+        "text": "Понял вас, давайте сверим время. Сведения собраны — есть ли изменения или можно завершать?",
+        "latency_ms": 297
+      },
+      "status": "complete",
+      "card": {
+        "slot": "14:00"
+      },
+      "callback_at": null,
+      "refusal_reason": null,
+      "issues": [],
+      "tool_receipts": [
+        {
+          "receipt_id": "30b5d9626c5846e18fc8633da5c7cf01",
+          "tool_call_id": "066188ea3beb4f49ab9dddf079d94e89",
+          "mode": "read",
+          "outcome": "succeeded",
+          "external_id": null,
+          "result": {
+            "status": "ok",
+            "available": "свободно",
+            "slot": "14:00",
+            "test_only": true
+          },
+          "result_ref": "30b5d9626c5846e18fc8633da5c7cf01",
+          "source_refs": [
+            "30b5d9626c5846e18fc8633da5c7cf01"
+          ],
+          "operation_key": null,
+          "request_fingerprint": "3fdf5f377d368223da774471b243b0e060a83c0ee2b4371d74f78dddacf0fda4",
+          "reason": null
+        },
+        {
+          "receipt_id": "bf5da586903f432abaa77636ee0de5d5",
+          "tool_call_id": "71383f6f5ac44c4eb632a01074f980b6",
+          "mode": "write",
+          "outcome": "succeeded",
+          "external_id": "booking-demo-1",
+          "result": {
+            "test_only": true
+          },
+          "result_ref": "bf5da586903f432abaa77636ee0de5d5",
+          "source_refs": [
+            "bf5da586903f432abaa77636ee0de5d5"
+          ],
+          "operation_key": "e8fea94be3a34f97bebff17267b66d56",
+          "request_fingerprint": "fa6251b0eaa446b601e1d051c0fe68a6ed5307f370fabaa66c0195c7489afa2d",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "name": "user-configured schema, knowledge, two rows and write",
+      "turns": [
+        {
+          "input": "Обслуживание плановое.",
+          "answer": "Уточните, пожалуйста, Оборудование?",
+          "decision": {
+            "action": "collect",
+            "quote": "",
+            "field": null,
+            "facts": [
+              {
+                "address": {
+                  "table_key": null,
+                  "item_id": null,
+                  "field_key": "priority"
+                },
+                "quote": "плановое",
+                "value": "плановое"
+              }
+            ],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 893
+          },
+          "latency_ms": 1151,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Подскажите, как у вас устроен регламент?",
+          "answer": "По регламенту: выезд по заявке после согласования времени с диспетчером. Уточните, пожалуйста, Оборудование?",
+          "decision": {
+            "action": "read",
+            "quote": "Подскажите, как у вас устроен регламент?",
+            "field": null,
+            "facts": [],
+            "tool_id": "published_knowledge_search",
+            "inputs": {
+              "query": "регламент обслуживания"
+            },
+            "elapsed_ms": 740
+          },
+          "latency_ms": 1120,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Для ремонта нужен трактор на пять часов.",
+          "answer": "Позиция 1: Длительность 5 ч, верно?",
+          "decision": {
+            "action": "collect",
+            "quote": "",
+            "field": null,
+            "facts": [
+              {
+                "address": {
+                  "table_key": "requests",
+                  "item_id": "9b5d9f591d7440448a4a4a11b0570744",
+                  "field_key": "machine"
+                },
+                "quote": "трактор",
+                "value": null
+              },
+              {
+                "address": {
+                  "table_key": "requests",
+                  "item_id": "9b5d9f591d7440448a4a4a11b0570744",
+                  "field_key": "duration"
+                },
+                "quote": "пять часов",
+                "value": null
+              }
+            ],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 1081
+          },
+          "latency_ms": 1376,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Именно так, устраивает.",
+          "answer": "Понял, тогда оставляем как есть. Хотите добавить что-нибудь ещё?",
+          "decision": {
+            "action": "confirm",
+            "quote": "Именно так, устраивает.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 663
+          },
+          "latency_ms": 963,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Да, ещё одна заявка.",
+          "answer": "Понял, продолжаем. Уточните, пожалуйста, Оборудование?",
+          "decision": {
+            "action": "more",
+            "quote": "Да, ещё одна заявка.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 683
+          },
+          "latency_ms": 989,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Комбайн понадобится на два часа.",
+          "answer": "Позиция 2: Длительность 2 ч, верно?",
+          "decision": {
+            "action": "collect",
+            "quote": "",
+            "field": null,
+            "facts": [
+              {
+                "address": {
+                  "table_key": "requests",
+                  "item_id": "031b690eb100423e9087ea837066f43d",
+                  "field_key": "machine"
+                },
+                "quote": "Комбайн",
+                "value": null
+              },
+              {
+                "address": {
+                  "table_key": "requests",
+                  "item_id": "031b690eb100423e9087ea837066f43d",
+                  "field_key": "duration"
+                },
+                "quote": "два часа",
+                "value": null
+              }
+            ],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 1228
+          },
+          "latency_ms": 1509,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Всё правильно, оставим так.",
+          "answer": "Понял, оставляем как есть. Хотите добавить что-нибудь ещё?",
+          "decision": {
+            "action": "confirm",
+            "quote": "Всё правильно, оставим так.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 792
+          },
+          "latency_ms": 1089,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "На этом с оборудованием всё.",
+          "answer": "Понял, тогда если появятся вопросы по обслуживанию — обращайтесь. Сведения собраны, изменений нет? Если всё в порядке, на этом можно завершить разговор.",
+          "decision": {
+            "action": "close_table",
+            "quote": "На этом с оборудованием всё.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 578
+          },
+          "latency_ms": 971,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Ошибся насчёт длительности первой позиции: семь часов.",
+          "answer": "Понял, поправка принята. Позиция 1: Длительность 7 ч, верно?",
+          "decision": {
+            "action": "correct",
+            "quote": "семь часов",
+            "field": "requests/9b5d9f591d7440448a4a4a11b0570744/duration",
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 1248
+          },
+          "latency_ms": 1589,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Угу, семь часов, именно так.",
+          "answer": "Понял, семь часов — принято. Сведения собраны. Есть ли изменения или можно завершить разговор?",
+          "decision": {
+            "action": "confirm",
+            "quote": "Угу, семь часов, именно так.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 744
+          },
+          "latency_ms": 1071,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Забронируйте обслуживание, пожалуйста.",
+          "answer": "Подтвердите, пожалуйста, оформить заявку на обслуживание (Приоритет: плановое). Выполняем?",
+          "decision": {
+            "action": "prepare_write",
+            "quote": "Забронируйте обслуживание, пожалуйста.",
+            "field": null,
+            "facts": [],
+            "tool_id": "reserve",
+            "inputs": {
+              "priority": "плановое"
+            },
+            "elapsed_ms": 773
+          },
+          "latency_ms": 1126,
+          "terminal": false,
+          "writes": 0
+        },
+        {
+          "input": "Согласен, оформляйте.",
+          "answer": "Принято. Операция подтверждена. Номер: test-78c9a4edf9434a00a9b87a57b89c11c2. Сведения собраны. Есть ли изменения или можно завершить разговор?",
+          "decision": {
+            "action": "confirm",
+            "quote": "Согласен, оформляйте.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 676
+          },
+          "latency_ms": 1288,
+          "terminal": false,
+          "writes": 1
+        },
+        {
+          "input": "Благодарю, можем завершить разговор.",
+          "answer": "Спасибо за разговор.",
+          "decision": {
+            "action": "finish",
+            "quote": "Благодарю, можем завершить разговор.",
+            "field": null,
+            "facts": [],
+            "tool_id": null,
+            "inputs": {},
+            "elapsed_ms": 502
+          },
+          "latency_ms": 718,
+          "terminal": true,
+          "writes": 1
+        }
+      ],
+      "passed": true,
+      "greeting": {
+        "text": "Здравствуйте! Меня зовут Анна. Уточните, пожалуйста, Приоритет — плановое, срочное?",
+        "latency_ms": 315
+      },
+      "status": "complete",
+      "card": {
+        "priority": "плановое",
+        "requests": [
+          {
+            "item_id": "9b5d9f591d7440448a4a4a11b0570744",
+            "machine": "трактор",
+            "duration": 7
+          },
+          {
+            "item_id": "031b690eb100423e9087ea837066f43d",
+            "machine": "Комбайн",
+            "duration": 2
+          }
+        ]
+      },
+      "callback_at": null,
+      "refusal_reason": null,
+      "issues": [],
+      "tool_receipts": [
+        {
+          "receipt_id": "ab65db53ae974e8eba2fc8766e16c775",
+          "tool_call_id": "fb2ca89eceac4f089f73d409fb7d654a",
+          "mode": "read",
+          "outcome": "succeeded",
+          "external_id": null,
+          "result": {
+            "rows": [
+              {
+                "scope": "campaign",
+                "owner_id": "c",
+                "version": 1,
+                "document_id": "regulation",
+                "locator": "block:1",
+                "commercial": false,
+                "fragment": "Регламент обслуживания. Выезд по заявке после согласования времени с диспетчером.",
+                "matched_query": "регламент обслуживания"
+              }
+            ],
+            "query": "регламент обслуживания"
+          },
+          "result_ref": "ab65db53ae974e8eba2fc8766e16c775",
+          "source_refs": [
+            "ab65db53ae974e8eba2fc8766e16c775"
+          ],
+          "operation_key": null,
+          "request_fingerprint": null,
+          "reason": null
+        },
+        {
+          "receipt_id": "6e462ccff77a46ae8dfafe7147cc7fed",
+          "tool_call_id": "2abc2175f105474a81b72e68df8cae0a",
+          "mode": "write",
+          "outcome": "succeeded",
+          "external_id": "test-78c9a4edf9434a00a9b87a57b89c11c2",
+          "result": {
+            "test_only": true
+          },
+          "result_ref": "6e462ccff77a46ae8dfafe7147cc7fed",
+          "source_refs": [
+            "6e462ccff77a46ae8dfafe7147cc7fed"
+          ],
+          "operation_key": "137be5595d8b47a3b9268dc1ddf9e7ad",
+          "request_fingerprint": "344b2ec4b5edcf914aaeb6e3aa9ebfcece68558d68add6cff7a0cbe0517655c4",
+          "reason": null
+        }
+      ]
+    }
+  ],
+  "passed": true
+}

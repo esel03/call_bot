@@ -56,6 +56,11 @@ class CampaignSearchQuery(ContractModel):
     query: Annotated[str, Field(min_length=1, max_length=200)]
 
 
+class CampaignToolSelection(ContractModel):
+    tool_id: str
+    inputs: dict[str, str | int | float | bool | None]
+
+
 class CampaignReply(ContractModel):
     text: Annotated[str, Field(min_length=1, max_length=1000)]
 
@@ -292,10 +297,33 @@ class LlamaCpp:
         with http_boundary(Component.LLM):
             if plan.action not in allowed_effects:
                 raise ValueError('Unbound campaign action')
-        if plan.action in ('answer', 'collect', 'correct', 'revoke'):
+        # A separate, narrow semantic check resolves requests for declared REST
+        # operations that the conversational planner treated as ordinary chat.
+        available = [tool for tool in compact['supported_actions']
+                     if tool.get('kind') in ('rest', 'webhook') and tool.get('verified_inputs')
+                     and ('read' if tool['mode']=='read' else 'prepare_write') in allowed_effects]
+        if plan.action in ('chat', 'clarify') and available and not compact.get('pending_confirmation'):
+            selection_schema = CampaignToolSelection.model_json_schema()
+            selection_schema['properties']['tool_id']['enum'] = ['', *[tool['id'] for tool in available]]
+            choice = await self._structured(self._campaign_payload('campaign_tool', selection_schema,
+                {'tools': available, 'history': history[-6:], 'text': text}, max_tokens=150), CampaignToolSelection)
+            tool = next((t for t in available if t['id']==choice.tool_id), None)
+            if tool is not None:
+                matching = [inputs for inputs in tool['verified_inputs'] if not choice.inputs or inputs==choice.inputs]
+                if len(matching)==1:
+                    plan = plan.model_copy(update={'action':'read' if tool['mode']=='read' else 'prepare_write',
+                                                   'tool_id':tool['id'], 'inputs':matching[0], 'reply':''})
+        # A conversational clarification can still contain an explicit answer.
+        # Ask the literal extractor before discarding it when a field is open.
+        current_question = compact.get('current_question') or {}
+        extract_action = plan.action
+        if (plan.action == 'clarify' and current_question.get('kind') == 'field'
+                and not compact.get('pending_confirmation')):
+            extract_action = 'collect'
+        if extract_action in ('answer', 'collect', 'correct', 'revoke'):
             eligible = compact_labels
-            if plan.action in ('answer', 'collect'):
-                current = (compact.get('current_question') or {}).get('address_ref')
+            if extract_action in ('answer', 'collect'):
+                current = current_question.get('address_ref')
                 current_address = addresses.get(current)
                 eligible = [d for d in compact_labels if d['value'] is None and
                     (not d['required_before_call'] or d['ref']==current) and
@@ -309,9 +337,10 @@ class LlamaCpp:
                 'type':'object', 'properties':{ref:{'$ref':'#/$defs/CampaignWireCell'} for ref in candidates},
                 'required':candidates, 'additionalProperties':False,
             }
-            extraction_context = dict(compact, addresses=eligible)
+            extraction_context = {'addresses':eligible, 'current_question':current_question,
+                                  'role':context['dialogue'].get('role', ''), 'goal':context['dialogue'].get('goal', '')}
             extraction = await self._structured(self._campaign_payload('campaign_extract', extraction_schema,
-                {'context': extraction_context, 'text': text, 'action': plan.action},
+                {'context': extraction_context, 'text': text, 'action': extract_action},
                 max_tokens=min(1000, 100 + 50 * len(candidates))), CampaignExtraction)
             with http_boundary(Component.LLM):
                 if set(extraction.cells) != set(candidates):
@@ -333,7 +362,7 @@ class LlamaCpp:
                     facts.append(SemanticFieldProposal(address=addresses[ref], quote=cell.quote, value=value))
                 if not facts:
                     return SemanticProposal(action='clarify', reply=plan.reply)
-                if plan.action in ('answer','collect'):
+                if extract_action in ('answer','collect'):
                     return SemanticProposal(action='collect', facts=facts, reply=plan.reply)
                 if len(facts) != 1:
                     return SemanticProposal(action='clarify', reply=plan.reply)

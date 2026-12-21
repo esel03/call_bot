@@ -36,13 +36,13 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
             if integration_path:
                 from integration.runtime import IntegrationRuntime
                 if not (settings.stream_audio and settings.server_vad):
-                    raise ValueError("Integrated campaigns require continuous Wiki voice")
+                    raise ValueError("Integrated campaigns require continuous voice")
                 runtime = IntegrationRuntime(integration_path, app.state.services, settings, app.state.detector_factory)
                 app.state.integration = runtime
                 await stack.enter_async_context(runtime.lifespan())
             yield
 
-    app = FastAPI(title="Wiki Voice", lifespan=lifespan)
+    app = FastAPI(title="Call Bot", lifespan=lifespan)
 
     @app.get("/health")
     async def health():

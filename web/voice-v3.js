@@ -108,10 +108,10 @@ async function handleV3(current, data) {
       $("partial").textContent = "";
       addMessage("Ты", event.text);
       break;
-    case "answer_partial": $("partial").textContent = "Вики: " + event.text; break;
+    case "answer_partial": $("partial").textContent = assistantName + ": " + event.text; break;
     case "answer":
       $("partial").textContent = "";
-      current.answerElement = addMessage("Вики", event.text, event.sources);
+      current.answerElement = addMessage(assistantName, event.text, event.sources);
       break;
     case "audio_start": beginPCM(current, event); break;
     case "segment_start":
@@ -144,11 +144,11 @@ async function handleV3(current, data) {
       current.stopPlayback?.();
       current.pcm = null;
       if (current.answerElement) {
-        current.answerElement.querySelector("small").textContent = "Вики · прервано";
+        current.answerElement.querySelector("small").textContent = assistantName + " · прервано";
         current.answerElement.querySelector("p").textContent = event.heard_text || "Ответ прерван.";
         current.answerElement.querySelector(".sources")?.remove();
       } else if (event.heard_text) {
-        addMessage("Вики · прервано", event.heard_text);
+        addMessage(assistantName + " · прервано", event.heard_text);
       }
       readyV3(current);
       break;
