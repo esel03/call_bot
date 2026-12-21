@@ -31,9 +31,8 @@ class SemanticWireProposal(ContractModel):
     inputs: dict[str, str | int | float | bool | None] = Field(default_factory=dict)
 
 
-class CampaignWireFact(ContractModel):
-    address_ref: str
-    quote: Annotated[str, Field(min_length=1, max_length=2048)]
+class CampaignWireCell(ContractModel):
+    quote: Annotated[str, Field(max_length=2048)]
     value: str | bool | int | float | None = None
 
 
@@ -49,7 +48,7 @@ class CampaignTurnPlan(ContractModel):
 
 
 class CampaignExtraction(ContractModel):
-    facts: list[CampaignWireFact] = Field(max_length=12)
+    cells: dict[str, CampaignWireCell]
     target_quote: str
 
 
@@ -288,17 +287,45 @@ class LlamaCpp:
             if plan.action not in allowed_effects:
                 raise ValueError('Unbound campaign action')
         if plan.action in ('answer', 'collect', 'correct', 'revoke'):
+            eligible = compact_labels
+            if plan.action in ('answer', 'collect'):
+                current = (compact.get('current_question') or {}).get('address_ref')
+                current_address = addresses.get(current)
+                eligible = [d for d in compact_labels if d['value'] is None and
+                    (not current_address or not current_address.item_id or
+                     not addresses[d['ref']].item_id or addresses[d['ref']].item_id == current_address.item_id)]
+            if not eligible:
+                return SemanticProposal(action='clarify', reply=plan.reply)
+            candidates = [d['ref'] for d in eligible]
             extraction_schema = CampaignExtraction.model_json_schema()
-            extraction_schema['$defs']['CampaignWireFact']['properties']['address_ref']['enum'] = list(addresses)
+            extraction_schema['properties']['cells'] = {
+                'type':'object', 'properties':{ref:{'$ref':'#/$defs/CampaignWireCell'} for ref in candidates},
+                'required':candidates, 'additionalProperties':False,
+            }
+            extraction_context = dict(compact, addresses=eligible)
             extraction = await self._structured(self._campaign_payload('campaign_extract', extraction_schema,
-                {'context': compact, 'text': text, 'action': plan.action}, max_tokens=340), CampaignExtraction)
+                {'context': extraction_context, 'text': text, 'action': plan.action},
+                max_tokens=min(1000, 100 + 50 * len(candidates))), CampaignExtraction)
             with http_boundary(Component.LLM):
-                if not extraction.facts:
+                if set(extraction.cells) != set(candidates):
+                    raise ValueError('Extraction must consider each candidate field')
+                facts = []
+                spans = []
+                for ref, cell in extraction.cells.items():
+                    if not cell.quote:
+                        continue
+                    if text.count(cell.quote) != 1:
+                        raise ValueError('Model invented or ambiguously quoted a value')
+                    start = text.index(cell.quote)
+                    end = start + len(cell.quote)
+                    if any(start < right and end > left for left, right in spans):
+                        raise ValueError('Two independent values have overlapping quotations')
+                    spans.append((start, end))
+                    spec = field_spec(context['schema'], addresses[ref].table_key, addresses[ref].field_key)
+                    value = cell.value if spec['type'] in ('enum','boolean') else None
+                    facts.append(SemanticFieldProposal(address=addresses[ref], quote=cell.quote, value=value))
+                if not facts:
                     return SemanticProposal(action='clarify', reply=plan.reply)
-                facts = [SemanticFieldProposal(address=addresses[f.address_ref], quote=f.quote, value=f.value)
-                         for f in extraction.facts if f.quote in text]
-                if len(facts) != len(extraction.facts):
-                    raise ValueError('Model invented a quotation')
                 if plan.action in ('answer','collect'):
                     return SemanticProposal(action='collect', facts=facts, reply=plan.reply)
                 if len(facts) != 1:
@@ -316,7 +343,6 @@ class LlamaCpp:
         # The controller supplies the actual verified outcome as the source of truth.
         context = {'role':context.get('dialogue', {}).get('role', ''),
                    'goal':context.get('dialogue', {}).get('goal', ''),
-                   'manager_name':context.get('manager_name', ''),
                    'current_question':context.get('current_question'),
                    'last_contact':next((h['text'] for h in reversed(context.get('history', []))
                                         if h.get('speaker') == 'contact'), '')}

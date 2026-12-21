@@ -352,14 +352,14 @@ class DialogueController:
         self._observations.append(item)
         return item
 
-    def _confirm(self, candidate, transcript, refs):
+    def _confirm(self, candidate, transcript, refs, *, prefix='Спасибо. '):
         obs = self._make_observation(candidate.address, candidate.value, 'confirmed',
                                     candidate.evidence_refs + refs, transcript, candidate.question_id,
                                     candidate.observation_id)
         self._row(obs.address)[obs.address.field_key] = obs.value
         self._last_fact[obs.address.path()] = obs.observation_id
         self._failures.pop(obs.address.path(), None)
-        return self._next('Спасибо. ')
+        return self._next(prefix)
 
     def _readback(self, candidate):
         field = self._field(candidate.address)

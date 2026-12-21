@@ -111,6 +111,23 @@ def refusal_check(controller,capture,result):
     assert capture.status=='refused'
 
 
+def stock_check(controller,capture,result):
+    assert capture.card['stock']=='нет', capture.card
+    assert not capture.refusal_reason, capture.refusal_reason
+    assert not capture.card.get('offers'), capture.card
+    assert capture.status=='complete', capture.issues
+
+
+def knowledge_check(controller,capture,result):
+    assert any(r.outcome=='succeeded' and r.result and r.result.get('rows') for r in capture.tool_receipts)
+    assert any(ref.kind=='knowledge_fragment' for ref in capture.evidence)
+    first=result['turns'][0]['answer'].casefold()
+    assert 'согласов' in first and 'диспетчер' in first, first
+    assert capture.card['requests'][0]['machine'].casefold()=='трактор', capture.card
+    assert capture.card['requests'][0]['duration']==3, capture.card
+    assert capture.status=='complete', capture.issues
+
+
 async def main(output):
     settings=Settings()
     async with httpx.AsyncClient() as client:
@@ -135,6 +152,17 @@ async def main(output):
         cases.append(await run_case(model,'paraphrased do-not-call',make_controller(model,build_agro_blocks()),[
             'Пожалуйста, исключите мой номер из всех ваших будущих обзвонов.'
         ],refusal_check))
+        cases.append(await run_case(model,'natural negative stock without non-target refusal',make_controller(model,build_agro_blocks()),[
+            'Мы хозяйство, но сейчас совсем пусто, нечего предложить к продаже.',
+            'Других сведений пока нет, спасибо за звонок, можем закончить.'
+        ],stock_check))
+        cases.append(await run_case(model,'grounded answer then return to the business goal',make_controller(model,equipment_blocks(),knowledge=True),[
+            'А расскажите, как у вас устроен регламент обслуживания?',
+            'Хорошо, тогда запишите трактор на три часа.',
+            'Да, столько времени вполне хватит.',
+            'Других заявок сегодня нет.',
+            'Спасибо, до свидания.'
+        ],knowledge_check))
     report={'model':settings.llm_model,'cases':cases,'passed':all(c['passed'] for c in cases)}
     output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
     print(json.dumps({'passed':report['passed'],'cases':[{'name':c['name'],'passed':c['passed'],'error':c.get('error')} for c in cases]},ensure_ascii=False),flush=True)

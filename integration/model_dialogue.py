@@ -120,6 +120,14 @@ class ModelDialogueController(DialogueController):
             return render_readback({'key':'callback','type':'datetime','label':'Перезвонить'}, value)
         return super()._resume_prompt()
 
+    def _question_text(self):
+        if self._question and self._question.kind == 'more':
+            return 'Хотите добавить что-нибудь ещё?'
+        return super()._question_text()
+
+    def _resume_prompt(self):
+        return self._pending_text() if self._pending else self._question_text()
+
     def _conversational_reply(self, message):
         text = message.strip() if message else self._question_text()
         if self._pending:
@@ -271,7 +279,7 @@ class ModelDialogueController(DialogueController):
         assent = self._evidence_quote(transcript, proposal.quote, assent_for=pending.response_id)
         refs = [delivery, assent]
         if pending.kind == 'field':
-            return self._confirm(pending.candidate, transcript, refs)
+            return self._confirm(pending.candidate, transcript, refs, prefix='')
         if pending.kind == 'callback':
             self._callback_at = pending.value
             self._callback_refs = list(pending.refs) + refs
@@ -379,7 +387,11 @@ class ModelDialogueController(DialogueController):
                 raise StaleTurn('Response was superseded before wording')
             context = self._context()
             # Exact readbacks and receipts must remain part of the actual audio.
-            required = response.text if self._pending or response.sources or response.terminal else ''
+            knowledge = any(ref.kind == 'knowledge_fragment' and ref.evidence_id in response.sources for ref in self._evidence)
+            if self._pending and knowledge:
+                required = self._pending_text()
+            else:
+                required = response.text if self._pending or (response.sources and not knowledge) or response.terminal else ''
         try:
             text = await composer(context, response.text, required)
         except asyncio.CancelledError:
