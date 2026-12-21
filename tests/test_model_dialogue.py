@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import unittest
 
 from app.config import Settings
-from app.llm import CampaignExtraction, CampaignSearchQuery, CampaignTurnPlan, LlamaCpp
+from app.llm import CampaignConfirmation, CampaignExtraction, CampaignSearchQuery, CampaignTurnPlan, LlamaCpp
 from integration.contracts import FieldAddress, SemanticFieldProposal, SemanticProposal
 from integration.model_dialogue import ModelDialogueController
 from integration.postcall import _callback_proof
@@ -228,3 +228,30 @@ class CampaignIntentRecoveryTests(unittest.IsolatedAsyncioTestCase):
         proposal = await model.interpret_campaign(controller._context(), 'Продолжайте.', ('collect','chat','clarify'))
         self.assertEqual(proposal.action, 'chat')
         self.assertFalse(proposal.facts)
+
+    async def test_confirmation_is_resolved_against_delivered_readback_before_field_extraction(self):
+        scope, snapshot = example()
+        scripted = ScriptedModel()
+        controller = ModelDialogueController(snapshot, scope, scripted)
+        await controller.on_delivery((await controller.start_call()).response_id)
+        address = FieldAddress(table_key='requests', item_id=controller.card['requests'][0]['item_id'], field_key='machine')
+        scripted.decisions.append(SemanticProposal(action='collect', facts=[
+            SemanticFieldProposal(address=address, quote='Компрессор'),
+            SemanticFieldProposal(address=address.model_copy(update={'field_key':'duration'}), quote='3 часа')]))
+        await controller.on_delivery((await controller.on_final('Компрессор, 3 часа')).response_id)
+        self.assertIsNotNone(controller._pending)
+        model = LlamaCpp(None, Settings(), SimpleNamespace(load=lambda _stage: 'fixture'))
+        stages = []
+
+        async def structured(payload, schema):
+            stages.append(schema)
+            self.assertIs(schema, CampaignConfirmation)
+            data = json.loads(payload['messages'][1]['content'])
+            self.assertIn('3', data['pending_confirmation']['readback'])
+            return schema(action='confirm')
+
+        model._structured = structured
+        proposal = await model.interpret_campaign(controller._context(), 'Да, всё именно так.',
+            ('collect','chat','confirm','decline'))
+        self.assertEqual(proposal.action,'confirm')
+        self.assertEqual(stages,[CampaignConfirmation])

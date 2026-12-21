@@ -52,6 +52,10 @@ class CampaignExtraction(ContractModel):
     target_quote: str
 
 
+class CampaignConfirmation(ContractModel):
+    action: Literal['confirm', 'decline', 'other']
+
+
 class CampaignSearchQuery(ContractModel):
     query: Annotated[str, Field(min_length=1, max_length=200)]
 
@@ -294,6 +298,16 @@ class LlamaCpp:
                 candidate['address_ref'] = compact_address(candidate.pop('address', None))
                 pending['candidate'] = candidate
             compact['pending_confirmation'] = pending
+            if pending['kind'] != 'option' and ('confirm' in allowed_effects or 'decline' in allowed_effects):
+                # Resolve genuine assent against the exact pending readback
+                # before interpreting the same utterance as new field data.
+                confirmation_schema = CampaignConfirmation.model_json_schema()
+                confirmation_schema['properties']['action']['enum'] = [
+                    action for action in ('confirm', 'decline', 'other') if action=='other' or action in allowed_effects]
+                confirmation = await self._structured(self._campaign_payload('campaign_confirmation', confirmation_schema,
+                    {'pending_confirmation':pending, 'history':history[-4:], 'text':text}, max_tokens=60), CampaignConfirmation)
+                if confirmation.action in ('confirm', 'decline') and confirmation.action in allowed_effects:
+                    return SemanticProposal(action=confirmation.action, quote=text)
         schema = CampaignTurnPlan.model_json_schema()
         schema['properties']['action']['enum'] = list(allowed_effects)
         schema['properties']['tool_id']['enum'] = ['', *[tool['id'] for tool in compact['supported_actions']]]
