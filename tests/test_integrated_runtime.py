@@ -93,6 +93,39 @@ class TestRuntime(unittest.TestCase):
             with closing(connect(path)) as db:
                 self.assertIsNone(db.execute("SELECT json_extract(card,'$.stage') FROM attempt_cards").fetchone()[0])
 
+    def test_browser_campaign_uses_same_initial_stage_as_live_admission(self):
+        from agrobot.funnel import initial_stage
+        with tempfile.TemporaryDirectory() as work, patch.dict(os.environ, {
+            'CALL_BOT_DB': str(Path(work) / 'live.sqlite'), 'CALL_BOT_TEST_DB': str(Path(work) / 'test.sqlite'),
+            'CALL_BOT_SEED_AGRO': 'false', 'CALL_BOT_MODE': 'observation', 'CALL_BOT_ADMIN_HOSTS': '',
+            'CALL_BOT_ADMIN_PASSWORD': '', 'DEEPSEEK_API_KEY': '', 'DEEPSEEK_ALLOW_CONTEXT': 'false',
+        }):
+            services = Services(object(), TestTTS(), SimpleNamespace(llm=None))
+            app = create_app(Settings(stream_audio=True, stream_answer=True, server_vad=True), services, QuietDetector)
+            with TestClient(app, base_url='http://localhost', client=('127.0.0.1', 40000)) as client:
+                reports = app.state.integration.reports
+                manager = reports.create_manager('Оборудование', 'blank')
+                campaign = reports.create_campaign(manager['id'], 'Тест', 'blank')
+                token = reports.preview(campaign['id'], campaign['version'], manager['version'])['token']
+                cid = campaign['id']
+                reports.publish(cid, token, 'publish-test')
+                expected = initial_stage(campaign['blocks']['funnel'])
+                self.assertEqual(expected, 'Новая')
+                with client.websocket_connect('ws://localhost/ws/campaign/' + cid) as socket:
+                    attempt = socket.receive_json()['attempt_id']
+                    self.assertEqual(socket.receive_json()['type'], 'ready')
+                    self.assertTrue(self.ack_reply(socket))
+                    socket.send_json({'type':'question','text':'На этом всё'})
+                    self.assertTrue(self.ack_reply(socket))
+                for _ in range(60):
+                    item = client.get(f'/api/campaigns/{cid}/test-results/{attempt}').json()
+                    if item.get('result'):
+                        break
+                    time.sleep(.05)
+                self.assertIsNotNone(item.get('result'), item)
+                self.assertEqual(item['result']['axes']['stage'], expected)
+                self.assertEqual(reports.queue(cid)['runs'], [])
+
 
     @staticmethod
     def ack_reply(socket):

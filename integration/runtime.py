@@ -25,6 +25,7 @@ from starlette.datastructures import Headers
 from starlette.requests import HTTPConnection
 
 from agrobot.api_campaigns import Conflict
+from agrobot.funnel import initial_stage
 from agrobot.publication import current_view, kb_pair
 from agrobot.storage import connect
 from agrobot.web import create_app as management_app
@@ -416,7 +417,8 @@ def install_routes(app):
             try:
                 runtime.test_completion.accept_finish(snapshot, scope, capture, technical_status="answered",
                     end_reason=reason, started_at=started, answered_at=started, ended_at=utc_now(),
-                    base_card={}, retry_allowed=False, audio_refs=refs,
+                    base_card={}, prior_stage=initial_stage(snapshot.blocks["funnel"]),
+                    retry_allowed=False, audio_refs=refs,
                     audio_status="partial" if refs else "missing", missing_reasons=("browser test audio delivery is segment-scoped",))
             except Exception:
                 logger.exception("Could not seal browser-test capture for attempt %s", scope.attempt_id)

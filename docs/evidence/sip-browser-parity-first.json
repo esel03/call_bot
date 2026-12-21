@@ -1,0 +1,30 @@
+{
+  "method": "Actual Chromium MediaStream replay of six SIP PCM fixtures; real Qwen, GigaChat4, SpeechKit and DeepSeek",
+  "campaignId": "375eaf4842f84ec1be94fcb45800a820",
+  "liveAttemptId": "1f22a6f599864e2099693782908a7561",
+  "browserAttemptId": "354e680abf3741f5b5f68024f0421009",
+  "liveAxes": {
+    "next_action": "complete",
+    "refusal_status": "active",
+    "stage": "Новая",
+    "technical_status": "answered"
+  },
+  "browserAxes": {
+    "technical_status": "answered",
+    "stage": null,
+    "next_action": "complete",
+    "refusal_status": "active"
+  },
+  "liveValues": [
+    "токарный станок",
+    "Фрезерный станок"
+  ],
+  "browserValues": [
+    "токарный станок",
+    "Фрезерный станок"
+  ],
+  "providerValid": true,
+  "passed": false,
+  "failure": "Browser test omitted prior initial stage on generic campaign. Live admission used initial_stage from funnel.",
+  "deployed_revision": "b9101cbaf93cb2c4f4f2fb4862c54276b0c9752b"
+}
