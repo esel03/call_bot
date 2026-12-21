@@ -545,7 +545,9 @@ def _materials(db, row):
     return result
 
 
-def _addressed_refusal(db, refusal, utterances):
+def addressed_refusal(db, refusal, utterances=None):
+    if utterances is None:
+        utterances = _entries(db, refusal['attempt_id'], 'utterances')
     event = db.execute('''SELECT request FROM refusal_events WHERE refusal_id=?
                           AND kind='ban_applied' ORDER BY rowid DESC LIMIT 1''',
                        (refusal['refusal_id'],)).fetchone()
@@ -576,7 +578,7 @@ def _attach_refusal(db, row):
     refusal = db.execute('SELECT * FROM refusals WHERE attempt_id=?', (aid,)).fetchone()
     if not refusal:
         return
-    line = _addressed_refusal(db, refusal, _entries(db, aid, 'utterances'))
+    line = addressed_refusal(db, refusal)
     if line is None:
         return
     complete = len(_tracks(db, aid)) == 2
@@ -642,7 +644,7 @@ def get_evidence(db, actor, attempt_id):
                              (attempt_id,)).fetchone()
         out['refusal'] = None
         if refusal:
-            match = _addressed_refusal(db, refusal, out['utterances'])
+            match = addressed_refusal(db, refusal, out['utterances'])
             out['refusal'] = dict(refusal, enterprise=row['enterprise'], phone_e164=row['phone_e164'],
                                   utterance_id=match['utterance_id'] if match else None,
                                   source_id=match['utterance_id'] if match else None,

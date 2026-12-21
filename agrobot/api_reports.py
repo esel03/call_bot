@@ -140,7 +140,11 @@ class Reports(Queue):
             rows = []
             for run, in db.execute('''SELECT run_id FROM attempt_runs WHERE owner_id=? AND campaign_id=?
                                      AND (? IS NULL OR run_id=?)''', (self.owner, cid, run_id, run_id)):
-                rows.extend(dict(r, run_id=run) for r in store.list_refusals(actor, dict(actor, run_id=run)))
+                for refusal in store.list_refusals(actor, dict(actor, run_id=run)):
+                    line = evidence.addressed_refusal(db, refusal)
+                    rows.append(dict(refusal, run_id=run,
+                        scope='owner' if refusal['reason'] == 'do_not_call' else 'campaign',
+                        source_id=line['utterance_id'] if line else None))
             return dict(rows=sorted(rows, key=lambda r: r['occurred_at'], reverse=True))
 
     def history(self, cid, contact_id=None, run_id=None):

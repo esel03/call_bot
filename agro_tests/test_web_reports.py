@@ -111,8 +111,19 @@ class Stage39ReportsTests(unittest.TestCase):
         self.assertEqual((row['contact_id'], row['audio_ref'], row['transcript_ref']), (self.person, 'in', 'word'))
         self.assertTrue(row['complete'])
         self.assertEqual(row['quote'], self.reports.detail(self.cid, row['attempt_id'])['refusal']['quote'])
+        self.assertEqual(row['scope'], 'campaign')
+        self.assertEqual(row['source_id'], 'word')
+        source = self.reports.source(self.cid, row['attempt_id'], row['source_id'])
+        self.assertIn(row['quote'], source['quote'])
         self.assertEqual(self.reports.refusals(self.other)['rows'], [])
         self.assertEqual(self.reports.refusals(self.cid, 'unknown')['rows'], [])
+
+    def test_refusal_register_owner_ban_and_missing_source(self):
+        with self.reports.db(True) as db:
+            db.execute("UPDATE refusals SET reason='do_not_call', quote='Нет записи такой фразы'")
+        row, = self.reports.refusals(self.cid, 'R')['rows']
+        self.assertEqual(row['scope'], 'owner')
+        self.assertIsNone(row['source_id'])
 
     def test_unknown_repeated_and_ambiguous_filters_fail_closed(self):
         for pairs in [[('owner_id', 'other')], [('urgent', '0')], [('stage', 'A'), ('stage', 'B')]]:
