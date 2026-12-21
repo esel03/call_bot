@@ -28,6 +28,7 @@ FIXTURES = {
                         'Исправьте оборудование первой позиции на токарный станок.', 'На этом всё.'),
                         ('токарный станок','фрезерный станок')),
 }
+FIXTURES['+12025550182']=FIXTURES['+12025550183']
 
 
 async def generate_audio(output,fixture,verify_asr=False):
