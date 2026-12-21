@@ -1,0 +1,25 @@
+{
+  "runtime_revision": "6f4d05517888ef43b7b0b78f049ee58788cddb8d",
+  "public_url": "https://136.234.89.74/manager",
+  "http_redirect": 301,
+  "https_certificate_verified": true,
+  "nginx_upstream": "127.0.0.1:8002",
+  "certificate_renewal_timer": "active",
+  "unauthenticated_manager": 401,
+  "authenticated_manager_cross_site_top_level": 200,
+  "authenticated_static": 200,
+  "authenticated_api_tree": 200,
+  "cross_site_api": 403,
+  "cross_site_frame": 403,
+  "chromium": {
+    "manager_http": 200,
+    "heading": "Результаты",
+    "managers": 19,
+    "campaign_test_http": 200,
+    "js_errors": 0,
+    "tls_verified": true,
+    "read_only": true
+  },
+  "focused_regression_tests": 5,
+  "focused_regression_failures": 0
+}

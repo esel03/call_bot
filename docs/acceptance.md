@@ -87,10 +87,10 @@ MR [#1](https://github.com/esel03/call_bot/pull/1), ветка `integration/agro
 
 [Заключительная проверка состояния](evidence/final-deployment-health.json): исходный Wiki, live и observation HTTP 200, PBX active, GigaChat4/Qwen3-ASR/SpeechKit ready, DeepSeek настроен, 0 зависших Post-Call jobs, 0 unknown actions, 0 активных SIP каналов/звонков. Все пять запусков с будущими тестовыми заданиями приостановлены.
 
-Облачный сервер `136.234.89.74`, новый `call-bot-web` слушает приватный `127.0.0.1:8002`. Исходные Wiki proxy и контейнеры продолжают работать. Управляемый профиль конфигурируется файлом `/opt/call_bot-state/runtime.env`, секреты в защищённых env-файлах. Для доступа с локального компьютера откройте SSH-туннель:
+Облачный сервер `136.234.89.74`, `call-bot-web` слушает приватный `127.0.0.1:8002`. Nginx проксирует публичный HTTPS на объединённое приложение. Откройте [менеджерский интерфейс](https://136.234.89.74/manager) или [Wiki Q&A](https://136.234.89.74/). Публичная сборка `6f4d05517888ef43b7b0b78f049ee58788cddb8d` дополнительно прошла [проверку HTTPS и Chromium](evidence/public-https-smoke.json); настроен таймер автоматического продления сертификата. Исходные Wiki контейнеры продолжают работать. Управляемый профиль конфигурируется файлом `/opt/call_bot-state/runtime.env`, секреты в защищённых env-файлах. Для административного доступа через локальный SSH-туннель:
 
 ```sh
 ssh -N -L 8002:127.0.0.1:8002 root@136.234.89.74
 ```
 
-Откройте [http://localhost:8002/manager](http://localhost:8002/manager). Имя и пароль доступны на сервере в защищённом `/opt/call_bot-state/runtime.env` (поля `CALL_BOT_ADMIN_USER` и `CALL_BOT_ADMIN_PASSWORD`). UI защищён от чужого origin/cross-site мутаций. Система настроена для разрешённых локальных SIP тестовых номеров. Изолированный observation-контейнер `call-bot-zero-test` с синтетическими данными и mock инструментами работает отдельно на loopback порту 8003.
+Локальная ссылка при активном туннеле — [http://localhost:8002/manager](http://localhost:8002/manager). Имя и пароль доступны на сервере в защищённом `/opt/call_bot-state/runtime.env` (поля `CALL_BOT_ADMIN_USER` и `CALL_BOT_ADMIN_PASSWORD`). UI защищён от чужого origin/cross-site мутаций. Система настроена для разрешённых локальных SIP тестовых номеров. Изолированный observation-контейнер `call-bot-zero-test` с синтетическими данными и mock инструментами работает отдельно на loopback порту 8003.
