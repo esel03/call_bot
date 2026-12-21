@@ -6,14 +6,14 @@ import numpy as np
 from app.config import Settings
 from app.contracts import (
     PCMInputChunk, PCMOutputChunk, PlaybackDoneEvent, SegmentPlayedEvent,
-    TextQuestionEvent, Transcript, TurnCancelledEvent, TurnDoneEvent,
+    SegmentEndEvent, TextQuestionEvent, Transcript, TurnCancelledEvent, TurnDoneEvent,
 )
 from app.session import Services
 from app.turn_detector import AcousticTurnDetector
 from agrobot.audio_frames import SLIN16, FRAME_BYTES
 from agrobot.call_recording import CallRecording
 from agrobot.media import MediaSession
-from integration.contracts import CallScope, CampaignSnapshot, SemanticProposal
+from integration.contracts import CallScope, CampaignSnapshot, SemanticProposal, ToolReceipt
 from integration.dialogue import DialogueController
 from integration.media import SlIn16Output, AsteriskPlayback, PhoneMedia, clock_ms
 from integration.voice import business_conversation
@@ -173,6 +173,144 @@ class VoiceContracts(unittest.IsolatedAsyncioTestCase):
         interrupted = next(observation for observation in capture.playback if observation.status == 'interrupted')
         self.assertNotIn(interrupted.response_id, {x.response_id for x in capture.playback if x.status == 'delivered'})
         self.assertTrue(any(x.evidence_ref.startswith('browser-segment:') for x in capture.playback if x.evidence_ref))
+
+    def _waiting_controller(self):
+        ready = asyncio.Event()
+        view = self.controller.snapshot.model_dump(mode='json')
+        view['kb_versions'] = {'manager': 1, 'campaign': 1}
+        async def effects(effect):
+            await ready.wait()
+            return ToolReceipt(receipt_id='knowledge-receipt', tool_call_id=effect.intent.tool_call_id,
+                               scope=self.controller.scope, mode='read', outcome='succeeded', result={'rows': [
+                                   dict(scope='manager', owner_id='manager', version=1, commercial=False,
+                                        document_id='doc', locator='block:1', fragment='Часы работы указаны на стенде.')]})
+        self.controller = DialogueController(view, self.controller.scope, Model(), effects)
+        return ready
+
+    async def test_browser_wait_phrase_ack_cannot_confirm_final_business_question(self):
+        proceed = self._waiting_controller()
+        runtime = business_conversation(self.services, self.settings, self.detector, self.controller, self._emit)
+        await runtime.start()
+        await self._ack(runtime, 1)
+        await runtime.control(TextQuestionEvent(type='question', text='5 часов'))
+        await self._ack(runtime, 2)
+        await runtime.control(TextQuestionEvent(type='question', text='Что такое Часы работы?'))
+        first = await self._wait(SegmentEndEvent, 3)
+        self.assertEqual(first.index, 1)
+        await runtime.control(SegmentPlayedEvent(turn_id=3, index=1))
+        proceed.set()
+        second = await self._wait(SegmentEndEvent, 3)
+        self.assertEqual(second.index, 2)
+        await self._wait(TurnDoneEvent, 3)
+        await runtime.control(TextQuestionEvent(type='question', text='да'))
+        await runtime.control(SegmentPlayedEvent(turn_id=3, index=2))
+        await self._ack(runtime, 4)
+        self.assertIsNone(self.controller.card.get('duration'))
+        await runtime.control(TextQuestionEvent(type='question', text='да'))
+        await self._ack(runtime, 5)
+        await runtime.close()
+        capture = await runtime.capture()
+        filler = next(response for response in capture.speech if response.text == 'Секунду, уточню информацию.')
+        self.assertIsNone(filler.question_id)
+        self.assertTrue(any(x.response_id == filler.response_id and x.status == 'delivered' for x in capture.playback))
+        self.assertEqual(capture.card['duration'], 5)
+        self.assertEqual(len(capture.tool_receipts), 1)
+
+    async def test_phone_wait_phrase_and_final_have_separate_fifo_mark_proofs(self):
+        proceed = self._waiting_controller()
+        playback = AsteriskPlayback(timeout=4)
+        wire = FakeWire(playback)
+        media = MediaSession('session', wire, SLIN16, supports_flush=True, passthrough=False)
+        media._on_control = playback.control
+        playback.media = media
+        recording = CallRecording(attempt_id='test', call_id='call', line_id='line',
+                                  session_id='session', started_ms=clock_ms())
+        async def stop():
+            pass
+        phone = PhoneMedia(media, playback, recording, check=lambda: None, stop_line=stop)
+        runtime = business_conversation(self.services, self.settings, self.detector, self.controller, phone.emit)
+        serving = asyncio.create_task(phone.serve(runtime))
+        try:
+            mark = await asyncio.wait_for(wire.commands.get(), 2)
+            wire.incoming.put_nowait(mark.replace('MARK_MEDIA ', 'MEDIA_MARK_PROCESSED '))
+            async with asyncio.timeout(2):
+                while runtime.active is not None:
+                    await asyncio.sleep(.01)
+            await runtime.control(TextQuestionEvent(type='question', text='Что такое Часы работы?'))
+            filler_mark = await asyncio.wait_for(wire.commands.get(), 3)
+            self.assertTrue(filler_mark.startswith('MARK_MEDIA '))
+            proceed.set()
+            final_mark = await asyncio.wait_for(wire.commands.get(), 3)
+            self.assertTrue(final_mark.startswith('MARK_MEDIA '))
+            self.assertNotEqual(filler_mark, final_mark)
+            self.assertLess(wire.writes.index(filler_mark), wire.writes.index(final_mark))
+            # Even if the mark handling tasks run out of order, the second
+            # segment cannot be delivered before the first one is observed.
+            wire.incoming.put_nowait(final_mark.replace('MARK_MEDIA ', 'MEDIA_MARK_PROCESSED '))
+            await asyncio.sleep(.01)
+            self.assertEqual(runtime.active.played, 0)
+            wire.incoming.put_nowait(filler_mark.replace('MARK_MEDIA ', 'MEDIA_MARK_PROCESSED '))
+            async with asyncio.timeout(2):
+                while runtime.active is not None:
+                    await asyncio.sleep(.01)
+        finally:
+            serving.cancel()
+            await asyncio.gather(serving, return_exceptions=True)
+            await runtime.close()
+        capture = await runtime.capture()
+        played = [x for x in capture.playback if x.status == 'delivered' and x.segment_index in (1,2)]
+        self.assertEqual([x.segment_index for x in played], [1,1,2])
+        self.assertTrue(all(x.evidence_ref.startswith('ari-mark:') for x in played))
+        self.assertEqual(len({x.response_id for x in played}),3)
+        self.assertEqual(len(capture.tool_receipts),1)
+
+    async def test_phone_cancel_two_pending_markers_and_keep_tool_receipt(self):
+        proceed = self._waiting_controller()
+        playback = AsteriskPlayback(timeout=4)
+        wire = FakeWire(playback)
+        media = MediaSession('session', wire, SLIN16, supports_flush=True, passthrough=False)
+        media._on_control = playback.control
+        playback.media = media
+        recording = CallRecording(attempt_id='test', call_id='call', line_id='line',
+                                  session_id='session', started_ms=clock_ms())
+        async def stop():
+            pass
+        phone = PhoneMedia(media, playback, recording, check=lambda: None, stop_line=stop)
+        runtime = business_conversation(self.services, self.settings, self.detector, self.controller, phone.emit)
+        serving = asyncio.create_task(phone.serve(runtime))
+        try:
+            mark = await asyncio.wait_for(wire.commands.get(), 2)
+            wire.incoming.put_nowait(mark.replace('MARK_MEDIA ', 'MEDIA_MARK_PROCESSED '))
+            async with asyncio.timeout(2):
+                while runtime.active is not None:
+                    await asyncio.sleep(.01)
+            await runtime.control(TextQuestionEvent(type='question', text='Что такое Часы работы?'))
+            filler_mark = await asyncio.wait_for(wire.commands.get(), 3)
+            proceed.set()
+            final_mark = await asyncio.wait_for(wire.commands.get(), 3)
+            replacing = asyncio.create_task(runtime.control(TextQuestionEvent(type='question', text='5 часов')))
+            self.assertEqual(await asyncio.wait_for(wire.commands.get(), 1), 'FLUSH_MEDIA')
+            barrier = await asyncio.wait_for(wire.commands.get(), 1)
+            for stale in (filler_mark, final_mark):
+                wire.incoming.put_nowait(stale.replace('MARK_MEDIA ', 'MEDIA_MARK_PROCESSED '))
+            wire.incoming.put_nowait(barrier.replace('MARK_MEDIA ', 'MEDIA_MARK_PROCESSED '))
+            await asyncio.wait_for(replacing,1)
+            mark = await asyncio.wait_for(wire.commands.get(),3)
+            wire.incoming.put_nowait(mark.replace('MARK_MEDIA ', 'MEDIA_MARK_PROCESSED '))
+            async with asyncio.timeout(2):
+                while runtime.active is not None:
+                    await asyncio.sleep(.01)
+            self.assertFalse(playback.pending)
+        finally:
+            serving.cancel()
+            await asyncio.gather(serving,return_exceptions=True)
+            await runtime.close()
+        capture=await runtime.capture()
+        old_ids={r.response_id for r in capture.speech if r.turn_id=='2'}
+        self.assertEqual(len(old_ids),2)
+        self.assertFalse(any(x.status=='delivered' and x.response_id in old_ids for x in capture.playback))
+        self.assertEqual(len(capture.tool_receipts),1)
+        self.assertIsNone(capture.card['duration'])
 
     async def test_native_asterisk_short_tail_reframes_without_inventing_samples(self):
         playback = AsteriskPlayback()

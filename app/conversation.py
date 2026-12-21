@@ -173,7 +173,7 @@ class ContinuousConversation:
             if event.index == turn.played + 1 and event.index in turn.complete_segments:
                 turn.played = event.index
                 if self.hooks is not None:
-                    await self.hooks.segment_played(turn.id, event.index, turn.heard_text)
+                    await self.hooks.segment_played(turn.id, event.index, turn.segments[event.index])
         elif isinstance(event, PlaybackDoneEvent) and turn.server_done:
             if turn.complete_segments and turn.played != max(turn.complete_segments):
                 return

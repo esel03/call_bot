@@ -80,12 +80,22 @@ class AsteriskPlayback:
         elif event == 'MEDIA_XON':
             self.xon.set()
 
-    async def mark(self, timeout=None):
+    async def queue_mark(self):
         correlation = uuid4().hex
         future = asyncio.get_running_loop().create_future()
         self.pending[correlation] = future
         try:
+            # Write the marker before the next segment may write PCM. Waiting
+            # for the asynchronous observation is a separate operation.
             await self.media._wire.send_text('MARK_MEDIA ' + correlation)
+        except BaseException:
+            future.cancel()
+            self.pending.pop(correlation, None)
+            raise
+        return correlation, future
+
+    async def await_mark(self, correlation, future, timeout=None):
+        try:
             async with asyncio.timeout(self.timeout if timeout is None else timeout):
                 return correlation if await future else None
         except TimeoutError:
@@ -93,11 +103,20 @@ class AsteriskPlayback:
         finally:
             self.pending.pop(correlation, None)
 
+    async def mark(self, timeout=None):
+        correlation, future = await self.queue_mark()
+        return await self.await_mark(correlation, future, timeout)
+
     async def wait_empty(self, _response_id, _epoch):
         # MediaSession has issued FLUSH_MEDIA on this same ordered socket and
         # revoked the active generation before it calls us. A new unique mark
         # cannot be processed before that command. There is no intervening audio.
         return bool(await self.mark(timeout=.2))
+
+    def discard(self, correlation):
+        future = self.pending.pop(correlation, None)
+        if future is not None and not future.done():
+            future.cancel()
 
     def cancel(self):
         for future in tuple(self.pending.values()):
@@ -124,8 +143,11 @@ class PhoneMedia:
         self.last_sequence = -1
         self.next_frame_at = 0.0
         self.marks = {}
-        self.acked = set()
-        self.done = {}
+        self.proofs = {}
+        self.ack_lock = asyncio.Lock()
+        self.server_done = False
+        self.active_segment = None
+        self.last_segment = None
         self.xoff_at_start = 0
         self.last_transcript = None
         self.idle_at = None
@@ -212,7 +234,11 @@ class PhoneMedia:
         except (ConnectionError, RuntimeError):
             pass
 
-    async def _send_frame(self, turn_id, frame):
+    @staticmethod
+    def _key(turn_id, index):
+        return f'{turn_id}:{index}'
+
+    async def _send_frame(self, turn_id, index, frame):
         self.check()
         # Keep at most roughly two frames ahead of the channel clock, so a
         # paused or slow receiver cannot bury hundreds of stale frames in ARI.
@@ -224,7 +250,8 @@ class PhoneMedia:
                 await self.playback.xon.wait()
         self.check()
         sequence = self.sequence
-        send = asyncio.create_task(self.media.sendAudio(str(turn_id), turn_id, sequence,
+        key = self._key(turn_id, index)
+        send = asyncio.create_task(self.media.sendAudio(key, turn_id, sequence,
                                                         decode_frame(frame, SLIN16), owner=self.owner))
         try:
             # Cancellation waits only the in-flight write, then the generation's
@@ -236,7 +263,7 @@ class PhoneMedia:
                 async with asyncio.timeout(.2):
                     result = await asyncio.shield(send)
                 if result:
-                    self.recording.sent(str(turn_id), turn_id, sequence, frame, clock_ms())
+                    self.recording.sent(key, turn_id, sequence, frame, clock_ms())
             except (TimeoutError, ConnectionError):
                 send.cancel()
                 await asyncio.gather(send, return_exceptions=True)
@@ -247,39 +274,48 @@ class PhoneMedia:
             raise
         if not result:
             raise ConnectionError('Media output rejected')
-        self.recording.sent(str(turn_id), turn_id, sequence, frame, clock_ms())
+        self.recording.sent(key, turn_id, sequence, frame, clock_ms())
         self.sequence += 1
         self.next_frame_at = max(self.next_frame_at + .020, monotonic() - .020)
 
-    async def _mark(self, turn_id, index):
-        proof = await self.playback.mark()
-        if proof is None or self.playback.xoff_count != self.xoff_at_start:
+    async def _mark(self, turn_id, index, correlation, future, xoff_at_start):
+        proof = await self.playback.await_mark(correlation, future)
+        key = self._key(turn_id, index)
+        if proof is None or self.playback.xoff_count != xoff_at_start:
             if self.output_turn == turn_id:
                 self.recording.delivery(dict(self.recording.address, kind='delivery_unknown',
-                                              at_ms=clock_ms(), turn_id=str(turn_id), response_id=str(turn_id)))
-                # An unknown delivery cannot authorize another question.
+                                              at_ms=clock_ms(), turn_id=str(turn_id), response_id=key))
                 await self._request_stop()
             return
-        if self.output_turn != turn_id or self.closed.is_set():
-            return
-        self.acked.add(turn_id)
-        self.runtime.hooks.proofs[turn_id] = 'ari-mark:' + proof
-        await self.runtime.control(SegmentPlayedEvent(turn_id=turn_id, index=index))
-        self.recording.delivery(dict(self.recording.address, kind='playback_done', at_ms=clock_ms(),
-                                     turn_id=str(turn_id), response_id=str(turn_id)))
-        await self.done[turn_id].wait()
-        await self._complete(turn_id)
+        async with self.ack_lock:
+            if self.output_turn != turn_id or self.closed.is_set():
+                return
+            self.proofs[index] = proof
+            # Even if asynchronous control tasks are scheduled in the opposite
+            # order, only contiguous segment ACKs are delivered to the shared
+            # coordinator. An old ACK cannot acknowledge a new response.
+            turn = self.runtime.active
+            while turn is not None and turn.id == turn_id and turn.played + 1 in self.proofs:
+                next_index = turn.played + 1
+                self.runtime.hooks.proofs[(turn_id, next_index)] = 'ari-mark:' + self.proofs.pop(next_index)
+                await self.runtime.control(SegmentPlayedEvent(turn_id=turn_id, index=next_index))
+                self.recording.delivery(dict(self.recording.address, kind='playback_done', at_ms=clock_ms(),
+                                             turn_id=str(turn_id), response_id=self._key(turn_id, next_index)))
+                turn = self.runtime.active
+            await self._complete(turn_id)
 
     async def _complete(self, turn_id):
-        if turn_id not in self.acked or self.output_turn != turn_id:
+        turn = self.runtime.active
+        if (not self.server_done or self.output_turn != turn_id or self.active_segment is not None
+                or turn is None or turn.id != turn_id or turn.played != self.last_segment):
             return
-        response = self.runtime.hooks._responses.get(turn_id)
+        terminal = self.runtime.hooks.terminal(turn_id)
         await self.runtime.control(PlaybackDoneEvent(turn_id=turn_id))
-        self.acked.discard(turn_id)
-        self.done.pop(turn_id, None)
-        self.output_turn = None
+        self.output_turn = self.last_segment = None
+        self.proofs.clear()
+        self.server_done = False
         self.idle_at = clock_ms()
-        if response is not None and response.terminal:
+        if terminal:
             await self._request_stop()
 
     async def emit(self, turn_id, event):
@@ -291,60 +327,79 @@ class PhoneMedia:
                                              text=event.text, revision=0))
         elif isinstance(event, SegmentStartEvent):
             self.check()
+            if self.output_turn is None:
+                self.output_turn = turn_id
+                self.last_segment = 0
+                self.proofs.clear()
+                self.server_done = False
+            if (self.output_turn != turn_id or self.active_segment is not None
+                    or self.last_segment + 1 != event.index):
+                raise ConnectionError('Segment ordering changed')
+            key = self._key(turn_id, event.index)
             self.media.advance_epoch(turn_id, owner=self.owner)
-            if self.output_turn is not None or not self.media.begin(str(turn_id), turn_id, owner=self.owner):
+            if not self.media.begin(key, turn_id, owner=self.owner):
                 raise ConnectionError('Generation not admitted for output')
             self.output.reset()
-            self.output_turn = turn_id
+            self.active_segment = self.last_segment = event.index
             self.sequence = 0
             self.xoff_at_start = self.playback.xoff_count
-            self.done[turn_id] = asyncio.Event()
-            self.next_frame_at = monotonic()
-            self.recording.begin_output(str(turn_id), str(turn_id), turn_id,
-                                        dict(self.recording.address, turn_id=str(turn_id), response_id=str(turn_id),
+            self.next_frame_at = max(monotonic(), self.next_frame_at)
+            self.recording.begin_output(str(turn_id), key, turn_id,
+                                        dict(self.recording.address, turn_id=str(turn_id), response_id=key,
                                              playback_epoch=turn_id, text=event.text), clock_ms())
-        elif isinstance(event, PCMOutputChunk) and self.output_turn == turn_id:
+        elif isinstance(event, PCMOutputChunk) and self.output_turn == turn_id and self.active_segment is not None:
             for frame in self.output.feed(event):
-                await self._send_frame(turn_id, frame)
-        elif isinstance(event, SegmentEndEvent) and self.output_turn == turn_id:
+                await self._send_frame(turn_id, self.active_segment, frame)
+        elif isinstance(event, SegmentEndEvent) and self.output_turn == turn_id and self.active_segment == event.index:
             for frame in self.output.finish():
-                await self._send_frame(turn_id, frame)
-            if not self.media.finish_output(str(turn_id), turn_id, owner=self.owner):
+                await self._send_frame(turn_id, event.index, frame)
+            key = self._key(turn_id, event.index)
+            if not self.media.finish_output(key, turn_id, owner=self.owner):
                 raise ConnectionError('Output generation lost')
-            self.recording.release(str(turn_id), turn_id, 'sent', clock_ms())
-            task = asyncio.create_task(self._mark(turn_id, event.index))
-            self.marks[turn_id] = task
-            task.add_done_callback(lambda completed, key=turn_id: self._mark_done(key, completed))
+            self.recording.release(key, turn_id, 'sent', clock_ms())
+            self.active_segment = None
+            correlation, future = await self.playback.queue_mark()
+            task = asyncio.create_task(self._mark(turn_id, event.index, correlation, future, self.xoff_at_start))
+            marker_key = turn_id, event.index
+            self.marks[marker_key] = task
+            task.add_done_callback(lambda completed, marker=marker_key, proof_id=correlation:
+                                   self._mark_done(marker, proof_id, completed))
         elif isinstance(event, TurnDoneEvent):
             if self.output_turn == turn_id:
-                self.done[turn_id].set()
-                if turn_id not in self.marks and turn_id not in self.acked:
+                self.server_done = True
+                if self.active_segment is not None:
                     await self._request_stop()
+                else:
+                    async with self.ack_lock:
+                        await self._complete(turn_id)
             else:
                 # No audible segment means an unknown business delivery.
                 await self.runtime.control(PlaybackDoneEvent(turn_id=turn_id))
                 self.idle_at = clock_ms()
         elif isinstance(event, TurnCancelledEvent):
-            task = self.marks.pop(turn_id, None)
-            if task:
+            markers = [self.marks.pop(key) for key in tuple(self.marks) if key[0] == turn_id]
+            for task in markers:
                 task.cancel()
-                await asyncio.gather(task, return_exceptions=True)
-            self.acked.discard(turn_id)
-            self.done.pop(turn_id, None)
-            self.recording.release(str(turn_id), turn_id, 'interrupted', clock_ms())
-            self.recording.delivery(dict(self.recording.address, kind='interrupted', at_ms=clock_ms(),
-                                         turn_id=str(turn_id), response_id=str(turn_id)))
+            await asyncio.gather(*markers, return_exceptions=True)
             if self.output_turn == turn_id:
-                self.output_turn = None
+                index = self.active_segment or self.last_segment
+                key = self._key(turn_id, index)
+                self.recording.release(key, turn_id, 'interrupted', clock_ms())
+                self.recording.delivery(dict(self.recording.address, kind='interrupted', at_ms=clock_ms(),
+                                             turn_id=str(turn_id), response_id=key))
+                self.output_turn = self.active_segment = self.last_segment = None
+                self.server_done = False
+                self.proofs.clear()
                 self.output.reset()
-                if not await self.media.clearAudio(str(turn_id), turn_id, owner=self.owner):
+                if not await self.media.clearAudio(key, turn_id, owner=self.owner):
                     raise ConnectionError('Asterisk flush not confirmed')
             # Turn IDs can advance without emitting speech. MediaSession still
             # requires a current epoch before the next response begins.
             self.media.advance_epoch(turn_id + 1, owner=self.owner)
 
-    def _mark_done(self, turn_id, task):
-        if self.marks.get(turn_id) is task:
-            self.marks.pop(turn_id, None)
+    def _mark_done(self, marker, proof_id, task):
+        self.playback.discard(proof_id)
+        if self.marks.get(marker) is task:
+            self.marks.pop(marker, None)
         if not task.cancelled() and task.exception() is not None:
             asyncio.create_task(self._request_stop())
