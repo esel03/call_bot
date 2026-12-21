@@ -23,6 +23,7 @@ async def main():
 
         def shipment_check(controller, capture, result):
             assert len(capture.card['offers']) == 1, capture.card
+            assert all('доставк' in t['answer'].casefold() for t in result['turns'][1:]), result['turns']
             assert capture.card['offers'][0]['shipment'].casefold() == 'доставка', capture.card
             assert capture.card['offers'][0]['product'] == 'Пшеница', capture.card
 

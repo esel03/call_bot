@@ -61,6 +61,11 @@ class CampaignOptions(ContractModel):
     values: dict[str, str | bool | None]
 
 
+class CampaignRepair(ContractModel):
+    action: Literal['correct', 'revoke', 'other']
+    correction_ref: str
+
+
 class CampaignCorrectionTarget(ContractModel):
     target_quote: str
 
@@ -338,6 +343,14 @@ class LlamaCpp:
         with http_boundary(Component.LLM):
             if plan.action not in allowed_effects:
                 raise ValueError('Unbound campaign action')
+        if (current.get('kind') == 'more' and correction_refs and 'correct' in allowed_effects and
+                plan.action in ('answer', 'collect', 'chat', 'clarify', 'unknown')):
+            repair_schema = CampaignRepair.model_json_schema()
+            repair_schema['properties']['correction_ref']['enum'] = ['', *correction_refs]
+            repair = await self._structured(self._campaign_payload('campaign_repair', repair_schema,
+                {'context':compact, 'text':text}, max_tokens=100), CampaignRepair)
+            if repair.action in allowed_effects and repair.correction_ref in correction_refs:
+                plan = plan.model_copy(update={'action':repair.action, 'correction_ref':repair.correction_ref})
         # A conversational aside or a misrouted knowledge lookup can contain
         # an answer to our open question. Check the literal facts before
         # opening a tool or composing an ungrounded acknowledgement.
@@ -534,7 +547,7 @@ class LlamaCpp:
     async def compose_campaign_reply(self, context: dict, outcome: str, required_text: str = '') -> str:
         """Render a brief answer and the next concrete business question separately."""
         dialogue = context.get('dialogue', {})
-        if required_text and required_text == outcome and not context.get('reply_hint'):
+        if required_text and required_text == outcome and not context.get('reply_hint') and not context.get('accepted_correction'):
             return required_text
         current = context.get('current_question')
         ask = not required_text and (bool(current) or outcome.rstrip().endswith('?'))
@@ -570,13 +583,21 @@ class LlamaCpp:
             return ' '.join(filter(None, (answer, required_text)))
         spoken = ' '.join(filter(None, (answer, question))) or outcome
         if ask and spoken != outcome:
-            check = await self._structured(self._campaign_payload('campaign_question_check',
-                CampaignQuestionCheck.model_json_schema(),
-                {'role':data['role'],'goal':data['goal'],'manager_name':data['manager_name'],
-                 'current_question':current,'authoritative_outcome':outcome,
-                 'last_contact':next((h['text'] for h in reversed(data['history']) if h.get('speaker')=='contact'),''),
-                 'answer':answer,'question':question,'accepted_correction':data['accepted_correction']}, max_tokens=60), CampaignQuestionCheck)
+            check_data = {'role':data['role'], 'goal':data['goal'], 'manager_name':data['manager_name'],
+                          'current_question':current, 'authoritative_outcome':outcome,
+                          'last_contact':next((h['text'] for h in reversed(data['history']) if h.get('speaker')=='contact'), ''),
+                          'answer':answer, 'question':question, 'accepted_correction':data['accepted_correction']}
+            check_schema = CampaignQuestionCheck.model_json_schema()
+            check = await self._structured(self._campaign_payload('campaign_question_check', check_schema,
+                check_data, max_tokens=60), CampaignQuestionCheck)
             if not check.valid:
+                # Preserve a grounded, natural acknowledgement even if the
+                # model proposed a different business question.
+                if answer and data['accepted_correction'] and outcome.endswith('?'):
+                    check = await self._structured(self._campaign_payload('campaign_question_check', check_schema,
+                        dict(check_data, question=outcome), max_tokens=60), CampaignQuestionCheck)
+                    if check.valid:
+                        return ' '.join((answer, outcome))
                 return outcome
         return spoken
 

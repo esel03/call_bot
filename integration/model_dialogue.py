@@ -479,7 +479,9 @@ class ModelDialogueController(DialogueController):
             ordinary_read = bool(receipts) and all(r.mode=='read' and r.outcome=='succeeded' and any(
                 t['id']==self._intents[r.tool_call_id].tool_id and 'lookup' not in t for t in self._declared_tools()) for r in receipts)
             can_rephrase = knowledge or ordinary_read
-            if self._pending and can_rephrase:
+            if context['accepted_correction'] and self._question and self._question.kind == 'more':
+                required = response.text
+            elif self._pending and can_rephrase:
                 required = self._pending_text()
             else:
                 required = response.text if self._pending or (response.sources and not can_rephrase) or response.terminal else ''

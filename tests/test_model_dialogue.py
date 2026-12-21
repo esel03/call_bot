@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import unittest
 
 from app.config import Settings
-from app.llm import (CampaignConfirmation, CampaignExtraction, CampaignKnowledgeIntent, CampaignOptions, CampaignQuestionCheck,
+from app.llm import (CampaignConfirmation, CampaignExtraction, CampaignKnowledgeIntent, CampaignOptions, CampaignQuestionCheck, CampaignRepair,
                      CampaignSearchQuery, CampaignSpokenReply, CampaignTurnPlan, LlamaCpp)
 from integration.contracts import FieldAddress, SemanticFieldProposal, SemanticProposal
 from integration.model_dialogue import ModelDialogueController
@@ -265,6 +265,43 @@ class CampaignIntentRecoveryTests(unittest.IsolatedAsyncioTestCase):
             ('revoke','clarify'))
         self.assertEqual(proposal.action,'revoke')
         self.assertEqual(proposal.address,FieldAddress(field_key='supply'))
+
+    async def test_repair_after_more_uses_recent_address_and_keeps_other_rows(self):
+        scope, snapshot = example()
+        blocks = deepcopy(snapshot.blocks)
+        blocks['schema']['fields'][0]['fields'] = [blocks['schema']['fields'][0]['fields'][0]]
+        blocks['funnel'] = {'stages':['new']}
+        scripted = ScriptedModel()
+        controller = ModelDialogueController(snapshot.model_copy(update={'blocks':blocks}), scope, scripted)
+        await controller.on_delivery((await controller.start_call()).response_id)
+        address = FieldAddress(table_key='requests', item_id=controller.card['requests'][0]['item_id'], field_key='machine')
+        scripted.decisions.append(SemanticProposal(action='answer', address=address, quote='Комбайн'))
+        await controller.on_delivery((await controller.on_final('Комбайн')).response_id)
+        self.assertEqual(controller._question.kind, 'more')
+        model = LlamaCpp(None, Settings(), SimpleNamespace(load=lambda _stage: 'fixture'))
+
+        async def structured(payload, schema):
+            data = json.loads(payload['messages'][1]['content'])
+            if schema is CampaignTurnPlan:
+                return schema(action='collect', reply='', tool_id='', inputs={})
+            if schema is CampaignRepair:
+                self.assertEqual(data['context']['recent_fields'], ['a1'])
+                self.assertEqual(data['context']['addresses'][0]['value'], 'Комбайн')
+                return schema(action='correct', correction_ref='a1')
+            self.assertIs(schema, CampaignExtraction)
+            self.assertTrue(data['context']['selected_correction'])
+            return schema(cells={'a1':{'quote':'станок','value':None}},target_quote='')
+
+        model._structured = structured
+        proposal = await model.interpret_campaign(controller._context(), 'Ой, оговорился, нужен станок.',
+            ('correct','collect','chat','clarify','new_item','close_table'))
+        self.assertEqual(proposal.action, 'correct')
+        self.assertEqual(proposal.address, address)
+        self.assertEqual(proposal.quote, 'станок')
+        self.assertEqual(proposal.target_quote, 'Ой, оговорился, нужен станок.')
+        scripted.decisions.append(proposal)
+        await controller.on_delivery((await controller.on_final('Ой, оговорился, нужен станок.')).response_id)
+        self.assertEqual(controller.card['requests'], [{'item_id':address.item_id, 'machine':'станок'}])
 
     async def test_confirmation_is_resolved_against_delivered_readback_before_field_extraction(self):
         scope, snapshot = example()
