@@ -1,0 +1,85 @@
+{
+  "campaignId": "cd2ef62191db472da1ae3095afa5ca11",
+  "attemptId": "32f06903a3db4e758c584c9e15d230d6",
+  "renderedRows": 2,
+  "tableText": "Предприятие\tоборудование\tЭтап / Действие\t\n\nСинтетическое оборудование\n!\n\tТрактор для ремонта\n\tНовая\n\nРазбор\n\n\t\nd7ba7cb4b4474a75af2a7c80ba1f97dc\n\n\nСинтетическое оборудование\n!\n\tТверный станок\n\tНовая\n\nРазбор\n\n\t\n63f3cbe0b1504d4e9e62464246395c5b",
+  "source": "Трактор для ремонта.",
+  "tracks": 2,
+  "rangeStatus": 206,
+  "transcriptCount": 7,
+  "apiLog": "Внешних запросов в этой попытке нет.",
+  "refusalCampaign": "1e616aaa3d8b419bacb72ffe6f371b53",
+  "refusalAttempt": "c9fe8708579e46dd816d5c9d36d1fa64",
+  "refusalScope": "owner",
+  "refusalQuote": "Не звоните мне больше, пожалуйста.",
+  "exports": [
+    {
+      "format": "json",
+      "bytes": 3469,
+      "sha256": "8b06d64484c7ff2d5e4671e684bff1f211a5a93fb0a6337a608af52cc3219b59"
+    },
+    {
+      "format": "csv",
+      "bytes": 1823,
+      "sha256": "989e60b5646808df31ce256dc55990702ee4a17da08f5ae32ba4be4a63daa3b2"
+    }
+  ],
+  "repeatedExportsMatch": true,
+  "diagnostics": {
+    "mode": "live",
+    "voice": {
+      "llm": {
+        "model": "gigachat4",
+        "state": "ready",
+        "status": 200,
+        "latency_ms": 6.7
+      },
+      "asr": {
+        "model": "Qwen/Qwen3-ASR-0.6B",
+        "state": "ready",
+        "status": 200,
+        "latency_ms": 6.6
+      },
+      "tts": {
+        "provider": "speechkit",
+        "state": "ready",
+        "latency_ms": 80.9
+      }
+    },
+    "queue": {
+      "runs": {
+        "running": 14
+      },
+      "jobs": {
+        "cancelled": 1,
+        "finished": 15,
+        "waiting": 2
+      },
+      "dialer": true
+    },
+    "post_call": {
+      "configured": true,
+      "model": "deepseek-flash",
+      "live": {
+        "done": 16
+      },
+      "browser_test": {
+        "done": 9
+      },
+      "stalled_live": 0,
+      "stalled_test": 0,
+      "live_errors": {
+        "extraction_invalid": 1
+      },
+      "browser_errors": {
+        "extraction_invalid": 2
+      }
+    },
+    "actions": {
+      "unknown": 0
+    }
+  },
+  "errors": [],
+  "deployed_revision": "b9101cbaf93cb2c4f4f2fb4862c54276b0c9752b",
+  "source_attempt_status": "manager_review; partial ASR at historical revision; UI acceptance uses persisted rows and evidence"
+}
