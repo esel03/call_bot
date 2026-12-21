@@ -29,13 +29,16 @@ async def main():
 
         def equipment_check(controller, capture, result):
             assert [r['machine'].casefold() for r in capture.card['requests']] == ['трактор', 'фрезерный станок'], capture.card
+            assert capture.status == 'complete'
+            assert any(word in result['turns'][-1]['answer'].casefold() for word in ('заверш', 'законч', 'до свидания')), result['turns'][-1]
 
         cases = [await run_case(model, 'contextual purchasing repair', controller, [
             'Самовывоз', 'Когда будет возможность подожди слышь я перепутал не самовывоз а доставка',
             'Да перепутал не самовывоз у меня а доставка'], shipment_check),
             await run_case(model, 'contextual repair of latest row', text_correction_controller(model), [
                 'Трактор', 'Да, ещё одна позиция', 'Комбайн',
-                'Ой, погодите, я тут оговорился, имел в виду фрезерный станок'], equipment_check)]
+                'Ой, погодите, я тут оговорился, имел в виду фрезерный станок',
+                'Больше ничего не нужно'], equipment_check)]
         print(json.dumps([d for d in model.structured_decisions if d['schema'] in ('CampaignSpokenReply', 'CampaignQuestionCheck')], ensure_ascii=False))
         print(json.dumps([{'name': c['name'], 'passed': c['passed'], 'error': c.get('error')} for c in cases], ensure_ascii=False))
         if not all(c['passed'] for c in cases):

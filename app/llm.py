@@ -550,6 +550,8 @@ class LlamaCpp:
         if required_text and required_text == outcome and not context.get('reply_hint') and not context.get('accepted_correction'):
             return required_text
         current = context.get('current_question')
+        if current is None and context.get('dialogue_status') == 'complete' and outcome.rstrip().endswith('?'):
+            current = {'kind':'closing', 'text':outcome}
         ask = not required_text and (bool(current) or outcome.rstrip().endswith('?'))
         allow_answer = bool(context.get('allow_spoken_answer', True)) or not ask
         data = {'role':dialogue.get('role', ''), 'goal':dialogue.get('goal', ''),
