@@ -424,8 +424,16 @@ class Editor:
                     not isinstance(blocks.get('dialogue'), dict) or blocks['dialogue'].get('collect') is not True):
                 raise ValueError('dialogue.collect: нужен режим вопросов по схеме')
             manager = self.manager(c['manager_id'], db)
+            if c['published_version']:
+                published = publication.current_view(db, self.owner, cid)['blocks']
+                validation = publication.draft_collection_validation(blocks, published)
+                self._validate(cid, manager, validation)
+                data = drafts._encode(blocks)
+            else:
+                blocks = publication.rebind_draft_collection_routes(c['blocks'], blocks)
+                data = self._validate(cid, manager, blocks)
             db.execute('''UPDATE campaign_drafts SET version=version+1,blocks=?
-                          WHERE owner_id=? AND campaign_id=?''', (self._validate(cid, manager, blocks), self.owner, cid))
+                          WHERE owner_id=? AND campaign_id=?''', (data, self.owner, cid))
             db.execute('UPDATE web_campaigns SET name=? WHERE owner_id=? AND campaign_id=?',
                        (title(name), self.owner, cid))
             self._invalidate(db, c['manager_id'], cid)
@@ -478,7 +486,8 @@ class Editor:
             mid = c['manager_id'] if manager_id is None else title(manager_id)
             manager = self.manager(mid, db)
             version(manager['version'], manager_version)
-            self._validate(cid, manager, c['blocks'])
+            mapped = publication.rebind_collection_routes(c['blocks'], field_mapping or {})
+            self._validate(cid, manager, mapped)
             row = db.execute('SELECT version,profile FROM published_managers WHERE owner_id=? AND manager_id=?',
                              (self.owner, mid)).fetchone()
             layers = dual_profile.publication_layers(

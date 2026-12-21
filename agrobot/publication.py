@@ -1,6 +1,7 @@
 """Атомарная публикация конфигурации и закрепление версии перед отправкой."""
 
 import json
+from copy import deepcopy
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -40,6 +41,87 @@ def _check_mapping(previous, schema, mapping):
         raise ValueError('schema.field_mapping: укажите замену каждого исчезнувшего поля')
     if any(t in old or t.split('/')[-1] == source.split('/')[-1] for source, t in mapping.items()):
         raise ValueError('schema.field_mapping: требуются разные новые ключи')
+
+
+def rebind_collection_routes(blocks, mapping):
+    """Apply an explicit schema migration to declarative collection references.
+
+    All other rule/tool references keep their existing validation and edit
+    semantics. Published blocks are cloned so historical snapshots and draft
+    payloads cannot be modified by a later rename.
+    """
+    if not mapping or not isinstance(blocks, dict) or type(blocks.get('dialogue')) is not dict:
+        return blocks
+    if not isinstance(mapping, dict) or any(not isinstance(key, str) or not isinstance(value, str)
+                                            for key, value in mapping.items()):
+        raise ValueError('schema.field_mapping: неверный формат соответствий')
+    routes = blocks['dialogue'].get('collection_routes')
+    if not isinstance(routes, list):
+        return blocks
+    result = deepcopy(blocks)
+    for route in result['dialogue']['collection_routes']:
+        if not isinstance(route, dict):
+            continue
+        when = route.get('when')
+        if isinstance(when, dict) and isinstance(when.get('field'), str):
+            path = when['field'].replace('.', '/', 1)
+            if path in mapping:
+                when['field'] = mapping[path].replace('/', '.', 1)
+        if isinstance(route.get('skip_tables'), list):
+            route['skip_tables'] = [mapping.get(key, key) if isinstance(key, str) else key
+                                    for key in route['skip_tables']]
+    return result
+
+
+def rebind_draft_collection_routes(previous, blocks):
+    """For a draft key rename, only infer a unique unchanged field descriptor.
+
+    Publication still requires its normal explicit field_mapping. The draft can
+    remain editable without exposing these generated route references in the UI.
+    """
+    try:
+        old = dict(_fields(previous['schema']))
+        new = dict(_fields(blocks['schema']))
+    except (KeyError, TypeError):
+        return blocks
+    missing = old.keys() - new.keys()
+    added = new.keys() - old.keys()
+    mapping = {}
+    for key in missing:
+        candidates = [target for target in added if new[target] == old[key]]
+        if len(candidates) == 1 and sum(old[source] == old[key] for source in missing) == 1:
+            mapping[key] = candidates[0]
+    return rebind_collection_routes(blocks, mapping)
+
+
+def draft_collection_validation(blocks, published):
+    """An unchanged route may await the user's explicit publication mapping.
+
+    This is only a validation view for a non-executable draft. New or modified
+    routes remain subject to the full validator, and publication validates all
+    routes after applying the operator's selected field_mapping.
+    """
+    from .collection import collection_routes
+    if not isinstance(blocks, dict) or not isinstance(blocks.get('dialogue'), dict):
+        return blocks
+    routes = blocks['dialogue'].get('collection_routes')
+    if not isinstance(routes, list):
+        return blocks
+    validate_schema(blocks.get('schema'))
+    known = collection_routes(published)
+    paths = dict(_fields(blocks['schema']))
+    retained = []
+    for route in routes:
+        if route in known:
+            condition = route['when']['field'].replace('.', '/', 1)
+            if condition not in paths or any(table not in paths for table in route.get('skip_tables', [])):
+                continue
+        retained.append(route)
+    if len(retained) == len(routes):
+        return blocks
+    result = deepcopy(blocks)
+    result['dialogue']['collection_routes'] = deepcopy(retained)
+    return result
 
 
 def _diff(old, new):
@@ -255,7 +337,10 @@ class PublicationStore(LocalStore):
                     raise ValueError(f'schema.{exc}') from exc
                 if edit:
                     previous = old['blocks']['schema'] if old else {'fields': []}
-                    _check_mapping(previous, blocks['schema'], edit.get('field_mapping', {}))
+                    mapping = edit.get('field_mapping', {})
+                    _check_mapping(previous, blocks['schema'], mapping)
+                    blocks = rebind_collection_routes(blocks, mapping)
+                    campaign['blocks'] = blocks
                 view = _validated_view(cid, campaign, managers[mid])
                 _rights(view, live)
                 version_used = validate_published_lookups(self._db, owner, view, live)
@@ -293,11 +378,20 @@ class PublicationStore(LocalStore):
             versions['managers'][mid] = version
         for cid, edit in changes['campaigns'].items():
             version = edit['expected_version'] + 1
+            resolved = rebind_collection_routes(edit['blocks'], edit.get('field_mapping', {}))
             self._db.execute('''INSERT INTO published_campaigns VALUES (?,?,?,?,?,?)
                 ON CONFLICT(owner_id, campaign_id) DO UPDATE SET manager_id=excluded.manager_id,
                 version=excluded.version, blocks=excluded.blocks, field_mapping=excluded.field_mapping''',
-                (owner, cid, edit['manager_id'], version, _encode(edit['blocks']),
+                (owner, cid, edit['manager_id'], version, _encode(resolved),
                  _encode(edit.get('field_mapping', {}))))
+            if resolved != edit['blocks']:
+                # Normalize the matching draft in the same commit, never a
+                # later edit or an unrelated draft of a low-level API caller.
+                draft = self._db.execute('SELECT blocks FROM campaign_drafts WHERE owner_id=? AND campaign_id=?',
+                                         (owner, cid)).fetchone()
+                if draft and json.loads(draft['blocks']) == edit['blocks']:
+                    self._db.execute('UPDATE campaign_drafts SET blocks=? WHERE owner_id=? AND campaign_id=?',
+                                     (_encode(resolved), owner, cid))
             versions['campaigns'][cid] = version
         return versions
 
