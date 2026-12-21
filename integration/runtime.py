@@ -283,7 +283,10 @@ class IntegrationRuntime:
     @asynccontextmanager
     async def lifespan(self):
         async with AsyncExitStack() as stack:
+            webhook = None
             if self.live is not None:
+                from integration.webhook import PostCallWebhook
+                webhook = PostCallWebhook.from_env(self.path, self.owner, allowed_hosts=self.allowed_action_hosts)
                 await self.live.start(self.services, self.settings, self.detector_factory, effects_factory=self.action_port, services_factory=self.services_for_voice)
                 stack.push_async_callback(self.live.close)
             await stack.enter_async_context(self.management.router.lifespan_context(self.management))
@@ -292,6 +295,8 @@ class IntegrationRuntime:
                 from integration.actions import run_action_recovery
                 workers.append(asyncio.create_task(run_action_recovery(
                     self.path, self.path, self.owner, self.allowed_action_hosts, self.stop_worker)))
+                if webhook is not None:
+                    workers.append(asyncio.create_task(webhook.run(self.stop_worker)))
             try:
                 yield self
             finally:
