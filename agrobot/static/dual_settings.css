@@ -1,0 +1,34 @@
+.dual-sheet { width:min(940px,calc(100vw - 28px)); }
+.dual-sheet .body,.dual-sheet .body>* { min-width:0; }
+.ds-panel,.ds-op,.ds-report,.ds-review,.ds-example { display:grid; min-width:0; gap:12px; }
+.ds-panel,.ds-report,.ds-example { overflow-wrap:anywhere; }
+.ds-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.ds-op,.ds-decision,.ds-review { border:1px solid var(--edge); border-radius:11px; padding:16px; }
+.ds-op { align-content:start; }
+.dual-sheet .ds-panel .tabs { display:flex; gap:10px; height:auto; flex-wrap:wrap; }
+.dual-sheet .ds-panel .tabs button { min-height:36px; }
+.ds-panel .check { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding-block:6px; }
+.ds-panel .check small { font-family:var(--mono); font-size:11px; }
+.ds-panel .btn,.ds-example select,.ds-panel select,.ds-panel textarea { min-width:0; max-width:100%; }
+.ds-panel .btn { white-space:normal; height:auto; min-height:36px; padding-block:6px; }
+.ds-example { padding:12px 0; }
+.ds-example .hint,.ds-panel .hint,.ds-report .hint { color:var(--muted); font-size:13px; }
+.ds-panel summary,.ds-report summary { cursor:pointer; padding:8px 0; }
+.ds-report { padding:14px 0; }
+.ds-report h3,.ds-panel h3 { margin:0; }
+.ds-change,.ds-note,.ds-warning { background:var(--soft); border-radius:9px; padding:12px; }
+.ds-change>*+*,.ds-decision>*+*,.ds-report details>*+* { margin-top:8px; }
+.ds-report blockquote { margin:0; border-left:2px solid var(--stroke); padding-left:12px; }
+.ds-audit { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 0; border-bottom:1px solid var(--edge); }
+.ds-review .control,.ds-example .control { display:grid; min-width:0; gap:7px; }
+.ds-panel .between,.ds-report .between { flex-wrap:wrap; gap:6px; }
+.ds-warning { border-left:3px solid var(--amber,#cb8435); }
+@media(max-width:760px){
+  .ds-grid { grid-template-columns:1fr; }
+  .ds-panel,.ds-report,.ds-review { gap:8px; }
+  .ds-op,.ds-review,.ds-decision { padding:12px; }
+  .dual-sheet .ds-panel .tabs { gap:4px; }
+  .dual-sheet .ds-panel .tabs button { padding:5px 8px; }
+  .ds-example select { width:100%; }
+  .ds-review select,.ds-review textarea { width:100%; }
+}

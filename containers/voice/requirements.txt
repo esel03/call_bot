@@ -1,0 +1,4 @@
+# Linux amd64, Python 3.11. Install alongside the base web requirements.
+-r ../../cloud/infra/cuda-requirements.txt
+piper-tts==1.9.2
+pathvalidate==3.3.1

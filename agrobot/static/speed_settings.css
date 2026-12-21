@@ -1,0 +1,26 @@
+.speed-sheet { width:min(1090px,calc(100vw - 28px)); }
+.speed-sheet .body,.speed-sheet .body>* { min-width:0; }
+.speed-panel,.speed-grid,.speed-flags,.speed-panel section,.speed-panel .control { display:grid; min-width:0; gap:12px; }
+.speed-panel { overflow-wrap:anywhere; }
+.speed-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.speed-panel section { align-content:start; border:1px solid var(--edge); border-radius:11px; padding:16px; }
+.speed-top,.speed-cap,.speed-panel .check { display:flex; gap:8px; align-items:center; }
+.speed-top,.speed-cap { flex-wrap:wrap; }
+.speed-top { justify-content:space-between; }
+.speed-top .check { font-weight:550; }
+.speed-panel input[type=checkbox] { flex:none; }
+.speed-panel .hint,.speed-now,.speed-status { color:var(--muted); font-size:13px; }
+.speed-status:empty { display:none; }
+.speed-now { padding:12px; border-radius:9px; background:var(--soft); }
+.speed-now p,.speed-now ul { margin-top:8px; }
+.speed-now ul { padding-left:16px; }
+.speed-now b,.speed-status { color:var(--ink); }
+.speed-panel .btn,.speed-panel select { min-width:0; max-width:100%; }
+.speed-panel .btn { white-space:normal; height:auto; min-height:36px; padding-block:6px; }
+.speed-panel [data-speed-stop] { color:var(--red); }
+.speed-panel h3 { margin:0; }
+@media(max-width:900px) {
+  .speed-grid { grid-template-columns:1fr; }
+  .speed-panel section { padding:12px; }
+  .speed-panel,.speed-grid { gap:8px; }
+}

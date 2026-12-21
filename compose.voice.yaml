@@ -1,0 +1,27 @@
+# Add to compose.yaml + compose.pbx.yaml on a Linux NVIDIA host.
+name: agrobot-voice
+services:
+  app:
+    build:
+      target: voice
+    platform: linux/amd64
+    gpus:
+      - driver: nvidia
+        device_ids: ["0"]
+    shm_size: 512m
+    pids_limit: 512
+    tmpfs: !override
+      - /tmp:rw,noexec,nosuid,nodev,size=2g,mode=1777
+    healthcheck:
+      start_period: 5m
+      start_interval: 10s
+    volumes:
+      - type: bind
+        source: ${AGROBOT_MODELS:?Set AGROBOT_MODELS to the absolute verified model directory}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+  gateway:
+    ports: !override
+      - "127.0.0.1:8765:18787"

@@ -1,0 +1,13 @@
+.git
+.env
+.env.speechkit
+.cache
+.venv*
+node_modules
+logs
+**/__pycache__
+*.pyc
+*.gguf
+config/tts.toml
+config/tts-models.toml
+config/tts-assets

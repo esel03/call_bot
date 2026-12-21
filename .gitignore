@@ -1,0 +1,13 @@
+.venv/
+.venv-audio/
+.venv-stt/
+.venv-tts/
+.env
+.env.speechkit
+.cache/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+logs/
+*.gguf
