@@ -383,6 +383,48 @@ class BusinessDialog(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(any(ref.kind == 'transcript_quote' and ref.quote == 'регламент'
                                 for ref in capture.evidence))
 
+    async def test_agro_interrupted_second_price_correction_and_unknown_review(self):
+        from agrobot.agro_template import build_agro_blocks
+        view = self.snapshot.model_dump(mode='json')
+        view['blocks'] = build_agro_blocks()
+        view['profile']['skills'] = ['prices']
+        self.controller = DialogueController(view, self.scope, started_at='2026-12-21T10:00:00+03:00')
+        await self.delivered(await self.controller.start_call())
+        for text in ['есть', 'пшеница', '40 тонн', 'да', '15000 рублей за тонну', 'да', 'включён', 'да',
+                     'третий класс', 'самовывоз', 'да', 'ячмень', '12 тонн', 'да']:
+            await self.reply(text)
+        rows = self.controller.card['offers']
+        self.assertEqual(len(rows), 2)
+        first_id, second_id = [r['item_id'] for r in rows]
+        self.assertEqual(rows[0]['price'], 15000)
+        interrupted = await self.reply('12500 рублей за тонну', False)
+        self.assertIn('12500', interrupted.text)
+        await self.controller.on_interrupt(interrupted.response_id)
+        self.assertFalse(await self.controller.on_delivery(interrupted.response_id))
+        repeated = await self.reply('да')
+        self.assertIn('12500', repeated.text)
+        self.assertIsNone(self.controller.card['offers'][1].get('price'))
+        correction = await self.reply('Исправьте цену первой позиции на 16000 рублей за тонну')
+        self.assertIn('16000', correction.text)
+        await self.reply('да')
+        await self.reply('не знаю')
+        await self.reply('не знаю')
+        capture = await self.controller.finish()
+        self.assertEqual(capture.status, 'manager_review')
+        self.assertEqual([r['item_id'] for r in capture.card['offers']], [first_id, second_id])
+        self.assertEqual(capture.card['offers'][0]['price'], 16000)
+        self.assertIsNone(capture.card['offers'][1].get('price'))
+        prices = [o for o in capture.observations if o.address.field_key == 'price' and o.status == 'confirmed']
+        self.assertEqual([(o.address.item_id, o.value) for o in prices], [(first_id, 15000), (first_id, 16000)])
+        by_id = {o.observation_id: o for o in capture.observations}
+        prior = by_id[prices[-1].supersedes]
+        if prior.status == 'candidate':
+            prior = by_id[prior.supersedes]
+        self.assertEqual(prior.observation_id, prices[0].observation_id)
+        self.assertTrue(all(o.evidence_refs for o in prices))
+        self.assertTrue(any(event.response_id == interrupted.response_id and event.status == 'interrupted'
+                            for event in capture.playback))
+
     async def test_declared_commercial_lookup_uses_only_named_verified_item(self):
         from tempfile import TemporaryDirectory
         from pathlib import Path
