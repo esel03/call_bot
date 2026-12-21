@@ -1,0 +1,164 @@
+{
+  "campaign_id": "505d349d7a4243db996fa1127ab7a8b7",
+  "run_id": "8aa90426f79741b5938dcd2d352f392d",
+  "jobs": [
+    {
+      "job_id": "f89562e7595f4a36bbef5a7cf7024c86",
+      "contact_id": 10,
+      "state": "finished",
+      "basis": "initial",
+      "attempt_id": "b55594a78d6141468b2bdc1d97dfdb1e",
+      "line_status": "no_answer",
+      "next_action": "retry"
+    },
+    {
+      "job_id": "c2475eb163e1407999900cf144d7ff39",
+      "contact_id": 10,
+      "state": "waiting",
+      "basis": "retry",
+      "attempt_id": null,
+      "line_status": null,
+      "next_action": "retry"
+    }
+  ],
+  "attempts": [
+    {
+      "attempt_id": "b55594a78d6141468b2bdc1d97dfdb1e",
+      "phone_e164": "+12025550189",
+      "status": "no_answer",
+      "ended_at": "2026-12-21T05:02:40.932000+00:00",
+      "recording_state": "no_answer",
+      "has_refusal": false,
+      "started_at": "2026-12-21T05:02:20.913000+00:00",
+      "ringing_at": "2026-12-21T05:02:20.915000+00:00",
+      "answered_at": null,
+      "tracks": [],
+      "transcript": [],
+      "result_axes": {
+        "next_action": "retry",
+        "refusal_status": "active",
+        "stage": null,
+        "technical_status": "no_answer"
+      },
+      "refusal": null
+    }
+  ],
+  "retry_before_pause": [
+    {
+      "job_id": "c2475eb163e1407999900cf144d7ff39",
+      "contact_id": 10,
+      "state": "waiting",
+      "basis": "retry",
+      "due_at": "2026-12-21T05:03:40.932000+00:00",
+      "plan_version": 2,
+      "attempt_id": null,
+      "dial_not_before": "2026-12-21T05:05:40.932000+00:00",
+      "checked_at": null,
+      "next_check_at": null,
+      "decision": "wait",
+      "reason": "pause_minutes",
+      "limiter": "pause_minutes",
+      "scheduled_at": null,
+      "spent_after": 1,
+      "settings_version": 0,
+      "deadline": null,
+      "next_action": "retry",
+      "line_status": null,
+      "admissions": [
+        {
+          "job_id": "c2475eb163e1407999900cf144d7ff39",
+          "event_id": "4e6bb92b20f9446d8e060f27e978f345",
+          "plan_version": 2,
+          "settings_version": 0,
+          "occurred_at": "2026-12-21T05:02:41.731543+00:00",
+          "conflict_at": null,
+          "scheduled_at": null,
+          "checked_at": null,
+          "next_check_at": null,
+          "dial_not_before": "2026-12-21T05:05:40.932000+00:00",
+          "limiter": "pause_minutes",
+          "decision": "wait",
+          "reason": "pause_minutes",
+          "spent_before": 1,
+          "spent_after": 1
+        }
+      ]
+    }
+  ],
+  "fixture": "+12025550189",
+  "pause_levels": [
+    "campaign"
+  ],
+  "post_test_state": "paused",
+  "retry_after_pause": [
+    {
+      "job_id": "c2475eb163e1407999900cf144d7ff39",
+      "contact_id": 10,
+      "state": "waiting",
+      "basis": "retry",
+      "due_at": "2026-12-21T05:03:40.932000+00:00",
+      "plan_version": 2,
+      "attempt_id": null,
+      "dial_not_before": "2026-12-21T05:05:40.932000+00:00",
+      "checked_at": null,
+      "next_check_at": null,
+      "decision": "hold",
+      "reason": "inactive",
+      "limiter": "inactive",
+      "scheduled_at": null,
+      "spent_after": 1,
+      "settings_version": 0,
+      "deadline": null,
+      "next_action": "retry",
+      "line_status": null,
+      "admissions": [
+        {
+          "job_id": "c2475eb163e1407999900cf144d7ff39",
+          "event_id": "4e6bb92b20f9446d8e060f27e978f345",
+          "plan_version": 2,
+          "settings_version": 0,
+          "occurred_at": "2026-12-21T05:02:41.731543+00:00",
+          "conflict_at": null,
+          "scheduled_at": null,
+          "checked_at": null,
+          "next_check_at": null,
+          "dial_not_before": "2026-12-21T05:05:40.932000+00:00",
+          "limiter": "pause_minutes",
+          "decision": "wait",
+          "reason": "pause_minutes",
+          "spent_before": 1,
+          "spent_after": 1
+        },
+        {
+          "job_id": "c2475eb163e1407999900cf144d7ff39",
+          "event_id": "4c356bbaf4cb43029fc46b2d5731bf23",
+          "plan_version": 2,
+          "settings_version": 0,
+          "occurred_at": "2026-12-21T05:02:42.379039+00:00",
+          "conflict_at": null,
+          "scheduled_at": null,
+          "checked_at": null,
+          "next_check_at": null,
+          "dial_not_before": "2026-12-21T05:05:40.932000+00:00",
+          "limiter": "inactive",
+          "decision": "hold",
+          "reason": "inactive",
+          "spent_before": 1,
+          "spent_after": 1
+        }
+      ]
+    }
+  ],
+  "sealed_evidence": {
+    "media_session_id": null,
+    "dialogue_capture_present": false,
+    "technical_status": "no_answer",
+    "postcall_state": "done",
+    "postcall_error": null,
+    "postcall_tries": 1,
+    "decision_id": "b68d927f36e14a8ebc553ba96d0ae6b5"
+  },
+  "ringing_duration_ms": 20017,
+  "retry_dial_delay_seconds": 180,
+  "no_answer_verified": true
+}
