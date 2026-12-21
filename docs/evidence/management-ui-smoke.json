@@ -1,0 +1,10 @@
+{
+  "method":"Headless Chromium, actual integrated FastAPI manager routes and JavaScript, 1440x900, ephemeral localhost observation database with published Agro profile, no live executor or provider credentials",
+  "screens":[
+    {"screen":1,"headers":["ИИ-менеджеры и кампании","Диалог с поставщиком","Ветки разговора","Возражения","Менеджер по закупкам"],"overflow":0,"contentChars":468},
+    {"screen":2,"headers":["Телефония и очередь"],"overflow":0,"contentChars":175},
+    {"screen":3,"headers":["Результаты","Последние звонки","Результаты за период","На проверке 0"],"overflow":0,"contentChars":706},
+    {"screen":4,"headers":["Журнал звонков"],"overflow":0,"contentChars":156}
+  ],
+  "errors":[],"wikiUI":true,"campaignPublished":1
+}
