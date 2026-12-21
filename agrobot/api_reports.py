@@ -152,11 +152,25 @@ class Reports(Queue):
     def detail(self, cid, aid):
         with self.db() as db:
             self.campaign(cid, db)
-            return evidence.get_evidence(db, self.actor(cid), aid)
+            actor = self.actor(cid)
+            current = evidence.get_evidence(db, actor, aid)
+            from integration.actions import action_receipt_history
+            receipts = action_receipt_history(db, actor, aid)
+            if receipts:
+                # Current operational history augments the report only. The
+                # accepted finish and its original result/provenance remain frozen.
+                current['action_receipt_history'] = receipts
+                current['tools'].extend(receipts)
+                current['sources'].extend(dict(source_id=item['source_id'],kind='tool_receipt',
+                    tool_call_id=item['tool_call_id']) for item in receipts if item.get('source_id'))
+            return current
 
     def source(self, cid, aid, source_id):
         with self.db() as db:
             self.campaign(cid, db)
+            if source_id.startswith('action-receipt:'):
+                from integration.actions import action_receipt_source
+                return action_receipt_source(db,self.actor(cid),aid,source_id)
             return evidence.resolve_source(db, self.actor(cid), aid, source_id)
 
     def audio(self, cid, aid, track_id, requested=None):

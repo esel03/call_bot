@@ -580,3 +580,92 @@ async def run_action_recovery(knowledge_db, journal_db, owner_id, allowed_hosts,
             await asyncio.wait_for(stop.wait(),timeout=poll_seconds)
         except TimeoutError:
             pass
+
+
+def _display_safe(value):
+    """Return only bounded, non-secret result data to manager-facing views."""
+    from agrobot.evidence import _permitted_json
+    try:
+        _permitted_json(value)
+        body=encode(value)
+        if len(body.encode())>16*1024:
+            return False
+        return not any(CampaignActions._contains_secret(value, credential)
+                       for name,credential in os.environ.items() if name.startswith('CALL_BOT_SECRET_') and credential)
+    except (ValueError,TypeError,OverflowError,RecursionError):
+        return False
+
+
+def action_receipt_history(db, actor, attempt_id):
+    """Read the current action journal in the existing authorized log snapshot.
+
+    This is not a modification of the immutable `attempt_finished` packet,
+    historical business decision, or export. Pending recovery and later proof
+    retain their separate identities, including the original unknown receipt.
+    """
+    from agrobot.evidence import _attempt
+    _attempt(db,actor,attempt_id)
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='integrated_tool_receipts'").fetchone():
+        return []
+    rows=db.execute('''SELECT * FROM integrated_tool_receipts WHERE owner_id=? AND campaign_id=? AND attempt_id=?
+        ORDER BY rowid''',(actor['owner_id'],actor['campaign_id'],attempt_id)).fetchall()
+    result=[]
+    for record in rows:
+        row=dict(record)
+        try:
+            metadata=json.loads(row['intent']); latest=json.loads(row['receipt']) if row['receipt'] else None
+        except (ValueError,TypeError):
+            continue
+        tool=metadata.get('tool_id')
+        if not isinstance(tool,str) or not _display_safe(tool):
+            continue
+        identity=(row['owner_id'],row['campaign_id'],row['attempt_id'],row['operation_key'])
+        history=db.execute('''SELECT receipt_id,receipt FROM integrated_tool_receipt_history
+            WHERE owner_id=? AND campaign_id=? AND attempt_id=? AND operation_key=? ORDER BY rowid''',identity).fetchall()
+        entries=[(item[0],item[1]) for item in history]
+        if latest and not any(rid==latest.get('receipt_id') for rid,_ in entries):
+            entries.append((latest.get('receipt_id'),row['receipt']))
+        common=dict(tool_id=tool,mode=metadata.get('mode'),journal='integrated_action',
+                    operation_key_sha256=sha256(row['operation_key'].encode()).hexdigest())
+        for receipt_id,raw in entries:
+            try:
+                receipt=ToolReceipt.model_validate_json(raw)
+            except (ValueError,TypeError):
+                continue
+            if (receipt.receipt_id!=receipt_id or receipt.scope.mode!='live'
+                    or (receipt.scope.owner_id,receipt.scope.campaign_id,receipt.scope.attempt_id)!=identity[:3]
+                    or receipt.mode!=metadata.get('mode')
+                    or receipt.mode=='write' and receipt.operation_key!=identity[3]
+                    or receipt.request_fingerprint is not None and receipt.request_fingerprint!=row['request_digest']
+                    or not _display_safe(receipt.receipt_id) or not _display_safe(receipt.tool_call_id)):
+                continue
+            current=latest is not None and latest.get('receipt_id')==receipt_id
+            item=dict(common,receipt_id=receipt_id,tool_call_id=receipt.tool_call_id,status=receipt.outcome,
+                      source_id=f'action-receipt:{attempt_id}:{receipt_id}',current=current)
+            for key in ('reason','external_id','result'):
+                value=getattr(receipt,key)
+                if value is not None:
+                    if _display_safe(value):item[key]=value
+                    else:item[key+'_redacted']=True
+            if current:
+                item.update(reconcile_attempts=row.get('reconcile_attempts',0),
+                            reconciliation_pending=receipt.outcome=='unknown')
+                if row.get('reconcile_error') and _display_safe(row['reconcile_error']):
+                    item['reconcile_error']=row['reconcile_error']
+            result.append(item)
+        if latest is None:
+            item=dict(common,status='unknown',current=True,reconciliation_pending=True,
+                      reconcile_attempts=row.get('reconcile_attempts',0))
+            if row.get('reconcile_error') and _display_safe(row['reconcile_error']):item['reconcile_error']=row['reconcile_error']
+            result.append(item)
+    return result
+
+
+def action_receipt_source(db,actor,attempt_id,source_id):
+    # The receipt is visible only under its original owner/campaign/attempt;
+    # neither raw operation keys nor receipts from another attempt are accepted.
+    source=next((item for item in action_receipt_history(db,actor,attempt_id)
+                 if item.get('source_id')==source_id),None)
+    if source is None:
+        raise PermissionError('Недоступная квитанция операции')
+    return dict(kind='tool_receipt',source_id=source_id,attempt_id=attempt_id,tool=source)

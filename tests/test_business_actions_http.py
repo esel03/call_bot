@@ -250,3 +250,46 @@ class LiveHTTPActions(IsolatedAsyncioTestCase):
         self.assertEqual(result.outcome,'forbidden')
         self.assertEqual(self.counts(),(0,0))
         self.assertEqual(len(calls),2)
+
+    async def test_report_current_reconciliation_and_authorized_receipt_sources(self):
+        from agrobot.api_reports import Reports
+        effect=self.effect('lost-response',deadline=100)
+        first=await self.port.execute(effect)
+        self.assertEqual(first.outcome,'unknown')
+        self.case.observe('stock','Пусто',self.case.say('U1','Пусто'))
+        packet=self.case.close_line();self.assertEqual(self.case.take(),packet)
+        decision=self.case.finalize(packet)
+        before=self.case.db.execute('SELECT packet FROM reservation_progress').fetchone()[0]
+        self.assertEqual((await self.recover())['reconciled'],1)
+        report=Reports(self.path,self.scope.owner_id,dids=['out'],lines=['survey'],skills=['order'])
+        with report.db(True) as db:
+            # Register the published fixture in the editor's visible tree.
+            db.execute('INSERT OR IGNORE INTO manager_drafts VALUES(?,?,?,?)',
+                (self.scope.owner_id,self.scope.manager_id,self.view['manager_version'],json.dumps(self.view['profile'])))
+            db.execute('INSERT OR IGNORE INTO campaign_drafts VALUES(?,?,?,?,?)',
+                (self.scope.owner_id,self.scope.campaign_id,self.scope.manager_id,self.view['config_version'],json.dumps(self.view['blocks'])))
+            db.execute('INSERT OR IGNORE INTO web_campaigns VALUES(?,?,?,?)',
+                (self.scope.owner_id,self.scope.campaign_id,'Synthetic','blank'))
+        aid,cid=self.scope.attempt_id,self.scope.campaign_id
+        view=report.detail(cid,aid);history=view['action_receipt_history']
+        self.assertEqual([(r['status'],r['current']) for r in history],[('unknown',False),('succeeded',True)])
+        self.assertEqual(history[-1]['external_id'],'receipt-stable-key')
+        self.assertEqual(report.detail(cid,aid)['action_receipt_history'],history)
+        self.assertEqual(view['result']['decision_id'],decision['decision_id'])
+        for entry in history:
+            source=report.source(cid,aid,entry['source_id'])
+            self.assertEqual(source['tool'],entry);self.assertNotIn(SECRET,json.dumps(source))
+        with self.assertRaises(PermissionError):report.source(cid,'foreign-attempt',history[-1]['source_id'])
+        with self.assertRaises(PermissionError):report.source('foreign-campaign',aid,history[-1]['source_id'])
+        foreign=Reports(self.path,'foreign-owner')
+        with self.assertRaises(PermissionError):foreign.detail(cid,aid)
+        # Even old/foreign provider result bodies in the journal cannot export
+        # credentials through the read-only receipt view.
+        unsafe=first.model_copy(update={'receipt_id':uuid4().hex,'result':{'payload':SECRET}})
+        with closing(self.port.journal.connect()) as db,db:
+            db.execute('INSERT INTO integrated_tool_receipt_history VALUES (?,?,?,?,?,?)',
+                (unsafe.receipt_id,self.scope.owner_id,cid,aid,'stable-key',unsafe.model_dump_json()))
+        redacted=report.source(cid,aid,f'action-receipt:{aid}:{unsafe.receipt_id}')['tool']
+        self.assertTrue(redacted['result_redacted']);self.assertNotIn(SECRET,json.dumps(redacted))
+        after=self.case.db.execute('SELECT packet FROM reservation_progress').fetchone()[0]
+        self.assertEqual(before,after)
