@@ -61,7 +61,10 @@ def archive_csv(files):
         for name, csv in files.items():
             if not re.fullmatch(r'(?:contacts|table-[0-9a-f]+)\.csv', name):
                 raise ValueError('format: некорректное имя таблицы')
-            archive.writestr(name, csv.encode('utf-8-sig'))
+            # The same immutable snapshot must produce the same archive bytes.
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, csv.encode('utf-8-sig'))
     return buffer.getvalue()
 
 

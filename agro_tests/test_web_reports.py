@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from agrobot.api_reports import Reports
 from agrobot.evidence import bind_result, store_evidence
@@ -96,6 +97,10 @@ class Stage39ReportsTests(unittest.TestCase):
         selections = [('snapshot_version', json.loads(prior[0])['snapshot_version'])]
         reopened = Reports(self.path)
         self.assertEqual(reopened.export(self.cid, selections), prior)
+        with patch('zipfile.time.localtime', return_value=(2026, 12, 21, 12, 0, 0, 0, 0, 0)):
+            zipped = reopened.export(self.cid, selections + [('format', 'csv')])
+        with patch('zipfile.time.localtime', return_value=(2026, 12, 22, 12, 0, 0, 0, 0, 0)):
+            self.assertEqual(reopened.export(self.cid, selections + [('format', 'csv')]), zipped)
         with self.assertRaises(PermissionError):
             reopened.export(self.other, selections)
         with self.assertRaises(ValueError):
