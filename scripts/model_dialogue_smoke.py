@@ -31,13 +31,21 @@ class ObservedModel(LlamaCpp):
     def __init__(self, *args):
         super().__init__(*args)
         self.decisions = []
+        self.structured_decisions = []
+
+    async def _structured(self, payload, schema):
+        result = await super()._structured(payload, schema)
+        self.structured_decisions.append({'schema':schema.__name__, 'value':result.model_dump(mode='json')})
+        return result
 
     async def interpret_campaign(self, context, text, actions):
         started = perf_counter()
+        before = len(self.structured_decisions)
         result = await super().interpret_campaign(context, text, actions)
         self.decisions.append(dict(action=result.action, quote=result.quote, field=result.address.path() if result.address else None,
                                    facts=[fact.model_dump(mode='json') for fact in result.facts], tool_id=result.tool_id,
-                                   inputs=result.inputs, elapsed_ms=round((perf_counter()-started)*1000)))
+                                   inputs=result.inputs, target_quote=result.target_quote,
+                                   structured=self.structured_decisions[before:], elapsed_ms=round((perf_counter()-started)*1000)))
         return result
 
 
@@ -201,6 +209,21 @@ def configured_service_check(controller,capture,result):
     assert sum(r.mode=='write' and r.outcome=='succeeded' for r in capture.tool_receipts)==1
 
 
+def text_correction_controller(model):
+    blocks = equipment_blocks()
+    blocks['dialogue'] = {'role':'Диспетчер оборудования','goal':'Собрать заявки на обслуживание',
+                          'script':'Уточните оборудование по каждой позиции.'}
+    fields = blocks['schema']['fields'][0]['fields']
+    fields[0].update(question='Какое оборудование?', confirmation='none')
+    del fields[1:]
+    return make_controller(model,blocks)
+
+
+def text_correction_check(controller,capture,result):
+    assert [r['machine'].casefold() for r in capture.card['requests']]==['токарный станок','фрезерный станок'], capture.card
+    assert capture.status=='complete', capture.issues
+
+
 async def main(output):
     settings=Settings()
     async with httpx.AsyncClient() as client:
@@ -249,6 +272,10 @@ async def main(output):
             'Ошибся насчёт длительности первой позиции: семь часов.', 'Угу, семь часов, именно так.',
             'Забронируйте обслуживание, пожалуйста.', 'Согласен, оформляйте.', 'Благодарю, можем завершить разговор.'
         ],configured_service_check))
+        cases.append(await run_case(model,'ASR transcript and addressed text correction',text_correction_controller(model),[
+            'Трактор для ремонта.', 'Да, верно.', 'Фрезерный станок', 'На этом все.',
+            'Исправьте оборудование первой позиции на токарный станок.', 'На этом все.'
+        ],text_correction_check))
     report={'model':settings.llm_model,'cases':cases,'passed':all(c['passed'] for c in cases)}
     output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
     print(json.dumps({'passed':report['passed'],'cases':[{'name':c['name'],'passed':c['passed'],'error':c.get('error')} for c in cases]},ensure_ascii=False),flush=True)
