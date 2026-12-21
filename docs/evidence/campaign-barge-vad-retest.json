@@ -1,0 +1,30 @@
+{
+  "method": "Actual Chromium UI, synthetic microphone MediaStream to production PCM AudioWorklet, actual WebAudio energy at playback branch, real playback acknowledgements; digital browser device only",
+  "campaign": true,
+  "mode": "barge_in",
+  "samples": [
+    {
+      "trial": 1,
+      "latency_ms": 255.9,
+      "first_response_interrupted": true,
+      "new_playback_done": true,
+      "digital_silence_between_responses_ms": 1745
+    }
+  ],
+  "requested": 1,
+  "campaignId": "72c901c2824d47bfbe35e96f157d296c",
+  "attemptId": "f4f6abe2345541e4954151f7ab5f6c9b",
+  "postCall": {
+    "state": "done",
+    "providerValid": true,
+    "values": 1,
+    "transcripts": 2,
+    "observations": 1
+  },
+  "liveRuns": 0,
+  "completed": 1,
+  "p90_ms": 255.9,
+  "max_ms": 255.9,
+  "complete": true,
+  "deployed_revision": "b9101cbaf93cb2c4f4f2fb4862c54276b0c9752b"
+}

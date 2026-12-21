@@ -1,0 +1,173 @@
+{
+  "method": "Actual Chromium UI, synthetic microphone MediaStream to production PCM AudioWorklet, actual WebAudio energy at playback branch, real playback acknowledgements; digital browser device only",
+  "campaign": true,
+  "mode": "ordinary_turn",
+  "samples": [
+    {
+      "trial": 1,
+      "latency_ms": 985,
+      "playback_done": true
+    },
+    {
+      "trial": 2,
+      "latency_ms": 985,
+      "playback_done": true
+    },
+    {
+      "trial": 3,
+      "latency_ms": 995.1,
+      "playback_done": true
+    },
+    {
+      "trial": 4,
+      "latency_ms": 1005.2,
+      "playback_done": true
+    },
+    {
+      "trial": 5,
+      "latency_ms": 1005,
+      "playback_done": true
+    },
+    {
+      "trial": 6,
+      "latency_ms": 954.7,
+      "playback_done": true
+    },
+    {
+      "trial": 7,
+      "latency_ms": 1004.8,
+      "playback_done": true
+    },
+    {
+      "trial": 8,
+      "latency_ms": 954.8,
+      "playback_done": true
+    },
+    {
+      "trial": 9,
+      "latency_ms": 994.9,
+      "playback_done": true
+    },
+    {
+      "trial": 10,
+      "latency_ms": 995,
+      "playback_done": true
+    },
+    {
+      "trial": 11,
+      "latency_ms": 980.6,
+      "playback_done": true
+    },
+    {
+      "trial": 12,
+      "latency_ms": 984.7,
+      "playback_done": true
+    },
+    {
+      "trial": 13,
+      "latency_ms": 994.8,
+      "playback_done": true
+    },
+    {
+      "trial": 14,
+      "latency_ms": 1015,
+      "playback_done": true
+    },
+    {
+      "trial": 15,
+      "latency_ms": 996.8,
+      "playback_done": true
+    },
+    {
+      "trial": 16,
+      "latency_ms": 955,
+      "playback_done": true
+    },
+    {
+      "trial": 17,
+      "latency_ms": 994.6,
+      "playback_done": true
+    },
+    {
+      "trial": 18,
+      "latency_ms": 994.9,
+      "playback_done": true
+    },
+    {
+      "trial": 19,
+      "latency_ms": 985.4,
+      "playback_done": true
+    },
+    {
+      "trial": 20,
+      "latency_ms": 995,
+      "playback_done": true
+    },
+    {
+      "trial": 21,
+      "latency_ms": 954.9,
+      "playback_done": true
+    },
+    {
+      "trial": 22,
+      "latency_ms": 1005,
+      "playback_done": true
+    },
+    {
+      "trial": 23,
+      "latency_ms": 974.8,
+      "playback_done": true
+    },
+    {
+      "trial": 24,
+      "latency_ms": 975,
+      "playback_done": true
+    },
+    {
+      "trial": 25,
+      "latency_ms": 995,
+      "playback_done": true
+    },
+    {
+      "trial": 26,
+      "latency_ms": 1004.8,
+      "playback_done": true
+    },
+    {
+      "trial": 27,
+      "latency_ms": 994.9,
+      "playback_done": true
+    },
+    {
+      "trial": 28,
+      "latency_ms": 984.8,
+      "playback_done": true
+    },
+    {
+      "trial": 29,
+      "latency_ms": 964.9,
+      "playback_done": true
+    },
+    {
+      "trial": 30,
+      "latency_ms": 954.9,
+      "playback_done": true
+    }
+  ],
+  "requested": 30,
+  "campaignId": "6dc066135e4b44e88af15d7e745ad19d",
+  "attemptId": "bba6848976c8407bbf6fc56526184898",
+  "postCall": {
+    "state": "done",
+    "providerValid": true,
+    "values": 30,
+    "transcripts": 30,
+    "observations": 30
+  },
+  "liveRuns": 0,
+  "completed": 30,
+  "p90_ms": 1005,
+  "max_ms": 1015,
+  "complete": true,
+  "deployed_revision": "b9101cbaf93cb2c4f4f2fb4862c54276b0c9752b"
+}
