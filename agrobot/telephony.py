@@ -148,6 +148,12 @@ class AriAdapter:
                 or any(normalize_phone(did) != did for did in config['dids'])):
             raise ValueError('dids')
         self._dids = tuple(dict.fromkeys(config['dids']))
+        # Stock Asterisk frames do not contain event_id/sequence. The explicit
+        # local profile opts into content-addressed IDs from the authenticated
+        # subscription. External webhook inputs still require their own IDs.
+        self._native_event_ids = config.get('native_event_ids', False)
+        if type(self._native_event_ids) is not bool or self._native_event_ids and url.hostname != '127.0.0.1':
+            raise ValueError('native_event_ids requires a local trusted ARI subscription')
         self._stand = None
         if 'stand' in config:
             validate_stand(config['stand'])
@@ -495,6 +501,10 @@ class AriAdapter:
                 status = {'Ringing': 'ringing', 'Up': 'answered'}.get(state)
         elif kind == 'ChannelDestroyed':
             status = 'line_ended'
+        elif self._native_event_ids and kind == 'ChannelCreated':
+            status = 'dial_started'
+        elif self._native_event_ids and kind == 'StasisStart' and channel.get('state') == 'Up':
+            status = 'answered'
         else:
             return
         row = self._binding(line=channel['id'])
@@ -521,6 +531,31 @@ class AriAdapter:
                     'admission_version', 'claim_version', 'plan_version', 'snapshot_id'):
             if key in frame:
                 event[key] = frame[key]
+        if self._native_event_ids and 'event_id' not in event and 'sequence' not in event:
+            event['event_id'] = 'ari:' + event['frame_digest']
+            if row['status'] == 'queued' and event['status'] in ('ringing', 'answered', 'busy', 'no_answer',
+                                                                'rejected', 'failed', 'line_ended'):
+                # Native ARI may first report a bound channel at StasisStart.
+                # Its creationtime is a real observation of the attempt start.
+                creation = channel.get('creationtime')
+                if isinstance(creation, str):
+                    started = dict(event, status='dial_started', occurred_at=creation,
+                                   event_id=event['event_id'] + ':creation')
+                    started.pop('end_reason', None)
+                    self._persist(started, row)
+                    row = self._binding(line=channel['id']) or row
+            if event['status'] == 'line_ended' and row['status'] in ('dialing', 'ringing'):
+                # The final Q.850 cause from this one bound channel is direct
+                # telephony evidence. Only explicit standard causes classify a
+                # nonconnection; unknown causes leave the original reconcile path.
+                outcome = {17: 'busy', 18: 'no_answer', 19: 'no_answer', 21: 'rejected',
+                           1: 'failed', 3: 'failed', 27: 'failed', 34: 'failed', 38: 'failed',
+                           41: 'failed', 42: 'failed', 47: 'failed'}.get(frame.get('cause'))
+                if outcome:
+                    terminal = dict(event, status=outcome, event_id=event['event_id'] + ':cause')
+                    terminal.pop('end_reason', None)
+                    self._persist(terminal, row)
+                    row = self._binding(line=channel['id']) or row
         self._persist(event, row)
 
     def _subscribe(self, deadline):

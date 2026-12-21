@@ -13,13 +13,10 @@ from time import monotonic, monotonic_ns
 from typing import Callable
 from weakref import WeakSet
 
-from . import completion as finish, dispatch, operation_input, publication, qwen
-from .audio_pipeline import AudioPipeline, InferencePool
+from . import completion as finish, dispatch, operation_input, publication
 from .line_session_policy import LineApproval, LineIdentity, LinePolicy
 from .line_session_voice import LineFlow, conversation
-from .local_dialogue import DialogueSession, LocalLLM, LocalTTS
 from .media import ExternalMediaChannel, bind_media
-from .speech import GigaAMAdapter, LocalVAD, SpeechSession
 from .storage import handoff
 from .telephony import AriAdapter
 from .voice_completion import VoiceCompletion
@@ -46,6 +43,10 @@ async def _sleep(delay_ms):
 
 
 def _models(policy, pool, stt, llm, tts):
+    from . import qwen
+    from .audio_pipeline import InferencePool
+    from .local_dialogue import LocalLLM, LocalTTS
+    from .speech import GigaAMAdapter
     from .voice_experiment_models import WhisperPrefixes, _Piper
 
     _check(type(policy) is LinePolicy and type(pool) is InferencePool and not pool._closed
@@ -223,6 +224,10 @@ async def run_answered(db, actor, scope, *, line, channel, websocket, bridge_id,
     Neither callable comes from an HTTP body. Caller must release the physical
     bridge separately and handle missing/unknown line status through reconciliation.
     """
+    from .audio_pipeline import AudioPipeline
+    from .local_dialogue import DialogueSession
+    from .speech import LocalVAD, SpeechSession
+
     media = pipe = completion = None
     watchdog = None
     bound = False

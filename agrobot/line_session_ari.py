@@ -312,7 +312,8 @@ class MediaEndpoint:
             if not pending.finished.is_set():
                 pending.task.cancel()
 
-    async def run(self, offer, *, rights, permission, pool, stt, llm, tts, open_flow, dual=None):
+    async def run(self, offer, *, rights, permission, pool=None, stt=None, llm=None, tts=None,
+                  open_flow=None, dual=None, wiki_runtime=None):
         """Consume the exact locally prepared offer once, never auto-retry."""
         _check(type(offer) is MediaOffer and type(rights) is dispatch.LiveRights and callable(permission))
         who = offer.identity
@@ -326,7 +327,7 @@ class MediaEndpoint:
             _active.add(key)
         try:
             return await self._run(offer, db, line, control, actor, scope, rights, permission,
-                                   pool, stt, llm, tts, open_flow, dual)
+                                   pool, stt, llm, tts, open_flow, dual, wiki_runtime)
         except CleanupRequired:
             with handoff:
                 _uncertain[key] = offer, line._url, line.route
@@ -340,7 +341,7 @@ class MediaEndpoint:
                 _active.discard(key)
 
     async def _run(self, offer, db, line, control, actor, scope, rights, permission,
-                   pool, stt, llm, tts, open_flow, dual):
+                   pool, stt, llm, tts, open_flow, dual, wiki_runtime):
         who, policy = offer.identity, offer.policy
 
         def approve(identity):
@@ -349,18 +350,22 @@ class MediaEndpoint:
             _check(type(grant) is MediaApproval)
             return grant.checked(offer)
 
-        _models(policy, pool, stt, llm, tts)
-        _check(not stt.ready and not stt._audio and stt._stream_state == 'idle'
-               and stt._backend not in _recognizers)
+        if wiki_runtime is None:
+            _models(policy, pool, stt, llm, tts)
+            _check(not stt.ready and not stt._audio and stt._stream_state == 'idle'
+                   and stt._backend not in _recognizers)
+        else:
+            _check(callable(wiki_runtime))
         data, params, snapshot, current, plan = _basis(
             db, actor, scope, line, who.session_id, who.bridge_id, policy)
         _check(current == who)
         access = _Access(db, line, None, data, params, snapshot, who, policy, rights, approve)
         temp = _Temporary(access)
         temp.guard()
-        flow = open_flow(who, deepcopy(snapshot), deepcopy(plan))
-        _check(type(flow) is LineFlow)
-        flow.validate(who)
+        if wiki_runtime is None:
+            flow = open_flow(who, deepcopy(snapshot), deepcopy(plan))
+            _check(type(flow) is LineFlow)
+            flow.validate(who)
         waiting = _Waiting(asyncio.get_running_loop().create_future(), asyncio.Event(), asyncio.current_task())
 
         def existing(identity, view, checked):
@@ -382,6 +387,9 @@ class MediaEndpoint:
                     self._waiting = None
                 await temp.perform(temp.verify_pair)
                 await temp.perform(temp.join)
+            if wiki_runtime is not None:
+                await access.verify()
+                return await wiki_runtime(access, ws)
             return await run_answered(db, actor, scope, line=line, channel=channel, websocket=ws,
                                       bridge_id=who.bridge_id, session_id=who.session_id,
                                       rights=rights, policy=policy, pool=pool, stt=stt, llm=llm,

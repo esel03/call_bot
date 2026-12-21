@@ -192,9 +192,10 @@ def _finish_one(db, owner, *, dual=None):
 class LineEvents:
     """Supply as AriAdapter's on_event. Keep receiving after admission stops."""
 
-    def __init__(self, path, owner_id):
+    def __init__(self, path, owner_id, *, observer=None):
         self.path = _path(path)
         self.owner = owner_id
+        self.observer = observer
 
     def __call__(self, event):
         scope = event.get('scope') if isinstance(event, dict) else None
@@ -202,7 +203,10 @@ class LineEvents:
             return commands.forbidden()
         actor = dict(owner_id=self.owner, campaign_id=scope.get('campaign_id'))
         with closing(attempts.AttemptStore(self.path, now)) as store:
-            return store.on_call_event(actor, event)
+            receipt = store.on_call_event(actor, event)
+        if self.observer is not None and receipt.get('outcome') == 'applied':
+            self.observer(event, receipt)
+        return receipt
 
 
 class AutonomousQueue:
@@ -214,7 +218,7 @@ class AutonomousQueue:
     """
 
     def __init__(self, db_path, owner_id='local', *, enabled=False, adapters=(), limits=None,
-                 live=None, status_session=None, dual=None):
+                 live=None, status_session=None, dual=None, finish_one=None, before_step=None):
         self.path = _path(db_path)
         if not commands._id(owner_id) or type(enabled) is not bool:
             raise ValueError('owner_id/enabled')
@@ -237,6 +241,8 @@ class AutonomousQueue:
         self._process_results = enabled
         self._enabled = bool(enabled and self._adapters and self._limits and live is not None)
         self._dual = dual
+        self._finish_one = finish_one
+        self._before_step = before_step
         self._status_session = status_session
         self._recovered = {}
         self._restart_pending = {}
@@ -296,7 +302,12 @@ class AutonomousQueue:
             with closing(storage.connect(self.path)) as db:
                 if self._stop.is_set():
                     return dict(mode='stopped', receipt=None)
-                _finish_one(db, self.owner, dual=self._dual)
+                if self._before_step is not None:
+                    self._before_step(db)
+                if self._finish_one is not None:
+                    self._finish_one(db, self.owner)
+                else:
+                    _finish_one(db, self.owner, dual=self._dual)
             if not self._enabled or not any(a._controlled() and a._dids for a in self._adapters.values()):
                 return self.observe()
             # Later-stage recovery and its dependencies are optional for UI 38.

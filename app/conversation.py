@@ -49,11 +49,13 @@ class ActiveTurn:
 
 
 class ContinuousConversation:
-    def __init__(self, session: VoiceSession, detector: UtteranceDetector, emit: ContinuousEventSink, *, barge_in: bool = True):
+    def __init__(self, session: VoiceSession, detector: UtteranceDetector, emit: ContinuousEventSink, *,
+                 barge_in: bool = True, hooks=None):
         self.session = session
         self.detector = detector
         self.emit = emit
         self.barge_in = barge_in
+        self.hooks = hooks
         self.active: ActiveTurn | None = None
         self.next_id = 1
         self.retired: set[asyncio.Task] = set()
@@ -98,8 +100,14 @@ class ContinuousConversation:
         if turn.task and not turn.task.done():
             turn.task.cancel()
             self.retired.add(turn.task)
-        async with self.send_lock:
-            await self.emit(turn.id, TurnCancelledEvent(heard_text=turn.heard_text))
+        # Keep the transport cancellation ahead of application housekeeping: a
+        # revoked model call or persistence step must not delay audio flush.
+        try:
+            async with self.send_lock:
+                await self.emit(turn.id, TurnCancelledEvent(heard_text=turn.heard_text))
+        finally:
+            if self.hooks is not None:
+                await self.hooks.interrupt(turn.id, turn.heard_text)
 
     async def _start(self, *, recording: bool) -> ActiveTurn:
         await self._interrupt()
@@ -108,6 +116,26 @@ class ContinuousConversation:
         self.active = turn
         await self._send(turn, TurnStartedEvent(mode="voice" if recording else "text"))
         return turn
+
+    async def start(self):
+        """The outbound business call can start with speech without a synthetic user turn."""
+        if self.hooks is None or self.next_id != 1 or self.active is not None:
+            raise RuntimeError("Conversation already started or greeting unavailable")
+        turn = await self._start(recording=False)
+        self._launch(turn, self._greeting(turn))
+
+    async def _greeting(self, turn: ActiveTurn):
+        try:
+            reply = await self.hooks.greeting(turn.id)
+            if self.active is turn:
+                await self.session.speak(reply, lambda event: self._send(turn, event))
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Conversation greeting failed")
+            await self._send(turn, ErrorEvent(message="Не удалось начать голосовой диалог."))
+        finally:
+            await self.session.finish_turn(lambda event: self._send(turn, event))
 
     async def feed(self, chunk: PCMInputChunk):
         # A turn being planned, synthesized, or played can be interrupted.
@@ -144,12 +172,16 @@ class ContinuousConversation:
         elif isinstance(event, SegmentPlayedEvent):
             if event.index == turn.played + 1 and event.index in turn.complete_segments:
                 turn.played = event.index
+                if self.hooks is not None:
+                    await self.hooks.segment_played(turn.id, event.index, turn.heard_text)
         elif isinstance(event, PlaybackDoneEvent) and turn.server_done:
             if turn.complete_segments and turn.played != max(turn.complete_segments):
                 return
             if turn.question and turn.answer:
                 self.session.remember(turn.question, turn.answer)
             self.active = None
+            if self.hooks is not None:
+                await self.hooks.playback_done(turn.id, turn.heard_text)
 
     async def _voice(self, turn: ActiveTurn):
         try:
@@ -183,9 +215,15 @@ class ContinuousConversation:
             await asyncio.gather(*(asyncio.shield(task) for task in tuple(self.retired)), return_exceptions=True)
         if self.active is not turn:
             return
-        await self.session.process(utterance, lambda event: self._send(turn, event), stream_audio=True, playback_tracking=True)
+        if self.hooks is None:
+            await self.session.process(utterance, lambda event: self._send(turn, event), stream_audio=True, playback_tracking=True)
+        else:
+            with self.hooks.bind_turn(turn.id):
+                await self.session.process(utterance, lambda event: self._send(turn, event), stream_audio=True,
+                                           playback_tracking=True)
 
     async def close(self):
+        turn = self.active
         self.active = None
         tasks = tuple(self.jobs)
         for task in tasks:
@@ -193,3 +231,5 @@ class ContinuousConversation:
                 task.cancel()
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
+        if turn is not None and self.hooks is not None:
+            await self.hooks.interrupt(turn.id, turn.heard_text)

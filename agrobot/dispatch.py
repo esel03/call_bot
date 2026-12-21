@@ -250,6 +250,8 @@ def _publication(db, scope, snapshot, params, contact, live, did_error, *, reser
             if number != normalize_phone(number):
                 return 'invalid_phone'
         rights = live(scope.copy())
+        if 'allowed_targets' in rights and contact['phone_e164'] not in rights['allowed_targets']:
+            return 'target_not_permitted'
     except (ValueError, KeyError, OSError):
         return 'unconfirmed'
     return check_publication(db, scope['owner_id'], view, kb_versions, rights, did_error=did_error)

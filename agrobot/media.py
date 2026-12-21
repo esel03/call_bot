@@ -97,7 +97,7 @@ def _start(text):
     return fields
 
 
-async def bind_media(websocket, session_id, channel, *, supports_flush, wait_empty=None):
+async def bind_media(websocket, session_id, channel, *, supports_flush, wait_empty=None, on_control=None):
     """Match the accepted socket to the ARI ExternalMedia response before output."""
     wire = MediaWebSocket(websocket, wait_empty=wait_empty)
     try:
@@ -113,6 +113,7 @@ async def bind_media(websocket, session_id, channel, *, supports_flush, wait_emp
         session = MediaSession(session_id, wire, SLIN16, supports_flush=supports_flush,
                                passthrough=False)
         session._started = True
+        session._on_control = on_control
         session._control = channel.control
         channel.control.register(channel, session)
         return session
@@ -153,6 +154,7 @@ class MediaSession:
         self._owner = None
         self._close_pipeline = None
         self._reading = False
+        self._on_control = None
         self.received_ms = None
         self.diagnostics = []
 
@@ -234,6 +236,8 @@ class MediaSession:
                     await self.close()
                     raise
                 self._started = True
+            elif self._on_control is not None:
+                self._on_control(message)
         raise ConnectionError('Media session closed')
 
     def _allowed(self, response_id, epoch):

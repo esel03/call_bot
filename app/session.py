@@ -93,20 +93,8 @@ class VoiceSession:
             if not playback_tracking:
                 self.remember(question.text, reply.text)
             await progress("synthesizing")
-            speech_request = SpeechRequest(text=reply.text)
-            if stream_audio:
-                if not isinstance(self.services.tts, StreamingSpeechSynthesizer):
-                    raise ModuleError(Component.TTS, ErrorCode.UNAVAILABLE)
-                await emit(AudioStartEvent())
-                try:
-                    await self._stream_pcm(speech_request, emit, index=1 if playback_tracking else None)
-                finally:
-                    await emit(AudioEndEvent())
-            else:
-                audio = require_result(
-                    await self.services.tts.synthesize(speech_request), OutputAudio, Component.TTS,
-                )
-                await emit(audio)
+            await self.speak(reply, emit, stream_audio=stream_audio, playback_tracking=playback_tracking,
+                             announce=False)
         except ModuleError as error:
             logger.warning("Conversation provider failure at %s: %s", stage, error)
             if stage == "synthesizing" and error.component != Component.TTS:
@@ -117,6 +105,27 @@ class VoiceSession:
             await emit(ErrorEvent(message=failure_message(stage)))
         finally:
             await self.finish_turn(emit)
+
+    async def speak(self, reply: DialogueReply, emit: EventSink, *, stream_audio: bool = True,
+                    playback_tracking: bool = True, announce: bool = True):
+        """Use the same synthesis pipeline for a reply or outbound greeting."""
+        if announce:
+            await emit(AnswerEvent(text=reply.text, sources=reply.sources))
+            await emit(StatusEvent(state="synthesizing"))
+        speech_request = SpeechRequest(text=reply.text)
+        if stream_audio:
+            if not isinstance(self.services.tts, StreamingSpeechSynthesizer):
+                raise ModuleError(Component.TTS, ErrorCode.UNAVAILABLE)
+            await emit(AudioStartEvent())
+            try:
+                await self._stream_pcm(speech_request, emit, index=1 if playback_tracking else None)
+            finally:
+                await emit(AudioEndEvent())
+        else:
+            audio = require_result(
+                await self.services.tts.synthesize(speech_request), OutputAudio, Component.TTS,
+            )
+            await emit(audio)
 
     async def _stream_pcm(self, request: SpeechRequest, emit: EventSink, *, index: int | None = None):
         tts = self.services.tts
