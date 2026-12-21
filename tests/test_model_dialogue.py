@@ -202,3 +202,29 @@ class CampaignIntentRecoveryTests(unittest.IsolatedAsyncioTestCase):
             ('answer','collect','chat','clarify','read'))
         self.assertEqual(proposal.action, 'read')
         self.assertEqual(proposal.inputs, {'query':'регламент'})
+
+    async def test_enum_extraction_is_constrained_by_configured_options_and_empty_assent_continues(self):
+        scope, snapshot = example()
+        blocks = deepcopy(snapshot.blocks)
+        blocks['schema'] = {'fields':[{'key':'supply','type':'enum','label':'Наличие материала',
+            'options':['доступен','отсутствует'],'ask_in_call':True, 'question':'Что есть в наличии?'}]}
+        blocks['funnel'] = {'stages':['new']}
+        controller = ModelDialogueController(snapshot.model_copy(update={'blocks':blocks}), scope)
+        await controller.on_delivery((await controller.start_call()).response_id)
+        model = LlamaCpp(None, Settings(), SimpleNamespace(load=lambda _stage: 'fixture'))
+
+        async def structured(payload, schema):
+            if schema is CampaignTurnPlan:
+                return schema(action='collect', reply='', tool_id='', inputs={})
+            cell_schema = payload['response_format']['schema']['properties']['cells']['properties']['a1']
+            self.assertEqual(cell_schema['anyOf'][1]['properties']['value']['enum'], ['доступен','отсутствует'])
+            statement = json.loads(payload['messages'][1]['content'])['text']
+            cell = {'quote':'Медь','value':'доступен'} if statement=='Медь.' else {'quote':'','value':None}
+            return schema(cells={'a1':cell}, target_quote='')
+
+        model._structured = structured
+        proposal = await model.interpret_campaign(controller._context(), 'Медь.', ('collect','chat','clarify'))
+        self.assertEqual(proposal.facts[0].value, 'доступен')
+        proposal = await model.interpret_campaign(controller._context(), 'Продолжайте.', ('collect','chat','clarify'))
+        self.assertEqual(proposal.action, 'chat')
+        self.assertFalse(proposal.facts)
