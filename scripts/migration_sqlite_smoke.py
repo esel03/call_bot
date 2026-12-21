@@ -5,6 +5,11 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import sqlite3
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from agrobot.api_reports import Reports
 from agrobot.storage import connect
