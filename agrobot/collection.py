@@ -24,6 +24,26 @@ _GREET = {'начать', 'начнем', 'здравствуйте', 'добр�
 _TABLE = 'array<object>'
 
 
+def collection_routes(blocks):
+    """Validate declarative conditional collection without depending on an industry."""
+    routes = blocks['dialogue'].get('collection_routes', [])
+    fields = {field['key']: field for field in blocks['schema']['fields']}
+    if type(routes) is not list or len(routes) > 32:
+        raise ValueError('dialogue.collection_routes')
+    for route in routes:
+        if type(route) is not dict or 'when' not in route or set(route) - {'when', 'skip_tables', 'request_callback'}:
+            raise ValueError('dialogue.collection_routes')
+        funnel._validate_condition(fields, route['when'])
+        tables = route.get('skip_tables', [])
+        if (type(tables) is not list or
+                any(type(key) is not str or fields.get(key, {}).get('type') != _TABLE for key in tables) or
+                len(set(tables)) != len(tables)):
+            raise ValueError('dialogue.collection_routes.skip_tables')
+        if type(route.get('request_callback', False)) is not bool:
+            raise ValueError('dialogue.collection_routes.request_callback')
+    return deepcopy(routes)
+
+
 def _questions(fields):
     return [f for f in fields if f.get('ask_in_call') and f['type'] != _TABLE]
 

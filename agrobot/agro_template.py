@@ -72,6 +72,10 @@ def _dialogue() -> dict:
         knowledge_base=('Культуры и цены — только из опубликованного справочника кампании. '
                         'Справочная цена не заменяет предложение хозяйства. '
                         'Самовывоз и доставка — разные условия отгрузки.'),
+        collection_routes=[
+            dict(when=dict(field='stock', op='eq', value='нет'), skip_tables=['offers']),
+            dict(when=dict(field='stock', op='eq', value='позже'), skip_tables=['offers'], request_callback=True),
+        ],
         source_id='prices',
         mode='LOCAL_ONLY',
         individual_required=False,
