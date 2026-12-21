@@ -10,7 +10,7 @@
 | B02 — конфигурация | `agrobot/api_campaigns.py`, `drafts.py`, `publication.py`; `CampaignSnapshot`, `SessionOpened`. Публикация фиксирует версию сценария, schema, прав, знаний и voice profile. |
 | B03 — storage/contacts | `agrobot/storage.py`, `migration.py`, `imports.py`, `phones.py`, `refusals.py`, `evidence.py`; SQLite, проверка версии, owner scope и стабильные ссылки на материал. |
 | B04 — планирование и телефония | `agrobot/attempts.py`, `scheduler.py`, `dispatch.py`, `commands.py`, `autonomous_live.py`; `integration/telephony.py` подключает live executor и ARI. |
-| B05 — бизнес-диалог | `integration/dialogue.py` — `DialogueController`, `app/llm.py` — GigaChat4. Контроллер принимает `FinalTranscript`, выдаёт `DialogueEffect` и фиксирует проверяемые `Observation`. |
+| B05 — бизнес-диалог | `integration/model_dialogue.py` — `ModelDialogueController`, `app/llm.py` — GigaChat4, `integration/dialogue.py` — бизнес-состояние. Модель определяет намерение и формулирует реплики, контроллер принимает `FinalTranscript`, выдаёт `DialogueEffect` и фиксирует проверяемые `Observation`. |
 | B06 — знания и внешние инструменты | `integration/actions.py` — `CampaignActions`, `ActionJournal`; валидаторы и поисковые примитивы в `agrobot/tools.py`, `knowledge.py`, `source_lookup.py`. Разрешения, deadline, согласие, idempotency key и `ToolReceipt` связываются со scope и версией публикации. |
 | B07 — voice и media | `app/conversation.py`, `turn_detector.py`, `vad.py`, `stt.py`, `speechkit_tts.py`, `pcm.py`; `integration/voice.py`, `media.py`. Единый контроллер через `BusinessBackend` и `BusinessConversation` использует Qwen3-ASR, Silero, SpeechKit. SIP-адаптер преобразует slin16/PCM и управляет отменой/epoch воспроизведения. |
 | B08 — Post-Call | `integration/postcall_models.py`, `postcall.py`, `postcall_merge.py`, `extraction.py`. `AttemptFinished`, долговечный job, `DeepSeekExtractor`, проверка `ExtractionProposal`, `BusinessDecision` и `DecisionReceipt`; результат и разрешённое следующее действие применяются согласованно. |
@@ -29,7 +29,7 @@ flowchart TD
   WEB[Campaign browser test] --> OPEN
   SIP --> VOICE[Wiki ContinuousConversation / VAD / STT / TTS]
   WEB --> VOICE
-  OPEN --> CTRL[DialogueController / GigaChat4]
+  OPEN --> CTRL[ModelDialogueController / GigaChat4]
   VOICE <--> CTRL
   CTRL <--> TOOLS[CampaignActions / ActionJournal]
   CTRL --> SEAL[DialogueCapture / AttemptFinished]

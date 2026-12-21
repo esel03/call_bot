@@ -83,8 +83,14 @@ def _verification(policy):
 def validate_tool(tool):
     if not isinstance(tool, dict):
         raise ValueError('actions.tools')
+    description = tool.get('description', '')
+    if not isinstance(description, str) or len(description) > 1000 or '\0' in description:
+        raise ValueError('actions.tools.description: описание инструмента')
+    label = tool.get('label', '')
+    if not isinstance(label, str) or len(label) > 128 or (label and not label.isprintable()):
+        raise ValueError('actions.tools.label: название для диалога')
     if tool.get('kind') == 'knowledge':
-        if (tool.keys() != {'id', 'skill', 'kind', 'mode', 'inputs', 'lookup'}
+        if (tool.keys() - {'description', 'label'} != {'id', 'skill', 'kind', 'mode', 'inputs', 'lookup'}
                 or not all(_name(tool[key]) for key in ('id', 'skill'))):
             raise ValueError('actions.tools.knowledge')
         validate_lookup(tool)
@@ -92,7 +98,7 @@ def validate_tool(tool):
     for field in _FIELDS:
         if field not in tool:
             raise ValueError(f'actions.tools.{field}')
-    if tool.keys() - set(_FIELDS) - {'verification', 'lookup'}:
+    if tool.keys() - set(_FIELDS) - {'verification', 'lookup', 'description', 'label'}:
         raise ValueError('actions.tools: неизвестное поле')
     for field in ('id', 'skill', 'success_status'):
         value = tool[field]

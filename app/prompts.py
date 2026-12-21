@@ -10,7 +10,7 @@ class Prompts:
     def load(self, stage: PromptStage) -> str:
         # Read on every turn so the developer can change the topic without a restart.
         try:
-            names = (f"{stage}.md",) if stage.startswith("campaign_") else ("assistant.md", "topic.md", f"{stage}.md")
+            names = (f"{stage}.md",) if stage.startswith("campaign_") or stage == "standalone_reply" else ("assistant.md", "topic.md", f"{stage}.md")
             sections = [
                 (self.directory / name).read_text(encoding="utf-8")
                 for name in names

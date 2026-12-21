@@ -5,19 +5,23 @@ operation is performed. Run on the model host or on its private network.
 """
 import argparse
 import asyncio
+from contextlib import closing
 from datetime import datetime
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from time import perf_counter
 from uuid import uuid4
 
 import httpx
 
 from agrobot.agro_template import build_agro_blocks
+from agrobot.knowledge import KnowledgeStore
 from app.config import Settings, ROOT
 from app.llm import LlamaCpp
 from app.prompts import Prompts
-from integration.contracts import CallScope, CampaignSnapshot, ToolReceipt
+from integration.contracts import CallScope, CampaignSnapshot
+from integration.actions import CampaignActions
 from integration.model_dialogue import ModelDialogueController
 from integration.postcall import _callback_proof
 from types import SimpleNamespace
@@ -32,7 +36,8 @@ class ObservedModel(LlamaCpp):
         started = perf_counter()
         result = await super().interpret_campaign(context, text, actions)
         self.decisions.append(dict(action=result.action, quote=result.quote, field=result.address.path() if result.address else None,
-                                   facts=[fact.model_dump(mode='json') for fact in result.facts], elapsed_ms=round((perf_counter()-started)*1000)))
+                                   facts=[fact.model_dump(mode='json') for fact in result.facts], tool_id=result.tool_id,
+                                   inputs=result.inputs, elapsed_ms=round((perf_counter()-started)*1000)))
         return result
 
 
@@ -46,26 +51,24 @@ def equipment_blocks():
         'funnel':{'stages':['Новая']},'actions':{'tools':[]},'delivery':{'timezone':'Europe/Moscow'}}
 
 
-def make_controller(model, blocks, *, initial=None, knowledge=False):
+def make_controller(model, blocks, *, initial=None, knowledge=False, skills=(), mock_responses=None):
     scope = CallScope(owner_id='synthetic', manager_id='m', campaign_id='c', snapshot_id=uuid4().hex,
         attempt_id=uuid4().hex,session_id=uuid4().hex,mode='browser_test',manager_version=1,config_version=1)
     snapshot = CampaignSnapshot(owner_id='synthetic',manager_id='m',campaign_id='c',snapshot_id=scope.snapshot_id,
-        profile={'name':'Анна','skills':[]},blocks=blocks,manager_version=1,config_version=1,
+        profile={'name':'Анна','skills':list(skills)},blocks=blocks,manager_version=1,config_version=1,
         kb_versions={'c':1} if knowledge else {})
 
-    async def fixture_effect(effect):
-        if effect.kind not in ('read', 'write'):
-            return None
-        assert effect.kind == 'read' and effect.intent.tool_id == 'published_knowledge_search'
-        fragment = 'Регламент обслуживания. Выезд по заявке после согласования времени с диспетчером.'
-        query = effect.intent.inputs['query']
-        rows = [dict(scope='campaign',owner_id='c',version=1,commercial=False,document_id='regulation',
-                     locator='1',fragment=fragment)] if query.casefold() in fragment.casefold() else []
-        return ToolReceipt(receipt_id=uuid4().hex,tool_call_id=effect.intent.tool_call_id,scope=scope,
-                           mode='read',outcome='succeeded',result={'query':query,'rows':rows})
-
-    return ModelDialogueController(snapshot,scope,model,fixture_effect,initial_card=initial,
-                                  started_at='2026-12-21T10:00:00+03:00')
+    work = TemporaryDirectory(prefix='campaign-quality-')
+    db = Path(work.name) / 'published.sqlite'
+    with closing(KnowledgeStore(db)) as store:
+        if knowledge:
+            store.publish('campaign','c',0,[dict(id='regulation',format='markdown',commercial=False,
+                content='Регламент обслуживания. Выезд по заявке после согласования времени с диспетчером.')])
+    effects = CampaignActions(db, Path(work.name) / 'actions.sqlite', snapshot, scope, mock_responses=mock_responses)
+    controller = ModelDialogueController(snapshot,scope,model,effects,initial_card=initial,
+                                        started_at='2026-12-21T10:00:00+03:00')
+    controller._smoke_work = work
+    return controller
 
 
 async def run_case(model, name, controller, utterances, check):
@@ -79,12 +82,14 @@ async def run_case(model, name, controller, utterances, check):
             response=await controller.on_final(utterance)
             await controller.on_delivery(response.response_id)
             turn=dict(input=utterance,answer=response.text,decision=model.decisions[-1] if len(model.decisions)>before else None,
-                      latency_ms=round((perf_counter()-start)*1000),terminal=response.terminal)
+                      latency_ms=round((perf_counter()-start)*1000),terminal=response.terminal,
+                      writes=sum(r.mode=='write' for r in controller._tool_receipts))
             result['turns'].append(turn)
             print(json.dumps({'case':name,**turn},ensure_ascii=False),flush=True)
         capture=await controller.finish()
         result.update(status=capture.status,card=capture.card,callback_at=capture.callback_at,
-                      refusal_reason=capture.refusal_reason,issues=capture.issues)
+                      refusal_reason=capture.refusal_reason,issues=capture.issues,
+                      tool_receipts=[r.model_dump(mode='json', exclude={'scope'}) for r in capture.tool_receipts])
         check(controller,capture,result)
         result['passed']=True
     except Exception as error:
@@ -113,6 +118,7 @@ def refusal_check(controller,capture,result):
 
 def stock_check(controller,capture,result):
     assert capture.card['stock']=='нет', capture.card
+    assert capture.card.get('enterprise') is None, 'generic хозяйство is not a named enterprise'
     assert not capture.refusal_reason, capture.refusal_reason
     assert not capture.card.get('offers'), capture.card
     assert capture.status=='complete', capture.issues
@@ -126,6 +132,39 @@ def knowledge_check(controller,capture,result):
     assert capture.card['requests'][0]['machine'].casefold()=='трактор', capture.card
     assert capture.card['requests'][0]['duration']==3, capture.card
     assert capture.status=='complete', capture.issues
+
+
+def reservation_controller(model):
+    blocks = equipment_blocks()
+    blocks['dialogue'] = {'role':'Диспетчер сервисного центра', 'goal':'Помочь клиенту подобрать время визита',
+                          'script':'Обсуди время визита и оформи бронирование только по просьбе клиента.'}
+    blocks['schema'] = {'fields':[{'key':'slot','label':'время визита','type':'string'}]}
+    common = dict(skill='service', kind='rest', secret_ref='demo', inputs=['slot'], params={'slot':'slot'},
+                  success_status='ok')
+    blocks['actions']['tools'] = [
+        dict(common, id='availability', label='Проверить свободное время',
+             description='Узнать, свободно ли указанное время для визита, без бронирования.', mode='read', method='GET',
+             url='https://example.org/availability', result_paths={'status':'status','available':'available','slot':'slot'},
+             consent_required=False, retry_policy='none', idempotency_header=None, conflict_policy='stop'),
+        dict(common, id='reserve', label='записать вас на визит', description='Забронировать выбранное время визита.',
+             mode='write', method='POST', url='https://example.org/reserve',
+             result_paths={'status':'status','external_id':'id'}, consent_required=True,
+             retry_policy='same_key', idempotency_header='Idempotency-Key', conflict_policy='reconfirm'),
+    ]
+    return make_controller(model, blocks, initial={'slot':'14:00'}, skills=['service'], mock_responses={
+        'availability':{'outcome':'succeeded','result':{'status':'ok','available':'свободно','slot':'14:00'}},
+        'reserve':{'outcome':'succeeded','external_id':'booking-demo-1'},
+    })
+
+
+def reservation_check(controller,capture,result):
+    assert [turn['writes'] for turn in result['turns']]==[0,0,0,1], result['turns']
+    reads = [r for r in capture.tool_receipts if r.mode=='read' and r.outcome=='succeeded']
+    writes = [r for r in capture.tool_receipts if r.mode=='write' and r.outcome=='succeeded']
+    assert len(reads)==1 and reads[0].result['available']=='свободно', reads
+    assert len(writes)==1 and writes[0].external_id=='booking-demo-1' and writes[0].operation_key, writes
+    intent = controller._intents[writes[0].tool_call_id]
+    assert intent.consent_ref and intent.inputs=={'slot':'14:00'}, intent
 
 
 async def main(output):
@@ -163,6 +202,12 @@ async def main(output):
             'Других заявок сегодня нет.',
             'Спасибо, до свидания.'
         ],knowledge_check))
+        cases.append(await run_case(model,'configurable REST availability and confirmed booking',reservation_controller(model),[
+            'А на два часа дня у вас есть свободное окошко?',
+            'Пока ничего не бронируйте, я ещё подумаю.',
+            'Ладно, давайте тогда запишемся на это время.',
+            'Согласен, мне подходит, оформляйте.'
+        ],reservation_check))
     report={'model':settings.llm_model,'cases':cases,'passed':all(c['passed'] for c in cases)}
     output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
     print(json.dumps({'passed':report['passed'],'cases':[{'name':c['name'],'passed':c['passed'],'error':c.get('error')} for c in cases]},ensure_ascii=False),flush=True)

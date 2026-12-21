@@ -127,10 +127,10 @@ async def campaign_run(profile):
         print(json.dumps(report,ensure_ascii=False),flush=True)
 
 
-async def wiki_run():
+async def standalone_run():
     async with websockets.connect(WS_BASE + '/ws', max_size=16000000) as socket:
         assert json.loads(await socket.recv())['type']=='ready'
-        await socket.send('Кто был первым космонавтом?')
+        await socket.send('Здравствуйте! Как нам лучше начать разговор?')
         answer, sources, audio = '', [], 0
         async with asyncio.timeout(90):
             while True:
@@ -140,12 +140,12 @@ async def wiki_run():
                 if event['type']=='error': raise RuntimeError(event.get('message'))
                 if event['type']=='answer': answer=event['text']; sources=event['sources']
                 if event['type']=='turn_done': break
-        print(json.dumps({'profile':'wiki_qa','answer_chars':len(answer),'sources':len(sources),'wav_bytes':audio},ensure_ascii=False))
-        assert answer and sources and audio, 'Wiki Q&A answer, citations or TTS missing'
+        print(json.dumps({'profile':'standalone_voice','answer_chars':len(answer),'sources':len(sources),'wav_bytes':audio},ensure_ascii=False))
+        assert answer and not sources and audio, 'Standalone conversation or TTS missing'
 
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('--profile', choices=('dnc','agro','wiki'),default='dnc')
+    parser.add_argument('--profile', choices=('dnc','agro','voice','wiki'),default='dnc')
     options=parser.parse_args()
-    asyncio.run(wiki_run() if options.profile=='wiki' else campaign_run(options.profile))
+    asyncio.run(standalone_run() if options.profile in ('voice','wiki') else campaign_run(options.profile))

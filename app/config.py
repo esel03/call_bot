@@ -45,8 +45,6 @@ class Settings(BaseSettings):
     llm_api_url: str = "http://127.0.0.1:8080/v1"
     llm_model: str = "gigachat4"
     llm_timeout: float = Field(default=180, gt=0)
-    wiki_user_agent: str = "WikiVoice/0.1 (local interactive Wikipedia reader)"
-    wiki_timeout: float = Field(default=12, gt=0)
     max_audio_bytes: int = Field(default=MAX_INPUT_BYTES, gt=44, le=MAX_INPUT_BYTES)
     max_question_chars: int = Field(default=MAX_QUESTION_CHARS, gt=0, le=MAX_QUESTION_CHARS)
     history_turns: int = Field(default=12, gt=0)

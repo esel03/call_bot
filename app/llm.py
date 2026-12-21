@@ -42,14 +42,18 @@ class CampaignTurnPlan(ContractModel):
                     'confirm', 'decline', 'close_table', 'select_option', 'chat', 'busy',
                     'refusal_do_not_call', 'skip', 'collect']
     reply: Annotated[str, Field(max_length=1000)]
-    tool_id: str | None = None
-    inputs: dict[str, str | int | float | bool | None] = Field(default_factory=dict)
+    tool_id: str
+    inputs: dict[str, str | int | float | bool | None]
     option_index: Annotated[int, Field(ge=1, le=50)] | None = None
 
 
 class CampaignExtraction(ContractModel):
     cells: dict[str, CampaignWireCell]
     target_quote: str
+
+
+class CampaignSearchQuery(ContractModel):
+    query: Annotated[str, Field(min_length=1, max_length=200)]
 
 
 class CampaignReply(ContractModel):
@@ -251,7 +255,8 @@ class LlamaCpp:
             row = (context['card'] if address.table_key is None else
                    next(r for r in context['card'][address.table_key] if r['item_id'] == address.item_id))
             descriptor = dict(label, ref=aliases[label['ref']], value=row.get(address.field_key),
-                              type=spec['type'], field_key=address.field_key, ask_in_call=spec.get('ask_in_call', False))
+                              type=spec['type'], field_key=address.field_key, ask_in_call=spec.get('ask_in_call', False),
+                              required_before_call=spec.get('required_before_call', False))
             for key in ('unit', 'options', 'question', 'unit_aliases'):
                 if key in spec:
                     descriptor[key] = spec[key]
@@ -281,6 +286,7 @@ class LlamaCpp:
             compact['pending_confirmation'] = pending
         schema = CampaignTurnPlan.model_json_schema()
         schema['properties']['action']['enum'] = list(allowed_effects)
+        schema['properties']['tool_id']['enum'] = ['', *[tool['id'] for tool in compact['supported_actions']]]
         plan = await self._structured(self._campaign_payload('campaign_plan', schema,
             {'context': compact, 'text': text}, max_tokens=260), CampaignTurnPlan)
         with http_boundary(Component.LLM):
@@ -292,6 +298,7 @@ class LlamaCpp:
                 current = (compact.get('current_question') or {}).get('address_ref')
                 current_address = addresses.get(current)
                 eligible = [d for d in compact_labels if d['value'] is None and
+                    (not d['required_before_call'] or d['ref']==current) and
                     (not current_address or not current_address.item_id or
                      not addresses[d['ref']].item_id or addresses[d['ref']].item_id == current_address.item_id)]
             if not eligible:
@@ -334,8 +341,21 @@ class LlamaCpp:
                 return SemanticProposal(action=plan.action, address=fact.address, quote=fact.quote, value=fact.value,
                     target_quote=extraction.target_quote, reply=plan.reply)
         quote = (datetime_quote(text) or '') if plan.action == 'callback' else text
-        return SemanticProposal(action=plan.action, quote=quote, tool_id=plan.tool_id or None,
-                                inputs=plan.inputs, reply=plan.reply, option_index=plan.option_index)
+        tool_id, inputs = plan.tool_id or None, plan.inputs
+        if plan.action in ('read','prepare_write'):
+            mode = 'read' if plan.action=='read' else 'write'
+            available = [tool for tool in compact['supported_actions'] if tool['mode']==mode]
+            if tool_id is None and len(available)==1:
+                tool_id = available[0]['id']
+            if tool_id == 'published_knowledge_search':
+                # The Wiki search model formulates a standalone request instead
+                # of requiring the question verbatim to occur in a document.
+                query = await self._structured(self._campaign_payload('campaign_search',
+                    CampaignSearchQuery.model_json_schema(), {'question':text,'history':history},
+                    max_tokens=80), CampaignSearchQuery)
+                inputs = {'query':query.query.strip()}
+        return SemanticProposal(action=plan.action, quote=quote, tool_id=tool_id,
+                                inputs=inputs, reply=plan.reply, option_index=plan.option_index)
 
     async def compose_campaign_reply(self, context: dict, outcome: str, required_text: str = '') -> str:
         """Let the language model verbalize the already verified business outcome."""
@@ -348,6 +368,12 @@ class LlamaCpp:
                                         if h.get('speaker') == 'contact'), '')}
         payload = self._campaign_payload('campaign_reply', CampaignReply.model_json_schema(),
             {'context': context, 'authoritative_outcome': outcome, 'required_text': required_text}, max_tokens=300)
+        return (await self._structured(payload, CampaignReply)).text.strip()
+
+    async def converse(self, request: DialogueRequest) -> str:
+        """Standalone voice interaction has no inherent external data source."""
+        payload = self._campaign_payload('standalone_reply', CampaignReply.model_json_schema(),
+            request.model_dump(mode='json'), max_tokens=300)
         return (await self._structured(payload, CampaignReply)).text.strip()
 
     def _campaign_payload(self, stage, schema, data, *, max_tokens):

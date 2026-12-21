@@ -91,7 +91,6 @@ services:
       - config/tts.env
       - config/dialogue.env
       - config/vad.env
-      - config/wiki.env
       - .env
       - path: .env.speechkit
         required: false

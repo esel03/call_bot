@@ -24,11 +24,11 @@ class Services:
 
 def failure_message(stage: Stage, error: ModuleError | None = None) -> str:
     if error and error.component == Component.KNOWLEDGE and error.code == ErrorCode.ACCESS_DENIED:
-        return "Википедия ограничила доступ. Проверь настройки User-Agent."
+        return "Источник данных ограничил доступ. Попробуй ещё раз позже."
     return {
         "transcribing": "Распознавание речи сейчас недоступно. Попробуй ещё раз.",
         "planning": "Языковая модель сейчас не ответила. Попробуй ещё раз.",
-        "searching": "Википедия сейчас недоступна. Попробуй ещё раз.",
+        "searching": "Источник данных сейчас недоступен. Попробуй ещё раз.",
         "answering": "Не удалось подготовить ответ. Попробуй ещё раз.",
         "synthesizing": "Не удалось озвучить ответ. Текст доступен выше.",
     }.get(stage, "Не удалось обработать вопрос. Попробуй ещё раз.")

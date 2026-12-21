@@ -10,11 +10,11 @@ from typing import get_args
 from zoneinfo import ZoneInfo
 
 from agrobot.collection import _advance, _FORBID
-from agrobot.field_values import needs_spoken, normalize_quote, render_readback
+from agrobot.field_values import field_spec, needs_spoken, normalize_quote, render_readback
 from agrobot.schema import _valid_scalar
 from agrobot.source_lookup import iter_lookup_inputs
 from integration.contracts import EvidenceRef, FieldAddress, SemanticFieldProposal, SemanticProposal, ToolIntent
-from integration.dialogue import DialogueController, StaleTurn, _Pending, _PUBLISHED_KB, _id
+from integration.dialogue import DialogueController, StaleTurn, _Pending, _PUBLISHED_KB, _COMMERCIAL, _id
 
 
 CAMPAIGN_ACTIONS = get_args(SemanticProposal.model_fields['action'].annotation)
@@ -62,7 +62,7 @@ class ModelDialogueController(DialogueController):
             if tool is None:
                 continue
             entry.update(kind=tool['kind'], description=tool.get('description', ''),
-                         label=tool.get('label', tool['id']), lookup=tool.get('lookup', {}).get('speak', {}))
+                         label=tool.get('label') or tool['id'], lookup=tool.get('lookup', {}).get('speak', {}))
             bindings = ([inputs for _, inputs in iter_lookup_inputs(tool, self.card)] if 'lookup' in tool
                         else [{key: self.card.get(key) for key in tool['inputs']}])
             entry['verified_inputs'] = [b for b in bindings if all(v is not None for v in b.values())]
@@ -118,6 +118,8 @@ class ModelDialogueController(DialogueController):
         if self._pending.kind == 'callback':
             value = datetime.fromisoformat(self._pending.value).astimezone(ZoneInfo(self.timezone)).isoformat()
             return render_readback({'key':'callback','type':'datetime','label':'Перезвонить'}, value)
+        if self._pending.kind == 'write':
+            return self._write_text(self._pending.tool_id, self._pending.inputs)
         return super()._resume_prompt()
 
     def _question_text(self):
@@ -315,6 +317,58 @@ class ModelDialogueController(DialogueController):
         self._intents[intent.tool_call_id] = intent
         return self._effect('read', intent=intent, evidence_refs=[quote])
 
+    def _write_text(self, tool_id, inputs):
+        tool = next(t for t in self._declared_tools() if t['id']==tool_id)
+        title = tool.get('label') or 'выполнить согласованное действие'
+        values = []
+        for key, value in inputs.items():
+            try:
+                label = field_spec(self.schema, None, key).get('label') or key
+            except ValueError:
+                label = key
+            values.append(f'{label}: {value}')
+        return f'Подтвердите, пожалуйста, {title}' + (f' ({", ".join(values)})' if values else '') + '. Выполняем?'
+
+    def _write_confirmation(self, tool_id, inputs):
+        return self._response(self._write_text(tool_id, inputs))
+
+    def _published_knowledge_reply(self, receipt):
+        receipt_ref = self._receipt_ref(receipt)
+        sources = [receipt_ref]
+        excerpts = []
+        query = self._intents[receipt.tool_call_id].inputs['query']
+        if receipt.outcome == 'succeeded':
+            rows = (receipt.result or {}).get('rows', [])
+            for row in rows if isinstance(rows, list) else []:
+                if not isinstance(row, dict):
+                    continue
+                resource = {'manager':self.snapshot.manager_id, 'campaign':self.snapshot.campaign_id}.get(row.get('scope'))
+                fragment, match = row.get('fragment'), row.get('matched_query', query)
+                if (resource is None or row.get('owner_id') != resource or
+                        row.get('version') != self.snapshot.kb_versions.get(resource) or row.get('commercial') is not False or
+                        not isinstance(fragment, str) or not isinstance(match, str) or not match.strip() or
+                        match.casefold() not in fragment.casefold() or _COMMERCIAL.search(fragment) or
+                        not row.get('document_id') or not row.get('locator')):
+                    continue
+                fragment = fragment.strip()
+                if len(fragment) > 400:
+                    sentences = re.split(r'(?<=[.!?])\s+', fragment)
+                    fragment = next((sentence for sentence in sentences if len(sentence)<=400 and match.casefold() in sentence.casefold()), '')
+                if not fragment or sum(map(len, excerpts)) + len(fragment) > 650:
+                    continue
+                evidence = EvidenceRef(evidence_id=_id(), kind='knowledge_fragment', scope=self.scope,
+                    source_id=f'{resource}:{row["document_id"]}', version=row['version'], document_id=row['document_id'],
+                    locator=row['locator'], content_ref=receipt.result_ref or receipt.receipt_id,
+                    source_ref=receipt_ref, quote=fragment)
+                self._evidence.append(evidence)
+                sources.append(evidence.evidence_id)
+                excerpts.append(fragment)
+        if excerpts:
+            outcome = 'В опубликованном справочнике указано: ' + ' '.join(excerpts)
+        else:
+            outcome = 'В справочнике подходящей записи не найдено.' if receipt.outcome == 'succeeded' else 'Не удалось получить сведения из справочника.'
+        return self._response(outcome + ' ' + self._resume_prompt(), sources=sources)
+
     def _apply(self, transcript, proposal):
         action = proposal.action
         if self._terminal and action not in ('refusal_do_not_call', 'refusal_non_target'):
@@ -388,10 +442,15 @@ class ModelDialogueController(DialogueController):
             context = self._context()
             # Exact readbacks and receipts must remain part of the actual audio.
             knowledge = any(ref.kind == 'knowledge_fragment' and ref.evidence_id in response.sources for ref in self._evidence)
-            if self._pending and knowledge:
+            cited_receipts = {ref.receipt_id for ref in self._evidence if ref.kind=='tool_receipt' and ref.evidence_id in response.sources}
+            receipts = [r for r in self._tool_receipts if r.receipt_id in cited_receipts]
+            ordinary_read = bool(receipts) and all(r.mode=='read' and r.outcome=='succeeded' and any(
+                t['id']==self._intents[r.tool_call_id].tool_id and 'lookup' not in t for t in self._declared_tools()) for r in receipts)
+            can_rephrase = knowledge or ordinary_read
+            if self._pending and can_rephrase:
                 required = self._pending_text()
             else:
-                required = response.text if self._pending or (response.sources and not knowledge) or response.terminal else ''
+                required = response.text if self._pending or (response.sources and not can_rephrase) or response.terminal else ''
         try:
             text = await composer(context, response.text, required)
         except asyncio.CancelledError:

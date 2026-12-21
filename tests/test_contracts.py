@@ -13,13 +13,12 @@ from app.contracts import (
     ModuleError, OutputAudio, Page, Plan, Question, SearchRequest, SearchResult, Source,
     SpeechRequest, Transcript, Turn,
 )
-from app.dialogue import Dialogue
+from app.dialogue import Dialogue, StandaloneDialogue
 from app.llm import LlamaCpp
 from app.main import create_app
 from app.session import Services
 from app.stt import MLXRecognizer
 from app.tts import MLXSynthesizer
-from app.wikipedia import Wikipedia
 
 
 def wav(sample_rate: int) -> bytes:
@@ -136,30 +135,28 @@ class ProviderContracts(unittest.IsolatedAsyncioTestCase):
                 await MLXSynthesizer(client, Settings()).synthesize(SpeechRequest(text="Тест"))
             self.assertEqual(caught.exception.code, ErrorCode.INVALID_RESPONSE)
 
-    async def test_wikipedia_maps_external_results(self):
+    async def test_standalone_voice_uses_only_model_and_retains_conversation(self):
+        class Prompts:
+            def load(self, stage): return stage
+        calls = []
         def handler(request):
-            if request.url.params.get("list") == "search":
-                self.assertEqual(request.url.params["srsearch"], "Гагарин")
-                return httpx.Response(200, json={"query": {"search": [{"pageid": 1}]}})
-            return httpx.Response(200, json={"query": {"pages": [{
-                "pageid": 1, "title": PAGE.title, "fullurl": PAGE.url, "extract": PAGE.excerpt,
-            }]}})
-
+            calls.append(request.url.host)
+            self.assertEqual(request.url.path, '/v1/chat/completions')
+            payload=json.loads(request.content)
+            self.assertEqual(payload['messages'][0]['content'],'standalone_reply')
+            data=json.loads(payload['messages'][1]['content'])
+            self.assertEqual(data['question']['text'],'Помнишь наш разговор?')
+            self.assertTrue(data['history'])
+            return httpx.Response(200,json={'choices':[{'message':{'content':json.dumps({'text':'Конечно, давайте продолжим.'})},'finish_reason':'stop'}]})
+        async def progress(_): pass
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            result = await Wikipedia(client, Settings()).search(SearchRequest(query="Гагарин"))
-            self.assertEqual(result, SearchResult(pages=(PAGE,)))
-
-        async with httpx.AsyncClient(
-            transport=httpx.MockTransport(lambda _: httpx.Response(200, json={"query": {"search": []}}))
-        ) as client:
-            self.assertEqual(await Wikipedia(client, Settings()).search(SearchRequest(query="Гагарин")), SearchResult(pages=()))
-
-        async with httpx.AsyncClient(
-            transport=httpx.MockTransport(lambda _: httpx.Response(200, json={"query": {"bad": []}}))
-        ) as client:
-            with self.assertRaises(ModuleError) as caught:
-                await Wikipedia(client, Settings()).search(SearchRequest(query="Гагарин"))
-            self.assertEqual(caught.exception.code, ErrorCode.INVALID_RESPONSE)
+            llm=LlamaCpp(client,Settings(llm_api_url='http://model.local/v1'),Prompts())
+            dialogue=StandaloneDialogue(llm,12)
+            request=DialogueRequest(question=Question(text='Помнишь наш разговор?'),history=(Turn(question='Привет!',answer='Здравствуйте!'),))
+            result=await dialogue.respond(request,progress)
+            self.assertEqual(result.text,'Конечно, давайте продолжим.')
+            self.assertFalse(result.sources)
+            self.assertEqual(calls,['model.local'])
 
     async def test_llama_cpp_serializes_contract_without_provider_leak(self):
         class Prompts:

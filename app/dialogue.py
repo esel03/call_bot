@@ -75,6 +75,22 @@ class Dialogue:
             await self.knowledge.search(SearchRequest(query=plan.query)), SearchResult, Component.KNOWLEDGE,
         )
         if not found.pages:
-            return DialogueReply(text="В Википедии ничего подходящего не нашлось. Можешь уточнить вопрос?")
+            return DialogueReply(text="В доступном источнике ничего подходящего не нашлось. Можешь уточнить вопрос?")
         await progress("answering")
         return AnswerRequest(question=context.question, history=context.history, pages=found.pages, interrupted=context.interrupted)
+
+
+class StandaloneDialogue:
+    """The independent voice tester uses the model, with no built-in business API."""
+    def __init__(self, llm, history_turns: int):
+        self.llm = llm
+        self.history_turns = history_turns
+
+    async def respond(self, request: DialogueRequest, progress: Progress) -> DialogueReply:
+        context = DialogueRequest(question=request.question, history=request.history[-self.history_turns:],
+                                  interrupted=request.interrupted)
+        await progress('answering')
+        return DialogueReply(text=await self.llm.converse(context))
+
+    async def stream_reply(self, request: DialogueRequest, progress: Progress) -> AsyncGenerator[DialogueReply, None]:
+        yield await self.respond(request, progress)

@@ -24,7 +24,7 @@ if docker container inspect "$container" >/dev/null 2>&1; then
 fi
 docker run -d --rm --name "$container" --network host -v "$TEST_STATE:/test-state" \
   --env-file config/dialogue.env --env-file config/vad.env --env-file config/tts.env \
-  --env-file config/llm.env --env-file config/stt.env --env-file config/wiki.env \
+  --env-file config/llm.env --env-file config/stt.env \
   --env-file "$CREDENTIALS_DIR/speechkit.env" --env-file "$CREDENTIALS_DIR/deepseek.env" \
   --env-file "$TEST_STATE/test.env" -e CALL_BOT_MODE=observation -e CALL_BOT_SEED_AGRO=false \
   -e CALL_BOT_DB=/test-state/manager.sqlite -e CALL_BOT_TEST_DB=/test-state/results.sqlite \

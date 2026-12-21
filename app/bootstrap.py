@@ -6,13 +6,12 @@ import httpx
 
 from app.config import Settings
 from app.contracts import DetectorFactory
-from app.dialogue import Dialogue
+from app.dialogue import StandaloneDialogue
 from app.llm import LlamaCpp
 from app.prompts import Prompts
 from app.session import Services
 from app.stt import MLXRecognizer
 from app.tts import MLXSynthesizer
-from app.wikipedia import Wikipedia
 from app.turn_detector import AcousticTurnDetector
 from app.vad import SileroModel
 
@@ -34,9 +33,8 @@ async def build_services(client: httpx.AsyncClient, settings: Settings) -> Async
         yield Services(
             stt=MLXRecognizer(client, settings),
             tts=tts,
-            dialogue=Dialogue(
+            dialogue=StandaloneDialogue(
                 LlamaCpp(client, settings, Prompts(settings.prompts_dir)),
-                Wikipedia(client, settings),
                 settings.history_turns,
             ),
         )

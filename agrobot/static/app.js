@@ -1127,12 +1127,12 @@ function toolsView(){
     const p='c.blocks.actions.tools.'+i, write=t.mode==='write';
     if(t.kind==='knowledge')return `<article class="entry"><div class="row"><h3>Чтение справочника</h3>${remove('delete-tool',i)}</div>`+
       grid(field(p+'.id','Код инструмента')+field(p+'.skill','Навык менеджера','select',S.p.skills.map(k=>[k,word(k)]))+
-        field(p+'.inputs','Входные ключи через запятую','list'))+lookupView(t,p,i)+'</article>';
+        field(p+'.inputs','Входные ключи через запятую','list')+field(p+'.label','Название для диалога','text',[],'maxlength="128"'))+field(p+'.description','Когда и для чего вызывать','area',[],'maxlength="1000"')+lookupView(t,p,i)+'</article>';
     if(stockMode()&&S.c.stock_catalog_id&&t.id==='stock_read')return '<article class="entry"><h3>Проверка наличия</h3><p>Локальный каталог · REST · только чтение. Перед озвучиванием менеджер повторно сверяет остаток.</p></article>';
     if(!('id' in t))return `<article class="entry"><div class="row"><div><h3>Навык · ${esc(word(t.skill))}</h3>
       <p>Доступ разрешён в профиле. Адрес REST API не настроен.</p></div>${remove('delete-tool',i)}</div></article>`;
     return `<article class="entry"><div class="row"><h3>${esc(t.id||'Новый инструмент')}</h3>${remove('delete-tool',i)}</div>`+
-      grid(field(p+'.id','Код инструмента')+field(p+'.skill','Навык менеджера','select',S.p.skills.map(k=>[k,word(k)]))+
+      field(p+'.description','Когда и для чего вызывать','area',[],'maxlength="1000"')+grid(field(p+'.id','Код инструмента')+field(p+'.label','Название для диалога','text',[],'maxlength="128"')+field(p+'.skill','Навык менеджера','select',S.p.skills.map(k=>[k,word(k)]))+
       field(p+'.kind','Протокол','select',[['rest','REST API'],['webhook','Webhook']])+
       field(p+'.mode','Действие','select',[['read','Чтение'],['write','Запись']])+
       field(p+'.method','Метод','select',write?['POST','PUT','PATCH','DELETE']:['GET','HEAD','POST'])+

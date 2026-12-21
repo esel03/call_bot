@@ -60,7 +60,7 @@ fi
 cd "$project"
 if [[ ! -e .env ]]; then
     umask 077
-    printf 'WIKI_USER_AGENT=%s\n' "${WIKI_USER_AGENT:-WikiVoice/0.1 (https://github.com/esel03/wiki-bot)}" > .env
+    touch .env
     umask 022
 fi
 speechkit_env="${SPEECHKIT_ENV_FILE:-/root/.wiki-speechkit.env}"

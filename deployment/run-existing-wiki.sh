@@ -14,7 +14,7 @@ mkdir -p "$STATE_DIR"
 chmod 700 "$STATE_DIR"
 args=(--network host --restart unless-stopped --name "$container"
   -v "$STATE_DIR:/state" --env-file config/dialogue.env --env-file config/vad.env
-  --env-file config/tts.env --env-file config/llm.env --env-file config/stt.env --env-file config/wiki.env
+  --env-file config/tts.env --env-file config/llm.env --env-file config/stt.env
   -e "LLM_API_URL=http://$llm:8080/v1" -e "STT_API_URL=http://$stt:8001/v1"
   -e CALL_BOT_DB=/state/live.sqlite -e CALL_BOT_TEST_DB=/state/browser-tests.sqlite)
 for file in "$STATE_DIR/speechkit.env" "$STATE_DIR/deepseek.env" "$STATE_DIR/runtime.env" "$STATE_DIR/pbx.env"; do

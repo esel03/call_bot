@@ -8,6 +8,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import re
 import sqlite3
 from time import time
 from urllib.parse import urlsplit
@@ -271,12 +272,27 @@ class CampaignActions:
         mid, cid = snapshot["manager_id"], snapshot["campaign_id"]
         versions = snapshot["kb_versions"]
         with closing(KnowledgeStore(self.knowledge_db)) as store:
-            rows = store.search(query, manager_id=mid, manager_version=versions.get(mid, 0), campaign_id=cid,
-                                campaign_version=versions.get(cid, 0), commercial=False)
+            scope = dict(manager_id=mid, manager_version=versions.get(mid, 0), campaign_id=cid,
+                         campaign_version=versions.get(cid, 0), commercial=False)
+            rows = [dict(row, matched_query=query) for row in store.search(query, **scope)]
+            if not rows:
+                # The LLM supplies the search phrase. Try its longest terms if
+                # the whole phrase is absent, retaining verifiable matches.
+                terms = sorted(set(re.findall(r'\w{4,}', query.casefold())), key=lambda term: (-len(term), term))[:3]
+                matched = {}
+                for term in terms:
+                    for row in store.search(term, **scope):
+                        key = (row['scope'], row['owner_id'], row['version'], row['document_id'], row['locator'])
+                        if key in matched:
+                            matched[key][1] += 1
+                        else:
+                            matched[key] = [dict(row, matched_query=term), 1]
+                rows = [row for row, _ in sorted(matched.values(), key=lambda entry: -entry[1])]
         # Preserve source identity and a verbatim excerpt. Only noncommercial
         # knowledge is exposed here; commercial data requires declared lookup.
         keys = ("scope", "owner_id", "version", "document_id", "locator", "commercial")
-        return {"rows": [{**{k: row[k] for k in keys}, "fragment": row["fragment"][:800]}
+        return {"rows": [{**{k: row[k] for k in keys}, "fragment": row["fragment"][:800],
+                          "matched_query": row["matched_query"]}
                          for row in rows[:3]], "query": query}
 
     @staticmethod
