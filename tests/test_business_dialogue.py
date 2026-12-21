@@ -141,6 +141,50 @@ class BusinessDialog(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             CallScope.model_validate(dict(self.scope.model_dump(), contact_id=1))
 
+    async def test_agro_short_label_ordinal_correction(self):
+        from agrobot.agro_template import build_agro_blocks
+        view = self.snapshot.model_dump(mode='json')
+        view['blocks'] = build_agro_blocks()
+        view['profile']['skills'] = ['prices']
+        base = {'enterprise': 'Тест', 'stock': 'есть', 'offers': [
+            {'item_id': 'wheat', 'product': 'пшеница', 'volume': 10, 'price': 15000,
+             'vat': 'включён', 'quality': '3 класс', 'shipment': 'самовывоз'},
+            {'item_id': 'barley', 'product': 'ячмень', 'volume': 20, 'price': 12000,
+             'vat': 'без НДС', 'quality': '2 класс', 'shipment': 'доставка'}]}
+        class ModelThatMustNotGuess:
+            async def interpret(self, context, text, allowed_effects):
+                return SemanticProposal(action='correct', quote='16000 рублей за тонну',
+                        address=FieldAddress(table_key='offers', item_id='wheat', field_key='price'))
+        controller = DialogueController(view, self.scope, ModelThatMustNotGuess(), initial_card=base)
+        await controller.on_delivery((await controller.start_call()).response_id)
+        await controller.on_delivery((await controller.on_final('нет')).response_id)
+        reply = await controller.on_final('Исправьте цену первой позиции на 16000 рублей за тонну')
+        self.assertIn('16000', reply.text)
+        self.assertEqual(controller.card['offers'][0]['price'], 15000)
+        await controller.on_interrupt(reply.response_id)
+        self.assertFalse(await controller.on_delivery(reply.response_id))
+        reply = await controller.on_final('да')
+        self.assertEqual(controller.card['offers'][0]['price'], 15000)
+        await controller.on_delivery(reply.response_id)
+        await controller.on_delivery((await controller.on_final('да')).response_id)
+        capture = await controller.finish()
+        self.assertEqual(capture.card['offers'][0]['price'], 16000)
+        self.assertEqual(capture.card['offers'][1], base['offers'][1])
+
+        # When the model supplies the interpretation instead, the same short
+        # label still resolves only where the contact gave a unique target.
+        controller = DialogueController(view, self.scope, ModelThatMustNotGuess(), initial_card=base)
+        await controller.on_delivery((await controller.start_call()).response_id)
+        await controller.on_delivery((await controller.on_final('нет')).response_id)
+        reply = await controller.on_final('Хотелось бы исправить цену первой позиции на 16000 рублей за тонну')
+        self.assertIn('16000', reply.text)
+        await controller.on_delivery(reply.response_id)
+        await controller.on_delivery((await controller.on_final('да')).response_id)
+        self.assertEqual(controller.card['offers'][0]['price'], 16000)
+        reply = await controller.on_final('Исправьте цену на 16000 рублей за тонну')
+        self.assertNotIn('16000', reply.text)
+        self.assertEqual(controller.card['offers'][1], base['offers'][1])
+
     async def test_agro_conditional_collection_and_busy(self):
         from agrobot.agro_template import build_agro_blocks
         view = self.snapshot.model_dump(mode='json')

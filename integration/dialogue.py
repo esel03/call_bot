@@ -27,6 +27,9 @@ from integration.contracts import (
 )
 
 
+_CORRECTION_TARGET = re.compile(r'\bна\s+|:\s*', re.I)
+_ROW_WORD = r'(?:позици\w*|строк\w*|элемент\w*)'
+_ROW_NUMBER = re.compile(rf'\b{_ROW_WORD}\s*(?:номер\s*)?[1-9]\d?\b')
 _CORRECTION = re.compile(r'\b(?:исправ[ьилт]\w*|поправ\w*|уточн\w*|измен\w*|замен\w*|ошиб\w*|неверно)\b')
 _BUSY = re.compile(r'\b(?:я занят[а]?|мы заняты|сейчас (?:занят[а]?|заняты|неудобно|нет времени)|нет времени говорить|не могу сейчас говорить|руководитель занят)\b')
 _CALLBACK = re.compile(r'\b(?:перезвон\w*|позвон\w*|набер\w*|свяж\w*)\b')
@@ -366,7 +369,7 @@ class DialogueController:
             return not _CALLBACK.search(canonical(text))
         start = text.index(quote)
         before, after = canonical(text[:start]).strip(' ,.!:—-'), canonical(text[start + len(quote):]).strip(' ,.!:—-')
-        if after and not re.fullmatch(r'(?:рублей за тонну|пожалуйста|спасибо)', after):
+        if after and not re.fullmatch(r'(?:пожалуйста|спасибо)', after):
             return False
         if start and text[start - 1] not in ' \t:,-—':
             return False
@@ -579,6 +582,13 @@ class DialogueController:
             if not self.semantic_model:
                 return self._callback(transcript, '')
             return None
+        if _CORRECTION.search(spoken):
+            result = self._explicit_correction(transcript)
+            if result is not None:
+                return result
+            if self.semantic_model:
+                return None
+            return self._failed('ambiguous_correction')
         if self._pending:
             result = self._pending_reply(transcript, spoken)
             if result is not None:
@@ -610,31 +620,95 @@ class DialogueController:
             return self._failed('undetermined_intent')
         return None
 
-    def _explicit_address(self, address, transcript):
-        text = canonical(transcript.text)
+    @staticmethod
+    def _contains_word(phrase, text):
+        return bool(phrase and re.search(r'(?<!\w)' + re.escape(phrase) + r'(?!\w)', text))
+
+    @classmethod
+    def _label_score(cls, field, text):
+        key = canonical(field['key'])
+        label = canonical(field.get('label') or field['key'])
+        if cls._contains_word(key, text) or cls._contains_word(label, text):
+            return 3
+        terms = [term for term in re.findall(r'\w+', label) if len(term) >= 4]
+        if any(cls._contains_word(term, text) for term in terms):
+            return 2
+        # Handle a single inflected ending in common field labels without
+        # treating an arbitrary substring as an address.
+        if any(re.search(r'\b' + re.escape(term[:-1]) + (r'\w\b' if len(term) == 4 else r'\w{0,3}\b'), text)
+               for term in terms):
+            return 1
+        return 0
+
+    @staticmethod
+    def _ordinal(index, text):
+        root = {1: 'перв', 2: 'втор', 3: 'трет', 4: 'четверт', 5: 'пят'}.get(index)
+        named = root and re.search(rf'\b(?:{root}\w*\s+{_ROW_WORD}|{_ROW_WORD}\s+{root}\w*)\b', text)
+        numbered = re.search(rf'\b{_ROW_WORD}\s*(?:номер\s*)?{index}\b', text)
+        return bool(named or numbered)
+
+    def _explicit_address(self, address, text):
         field = self._field(address)
-        name = canonical(field.get('label') or field['key'])
-        if not any(term in text for term in (name, canonical(field['key']))) and not any(
-                len(term) >= 5 and term[:-1] in text for term in name.split()):
+        siblings = (self.schema['fields'] if address.table_key is None else
+                    next(f['fields'] for f in self.schema['fields'] if f['key'] == address.table_key))
+        scores = {f['key']: self._label_score(f, text) for f in siblings if f['type'] != 'array<object>'}
+        score = scores.get(field['key'], 0)
+        if not score or any(value >= score for key, value in scores.items() if key != field['key']):
             return False
         if address.table_key is None:
-            return True
-        if self._question and self._question.address == address and ('эт' in text or 'текущ' in text):
-            return True
+            # A row-qualified correction cannot address a homonymous scalar.
+            return not _ROW_NUMBER.search(text) and not any(self._ordinal(i, text) for i in range(1, 6))
         row = self._row(address)
         index = self.card[address.table_key].index(row) + 1
-        ordinal = {1: 'перв', 2: 'втор', 3: 'трет', 4: 'четверт', 5: 'пят'}.get(index)
+        if self._ordinal(index, text):
+            return True
+        if _ROW_NUMBER.search(text) or any(self._ordinal(i, text) for i in range(1, 6)):
+            return False
+        if self._question and self._question.address == address and re.search(r'\b(?:эт\w*|текущ\w*)\b', text):
+            return True
         names = [canonical(value) for key, value in row.items() if key != 'item_id' and key != address.field_key
                  and isinstance(value, str) and value and not value.isnumeric()]
-        if (ordinal and ordinal in text) or re.search(rf'\bпозици\w*\s*(?:номер\s*)?{index}\b', text):
-            return True
         others = [r for r in self.card[address.table_key] if r is not row]
         for name in names:
             if any(name == canonical(v) for other in others for v in other.values() if isinstance(v, str)):
                 continue
-            if name in text or len(name) >= 5 and name[:-1] in text:
+            if self._contains_word(name, text) or len(name) >= 5 and re.search(r'\b' + re.escape(name[:-1]) + r'\w{0,3}\b', text):
                 return True
         return False
+
+    def _correction_addresses(self, text):
+        text = canonical(text)
+        addresses = []
+        for field in self.schema['fields']:
+            if field['type'] == 'array<object>':
+                addresses.extend(FieldAddress(table_key=field['key'], item_id=row['item_id'], field_key=child['key'])
+                                 for row in self.card[field['key']] for child in field['fields'])
+            else:
+                addresses.append(FieldAddress(field_key=field['key']))
+        return [address for address in addresses if self._explicit_address(address, text)]
+
+    def _explicit_correction(self, transcript):
+        # A simple, fully specified correction can be resolved without a model.
+        # The target phrase excludes the replacement; the replacement is still
+        # checked by the existing literal/unit and readback policies.
+        if not re.match(r'^\s*(?:исправ\w*|поправ\w*|измен\w*|замен\w*)\b', transcript.text, re.I):
+            return None
+        markers = list(_CORRECTION_TARGET.finditer(transcript.text))
+        if len(markers) != 1:
+            return None
+        for marker in markers:
+            quote = transcript.text[marker.end():].strip(' .!')
+            if not quote:
+                continue
+            targets = self._correction_addresses(transcript.text[:marker.start()])
+            if len(targets) != 1:
+                continue
+            address = targets[0]
+            field = self._field(address)
+            if (normalize_quote(field, quote, at=self.started_at, timezone=self.timezone) is not None
+                    and self._literal_safe(transcript.text, quote, field, correction=True)):
+                return self._candidate(transcript, address, quote, correction=True)
+        return None
 
     def _apply(self, transcript, proposal):
         action = proposal.action
@@ -648,7 +722,11 @@ class DialogueController:
                 if not self._question or self._question.address != addr or self._question.response_id not in self._delivered:
                     return self._failed('stale_question')
             else:
-                if not self._explicit_address(addr, transcript) or not _CORRECTION.search(canonical(transcript.text)):
+                target_text = transcript.text
+                if quote and quote in target_text and action == 'correct':
+                    target_text = target_text[:target_text.index(quote)]
+                if (self._correction_addresses(target_text) != [addr] or
+                        not _CORRECTION.search(canonical(transcript.text))):
                     return self._failed('ambiguous_correction')
             if action == 'revoke':
                 if not quote or quote not in transcript.text or self._row(addr).get(addr.field_key) is None:
