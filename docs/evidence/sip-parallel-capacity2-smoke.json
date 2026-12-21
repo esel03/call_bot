@@ -1,0 +1,388 @@
+{
+  "runs": [
+    {
+      "campaign_id": "997b1b479cf246d29d50a7ecaae665e8",
+      "manager_id": "c902da11ed2047e79f1d1a035c8eb6af",
+      "voice": "masha",
+      "field": "seed_alpha",
+      "marker": "P-ALPHA",
+      "kb_marker": "Регламент Параллель Альфа",
+      "knowledge": [
+        {
+          "scope": "campaign",
+          "owner_id": "997b1b479cf246d29d50a7ecaae665e8",
+          "version": 2,
+          "document_id": "recovery-reference",
+          "locator": "block:1",
+          "fragment": "Регламент Параллель Альфа",
+          "commercial": false
+        }
+      ],
+      "contacts": {
+        "+12025550185": 1
+      },
+      "run_id": "66b209c7a10b4bad87b9bdf8f125af91",
+      "initial_job": {
+        "job_id": "2e99d8e4afda4501a3dd7369561dd3de",
+        "due_at": "2026-12-21T13:31:19.950000+00:00",
+        "plan_version": 1,
+        "contact_id": 1
+      },
+      "pinned": {
+        "snapshot_id": "277d6f697e504031b928a68d3fc99ba2",
+        "manager_id": "c902da11ed2047e79f1d1a035c8eb6af",
+        "voice": "masha",
+        "schema": [
+          "seed_alpha",
+          "answer_seed_alpha"
+        ],
+        "kb_versions": {
+          "c902da11ed2047e79f1d1a035c8eb6af": 1,
+          "997b1b479cf246d29d50a7ecaae665e8": 2
+        }
+      },
+      "attempt": {
+        "manager_id": "c902da11ed2047e79f1d1a035c8eb6af",
+        "campaign_id": "997b1b479cf246d29d50a7ecaae665e8",
+        "run_id": "66b209c7a10b4bad87b9bdf8f125af91",
+        "contact_id": 1,
+        "attempt_id": "60b9683f5c764cc4a74330a8c75c5796",
+        "call_id": null,
+        "job_id": "2e99d8e4afda4501a3dd7369561dd3de",
+        "line_id": "6dc3bc67ad17438f9ecd401e09dbb4ef",
+        "status": "no_answer",
+        "started_at": "2026-12-21T13:31:21.684000+00:00",
+        "ringing_at": "2026-12-21T13:31:21.686000+00:00",
+        "answered_at": null,
+        "ended_at": "2026-12-21T13:31:41.706000+00:00",
+        "snapshot_id": "277d6f697e504031b928a68d3fc99ba2",
+        "plan_version": 1,
+        "run_version": 8,
+        "recording_state": "no_answer",
+        "enterprise": "Синтетический Параллель Альфа",
+        "phone_e164": "+12025550185",
+        "has_refusal": false
+      },
+      "axes": {
+        "next_action": "retry",
+        "refusal_status": "active",
+        "stage": "Новая",
+        "technical_status": "no_answer"
+      },
+      "fields": {
+        "answer_seed_alpha": {
+          "source": null,
+          "status": "missing",
+          "unit": null,
+          "value": null
+        },
+        "seed_alpha": {
+          "clarifications": 0,
+          "reason": null,
+          "source": {
+            "import_id": "c439ec0103474829ab0fa0debb1b32b1",
+            "kind": "import",
+            "origin": "csv",
+            "row_number": 2
+          },
+          "status": "imported",
+          "unit": null,
+          "value": "P-ALPHA"
+        }
+      },
+      "paused": true,
+      "jobs_after_pause": [
+        {
+          "job_id": "2e99d8e4afda4501a3dd7369561dd3de",
+          "state": "finished",
+          "basis": "initial",
+          "attempt_id": "60b9683f5c764cc4a74330a8c75c5796",
+          "due_at": "2026-12-21T13:31:19.950000+00:00",
+          "dial_not_before": "2026-12-21T13:31:21.677382+00:00",
+          "decision": "ready",
+          "reason": "eligible"
+        },
+        {
+          "job_id": "a79c1b09a74f4c49ad2aedfa53cf056d",
+          "state": "waiting",
+          "basis": "retry",
+          "attempt_id": null,
+          "due_at": "2026-12-21T13:32:41.706000+00:00",
+          "dial_not_before": "2026-12-21T13:34:41.706000+00:00",
+          "decision": "hold",
+          "reason": "inactive"
+        }
+      ]
+    },
+    {
+      "campaign_id": "94838f7521fb4451a7e5154899b0de59",
+      "manager_id": "59efbac4afc24fda8b4ee0c99d955810",
+      "voice": "filipp",
+      "field": "seed_beta",
+      "marker": "P-BETA",
+      "kb_marker": "Регламент Параллель Бета",
+      "knowledge": [
+        {
+          "scope": "campaign",
+          "owner_id": "94838f7521fb4451a7e5154899b0de59",
+          "version": 2,
+          "document_id": "recovery-reference",
+          "locator": "block:1",
+          "fragment": "Регламент Параллель Бета",
+          "commercial": false
+        }
+      ],
+      "contacts": {
+        "+12025550184": 2
+      },
+      "run_id": "e6372e19d3ff4e99a14480d49578c78b",
+      "initial_job": {
+        "job_id": "4f5190f86bc44723bf15647a8d5b48ab",
+        "due_at": "2026-12-21T13:31:19.950000+00:00",
+        "plan_version": 1,
+        "contact_id": 2
+      },
+      "pinned": {
+        "snapshot_id": "30e8e12543c94cb6b75ed434e4efc0a9",
+        "manager_id": "59efbac4afc24fda8b4ee0c99d955810",
+        "voice": "filipp",
+        "schema": [
+          "seed_beta",
+          "answer_seed_beta"
+        ],
+        "kb_versions": {
+          "59efbac4afc24fda8b4ee0c99d955810": 1,
+          "94838f7521fb4451a7e5154899b0de59": 2
+        }
+      },
+      "attempt": {
+        "manager_id": "59efbac4afc24fda8b4ee0c99d955810",
+        "campaign_id": "94838f7521fb4451a7e5154899b0de59",
+        "run_id": "e6372e19d3ff4e99a14480d49578c78b",
+        "contact_id": 2,
+        "attempt_id": "6fb83739383b446f8556cec2066a7a38",
+        "call_id": null,
+        "job_id": "4f5190f86bc44723bf15647a8d5b48ab",
+        "line_id": "6d2ec00e3f04410eb9a3c3291022a769",
+        "status": "no_answer",
+        "started_at": "2026-12-21T13:31:20.620000+00:00",
+        "ringing_at": "2026-12-21T13:31:20.622000+00:00",
+        "answered_at": null,
+        "ended_at": "2026-12-21T13:31:40.643000+00:00",
+        "snapshot_id": "30e8e12543c94cb6b75ed434e4efc0a9",
+        "plan_version": 1,
+        "run_version": 8,
+        "recording_state": "no_answer",
+        "enterprise": "Синтетический Параллель Бета",
+        "phone_e164": "+12025550184",
+        "has_refusal": false
+      },
+      "axes": {
+        "next_action": "retry",
+        "refusal_status": "active",
+        "stage": "Новая",
+        "technical_status": "no_answer"
+      },
+      "fields": {
+        "answer_seed_beta": {
+          "source": null,
+          "status": "missing",
+          "unit": null,
+          "value": null
+        },
+        "seed_beta": {
+          "clarifications": 0,
+          "reason": null,
+          "source": {
+            "import_id": "8412ed0c14894af49fd92eaffe5cc74d",
+            "kind": "import",
+            "origin": "csv",
+            "row_number": 2
+          },
+          "status": "imported",
+          "unit": null,
+          "value": "P-BETA"
+        }
+      },
+      "paused": true,
+      "jobs_after_pause": [
+        {
+          "job_id": "4f5190f86bc44723bf15647a8d5b48ab",
+          "state": "finished",
+          "basis": "initial",
+          "attempt_id": "6fb83739383b446f8556cec2066a7a38",
+          "due_at": "2026-12-21T13:31:19.950000+00:00",
+          "dial_not_before": "2026-12-21T13:31:20.612790+00:00",
+          "decision": "ready",
+          "reason": "eligible"
+        },
+        {
+          "job_id": "d4b67fb4d64e414ea63f3aabd887515d",
+          "state": "waiting",
+          "basis": "retry",
+          "attempt_id": null,
+          "due_at": "2026-12-21T13:32:40.643000+00:00",
+          "dial_not_before": "2026-12-21T13:34:40.643000+00:00",
+          "decision": "hold",
+          "reason": "inactive"
+        }
+      ]
+    }
+  ],
+  "capacity": 2,
+  "passed": true,
+  "fixture_scope": [
+    "+12025550185",
+    "+12025550184"
+  ],
+  "overlap_observed": {
+    "at": "2026-12-21T13:31:21.992191+00:00",
+    "pbx": {
+      "active channels": 4,
+      "active calls": 2,
+      "calls processed": 10
+    },
+    "resources": [
+      [
+        {
+          "resource_key": "[\"campaign\", \"local\", \"997b1b479cf246d29d50a7ecaae665e8\"]",
+          "kind": "campaign",
+          "limit": 1,
+          "version": 1,
+          "used": 1,
+          "protected": 0
+        },
+        {
+          "resource_key": "[\"did\", \"local\", \"+12025550101\"]",
+          "kind": "did",
+          "limit": 2,
+          "version": 2,
+          "used": 2,
+          "protected": 0
+        },
+        {
+          "resource_key": "[\"manager\", \"local\", \"c902da11ed2047e79f1d1a035c8eb6af\"]",
+          "kind": "manager",
+          "limit": 2,
+          "version": 1,
+          "used": 1,
+          "protected": 0
+        },
+        {
+          "resource_key": "[\"oats\", \"local\", \"local-1\"]",
+          "kind": "oats",
+          "limit": 2,
+          "version": 2,
+          "used": 2,
+          "protected": 0
+        },
+        {
+          "resource_key": "[\"owner\", \"local\"]",
+          "kind": "owner",
+          "limit": 2,
+          "version": 2,
+          "used": 2,
+          "protected": 0
+        },
+        {
+          "resource_key": "compute",
+          "kind": "compute",
+          "limit": 2,
+          "version": 2,
+          "used": 2,
+          "protected": 0
+        },
+        {
+          "resource_key": "platform",
+          "kind": "platform",
+          "limit": 2,
+          "version": 2,
+          "used": 2,
+          "protected": 0
+        },
+        {
+          "resource_key": "run:1",
+          "kind": "run",
+          "limit": 1,
+          "version": 1,
+          "used": 1,
+          "protected": 0
+        }
+      ],
+      [
+        {
+          "resource_key": "[\"campaign\", \"local\", \"94838f7521fb4451a7e5154899b0de59\"]",
+          "kind": "campaign",
+          "limit": 1,
+          "version": 1,
+          "used": 1,
+          "protected": 0
+        },
+        {
+          "resource_key": "[\"did\", \"local\", \"+12025550101\"]",
+          "kind": "did",
+          "limit": 2,
+          "version": 2,
+          "used": 2,
+          "protected": 0
+        },
+        {
+          "resource_key": "[\"manager\", \"local\", \"59efbac4afc24fda8b4ee0c99d955810\"]",
+          "kind": "manager",
+          "limit": 2,
+          "version": 1,
+          "used": 1,
+          "protected": 0
+        },
+        {
+          "resource_key": "[\"oats\", \"local\", \"local-1\"]",
+          "kind": "oats",
+          "limit": 2,
+          "version": 2,
+          "used": 2,
+          "protected": 0
+        },
+        {
+          "resource_key": "[\"owner\", \"local\"]",
+          "kind": "owner",
+          "limit": 2,
+          "version": 2,
+          "used": 2,
+          "protected": 0
+        },
+        {
+          "resource_key": "compute",
+          "kind": "compute",
+          "limit": 2,
+          "version": 2,
+          "used": 2,
+          "protected": 0
+        },
+        {
+          "resource_key": "platform",
+          "kind": "platform",
+          "limit": 2,
+          "version": 2,
+          "used": 2,
+          "protected": 0
+        },
+        {
+          "resource_key": "run:2",
+          "kind": "run",
+          "limit": 1,
+          "version": 1,
+          "used": 1,
+          "protected": 0
+        }
+      ]
+    ],
+    "attempt_ids": [
+      "60b9683f5c764cc4a74330a8c75c5796",
+      "6fb83739383b446f8556cec2066a7a38"
+    ]
+  },
+  "overlap_ms": 18957,
+  "primary_restored": true,
+  "primary_state_preserved": true,
+  "primary_config_preserved": true
+}
