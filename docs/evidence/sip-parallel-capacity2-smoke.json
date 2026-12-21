@@ -384,5 +384,15 @@
   "overlap_ms": 18957,
   "primary_restored": true,
   "primary_state_preserved": true,
-  "primary_config_preserved": true
+  "primary_config_preserved": true,
+  "primary_after_authorized_next_fixture_recreate": {
+    "health_http": 200,
+    "capacity": 1,
+    "db": "/state/live.sqlite",
+    "new_target179_allowed": true,
+    "capacity2_targets_absent": true,
+    "active_channels": 0,
+    "active_calls": 0,
+    "same_image": true
+  }
 }
