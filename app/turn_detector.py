@@ -58,9 +58,14 @@ class AcousticTurnDetector:
             elif (probability >= self.end_threshold and self.candidate >= ceil(self.min_speech / 2)
                   and not self.candidate_gap):
                 # One uncertain 32 ms frame within an established speech
-                # candidate can be a syllable transition. Keep the candidate,
-                # but require the same count of actual above-threshold frames.
+                # candidate can be a syllable transition. During ordinary
+                # capture it may complete the requested speech interval after
+                # all other frames were convincingly voiced. A short noise
+                # candidate or barge-in still needs the full high-frame count.
                 self.candidate_gap = True
+                if (not assistant_active and self.candidate >= 3
+                        and self.candidate == self.min_speech - 1):
+                    self.candidate += 1
             else:
                 self.candidate = 0
                 self.candidate_gap = False

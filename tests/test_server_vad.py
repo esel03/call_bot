@@ -85,6 +85,29 @@ class DetectorTests(unittest.TestCase):
         for _ in range(10):
             self.assertEqual(detector.feed(PCMInputChunk(VOICE)), ())
 
+    def test_ordinary_final_syllable_frame_can_finish_capture_without_weakening_barge_in(self):
+        class SequenceVAD:
+            def __init__(self, values):
+                self.values = iter(values)
+
+            def probability(self, _frame):
+                return next(self.values)
+
+        config = settings(vad_min_speech_ms=250, vad_end_silence_ms=480)
+        # The actual SIP «Фрезерный станок» tail contains seven strongly
+        # voiced frames followed by a near-threshold vowel transition.
+        tail = [.608, .768, .858, .858, .812, .832, .754, .556]
+        ordinary = AcousticTurnDetector(SequenceVAD(tail), config)
+        for _ in range(7):
+            self.assertEqual(ordinary.feed(PCMInputChunk(VOICE)), ())
+        self.assertIsInstance(ordinary.feed(PCMInputChunk(VOICE))[0], UtteranceStarted)
+        barge = AcousticTurnDetector(SequenceVAD([.95] * 7 + [.65, 0.]), config)
+        for _ in range(9):
+            self.assertEqual(barge.feed(PCMInputChunk(VOICE), assistant_active=True), ())
+        short_noise = AcousticTurnDetector(SequenceVAD([.95, .55, 0.]), settings())
+        for _ in range(3):
+            self.assertEqual(short_noise.feed(PCMInputChunk(VOICE)), ())
+
     def test_local_sip_synthetic_recording_preserves_four_complete_utterances(self):
         # Captured from isolated local +12025550195, four repeated synthetic
         # pronunciations of «Образец» and a truncated fifth at fixture hangup.
@@ -100,6 +123,29 @@ class DetectorTests(unittest.TestCase):
             events += detector.feed(PCMInputChunk(pcm[offset:offset+640]))
         self.assertEqual(sum(isinstance(x, UtteranceStarted) for x in events), 4)
         self.assertEqual(sum(isinstance(x, UtteranceEnded) for x in events), 4)
+
+    def test_local_sip_table_recording_detects_the_third_synthetic_phrase(self):
+        # Exact application PCM from local +12025550181. The third of three
+        # synthetic phrases was transmitted but missed with eight strict VAD
+        # high frames. All input samples precede the verified terminal event.
+        from app.vad import SileroModel
+        config = settings(vad_min_speech_ms=250, vad_end_silence_ms=480, vad_pre_roll_ms=500)
+        detector = AcousticTurnDetector(SileroModel(config.vad_model_path).create(), config)
+        fixture = Path(__file__).parent / 'fixtures' / 'sip_table_third_phrase.wav.gz'
+        with wave.open(io.BytesIO(gzip.decompress(fixture.read_bytes()))) as source:
+            self.assertEqual(source.getframerate(), 16000)
+            pcm = source.readframes(source.getnframes())
+        starts = []; ended = 0
+        for offset in range(0, len(pcm), 640):
+            data = pcm[offset:offset+640]
+            for event in detector.feed(PCMInputChunk(data)):
+                if isinstance(event, UtteranceStarted):
+                    starts.append(offset // 32)
+                elif isinstance(event, UtteranceEnded):
+                    ended += 1
+        self.assertEqual(len(starts), 3)
+        self.assertEqual(ended, 3)
+        self.assertTrue(27000 <= starts[-1] <= 28200)
 
     def test_limit_suppresses_continuous_speech_until_silence(self):
         detector = AcousticTurnDetector(FakeVAD(), settings())
