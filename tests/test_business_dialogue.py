@@ -383,6 +383,48 @@ class BusinessDialog(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(any(ref.kind == 'transcript_quote' and ref.quote == 'регламент'
                                 for ref in capture.evidence))
 
+    async def test_declared_commercial_lookup_uses_only_named_verified_item(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from agrobot.agro_template import build_agro_blocks
+        from agrobot.knowledge import KnowledgeStore
+        from integration.actions import CampaignActions
+        view = self.snapshot.model_dump(mode='json')
+        view['blocks'] = build_agro_blocks()
+        view['profile']['skills'] = ['prices']
+        view['kb_versions'] = {'manager': 1, 'campaign': 1}
+        view['blocks']['actions']['tools'].append(dict(id='price_lookup', skill='prices', kind='knowledge',
+            mode='read', inputs=['product'], lookup=dict(source_id='prices', table='offers', columns=['product'],
+              match={'product':'product'}, speak={'price':'Справочная цена, рублей за тонну'}, types={'price':'number'})))
+        with TemporaryDirectory() as work:
+            path = Path(work) / 'live.sqlite'
+            store = KnowledgeStore(path)
+            try:
+                store.publish('campaign', 'campaign', 0, [dict(id='prices', format='csv', commercial=True,
+                    content='product,price\nпшеница,14321\nячмень,12100')])
+                store.publish('manager', 'manager', 0, [])
+            finally:
+                store.close()
+            effects = CampaignActions(path, Path(work) / 'test.sqlite', view, self.scope)
+            initial = {'stock':'есть','offers':[{'item_id':'a','product':'пшеница'}]}
+            # A semantic proposal to the noncommercial search must not consume this explicit lookup.
+            self.model.proposal = SemanticProposal(action='read', quote='Какая справочная цена пшеницы?',
+                tool_id='published_knowledge_search', inputs={'query':'справочная цена пшеницы'})
+            self.controller = DialogueController(view, self.scope, self.model, initial_card=initial, effects=effects)
+            await self.delivered(await self.controller.start_call())
+            answer = await self.reply('Какая справочная цена пшеницы?')
+            self.assertIn('14321', answer.text)
+            self.assertIsNone(self.controller.card['offers'][0].get('price'))
+            self.assertIn('объём', answer.text)
+            self.model.proposal = SemanticProposal(action='read', quote='Какая справочная цена ячменя?',
+                tool_id='price_lookup', inputs={'product':'пшеница'})
+            other = await self.reply('Какая справочная цена ячменя?')
+            self.assertIn('Уточните значения', other.text)
+            self.assertNotIn('14321', other.text)
+            self.assertNotIn('12100', other.text)
+            capture = await self.controller.finish()
+            self.assertEqual([(r.result.get('source_id'), r.outcome) for r in capture.tool_receipts], [('prices','succeeded')])
+
     async def test_wait_phrase_is_distinct_from_confirmed_business_readback(self):
         view = self.snapshot.model_dump(mode='json')
         view['kb_versions'] = {'manager': 1, 'campaign': 1}

@@ -531,6 +531,39 @@ class DialogueController:
         inputs = matches[0]
         return tool, inputs
 
+    def _explicit_commercial_read(self, transcript, spoken):
+        """Resolve an explicitly named commercial lookup from verified card inputs."""
+        requested = {match.group()[:3] for match in _COMMERCIAL.finditer(spoken)}
+        if not requested or _CORRECTION.search(spoken) or not (
+                '?' in transcript.text or _REFERENCE_REQUEST.search(spoken) or _DIRECT_ACTION.search(spoken)):
+            return None
+        candidates = []
+        for tool in self._declared_tools():
+            if tool['mode'] != 'read' or tool['kind'] != 'knowledge' or 'lookup' not in tool:
+                continue
+            offered = {match.group()[:3] for label in tool['lookup']['speak'].values()
+                       for match in _COMMERCIAL.finditer(canonical(label))}
+            if not requested.intersection(offered):
+                continue
+            for _, inputs in iter_lookup_inputs(tool, self.card):
+                if all(value is not None and self._mentions_binding(value, spoken) for value in inputs.values()):
+                    candidates.append((tool['id'], inputs))
+        if len(candidates) != 1:
+            return None
+        tool_id, inputs = candidates[0]
+        return self._read_or_write(transcript, SemanticProposal(action='read', quote=transcript.text,
+                                    tool_id=tool_id, inputs=inputs))
+
+    @classmethod
+    def _mentions_binding(cls, value, text):
+        term = canonical(str(value))
+        if cls._contains_word(term, text):
+            return True
+        # Permit a single inflected Russian ending of an already verified name.
+        # Never construct an input from the utterance or choose an unrelated row.
+        return bool(isinstance(value, str) and len(term) >= 5 and re.fullmatch(r'[а-я]+', term)
+                    and re.search(r'\b' + re.escape(term[:-1]) + r'[а-я]{0,3}\b', text))
+
     def _write_declined(self):
         if self._pending and self._pending.kind in ('write', 'option'):
             self._pending, self._question = None, self._previous_question
@@ -573,6 +606,10 @@ class DialogueController:
             quote = self._quote(transcript, proposal.quote)
         except (ValueError, TypeError):
             return self._failed('tool_inputs_unverified')
+        if (mode == 'read' and tool['kind'] == 'knowledge' and 'lookup' in tool
+                and _COMMERCIAL.search(transcript.text)
+                and not all(self._mentions_binding(value, canonical(transcript.text)) for value in inputs.values())):
+            return self._response('Уточните значения для поиска в справочнике. ' + self._resume_prompt())
         if mode == 'write':
             self._previous_question = self._question
             self._new_question('write')
@@ -700,6 +737,9 @@ class DialogueController:
             result = self._explicit_write(transcript, spoken)
             if result is not None:
                 return result
+        commercial = self._explicit_commercial_read(transcript, spoken)
+        if commercial is not None:
+            return commercial
         if _REFERENCE_REQUEST.search(spoken):
             direct = _REFERENCE_QUERY.fullmatch(transcript.text)
             if self._knowledge_enabled() and direct and not _COMMERCIAL.search(transcript.text):
