@@ -9,3 +9,5 @@ grpcio-tools==1.78.0
 protobuf==6.33.6
 yandexcloud==0.420.0
 soxr==1.2.0
+
+phonenumberslite==9.0.45

@@ -11,3 +11,9 @@ __pycache__/
 .DS_Store
 logs/
 *.gguf
+.env.integrated
+.env.deepseek
+state/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
