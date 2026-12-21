@@ -208,3 +208,15 @@ class TestActions(unittest.IsolatedAsyncioTestCase):
             first=await actions.execute(effect)
             self.assertEqual(first.outcome,'unknown')
             self.assertEqual((await actions.execute(effect)).receipt_id,first.receipt_id)
+
+    async def test_unresolved_operation_blocks_same_transaction_in_new_attempt(self):
+        from integration.actions import ActionJournal
+        with tempfile.TemporaryDirectory() as work:
+            journal=ActionJournal(Path(work)/'journal.sqlite')
+            original={'owner_id':'owner','campaign_id':'c','attempt_id':'first'}
+            next_scope=dict(original,attempt_id='next')
+            intent={'mode':'write','recipient_id':4,'tool_id':'book','inputs':{'date':'Monday'},'snapshot_id':'snap'}
+            self.assertEqual(journal.claim(original,'key1','digest1',intent)[0],'claimed')
+            self.assertEqual(journal.claim(next_scope,'key2','digest2',intent)[0],'unresolved')
+            self.assertEqual(journal.claim(next_scope,'key3','digest3',dict(intent,recipient_id=5))[0],'claimed')
+            self.assertEqual(journal.claim(next_scope,'key4','digest4',dict(intent,inputs={'date':'Tuesday'}))[0],'claimed')

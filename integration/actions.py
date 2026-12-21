@@ -64,6 +64,14 @@ class ActionJournal:
                 if prev[0] != fingerprint:
                     return "conflict", None
                 return "duplicate", json.loads(prev[1]) if prev[1] else None
+            if intent.get("mode") == "write" and intent.get("recipient_id") is not None:
+                unresolved = db.execute("""SELECT 1 FROM integrated_tool_receipts WHERE owner_id=? AND campaign_id=?
+                    AND json_extract(intent,'$.recipient_id')=? AND json_extract(intent,'$.tool_id')=?
+                    AND json_extract(intent,'$.inputs')=json_extract(?,'$.inputs')
+                    AND (receipt IS NULL OR json_extract(receipt,'$.outcome')='unknown') LIMIT 1""",
+                    (scope["owner_id"], scope["campaign_id"], intent["recipient_id"], intent["tool_id"], encode(intent))).fetchone()
+                if unresolved:
+                    return "unresolved", None
             db.execute("INSERT INTO integrated_tool_receipts VALUES (?,?,?,?,?,?,NULL)", (*identity, fingerprint, encode(intent)))
             return "claimed", None
 
@@ -306,7 +314,8 @@ class CampaignActions:
         # The key refers to immutable destination, arguments and consent. A different
         # transport turn may retrieve a completed receipt but cannot repeat a write.
         identity = {"tool_id": intent.tool_id, "mode": intent.mode, "inputs": intent.inputs,
-                    "consent_ref": intent.consent_ref, "snapshot_id": self.scope["snapshot_id"]}
+                    "consent_ref": intent.consent_ref, "snapshot_id": self.scope["snapshot_id"],
+                    "recipient_id": self.scope.get("recipient_id")}
         fingerprint = sha256(encode(identity).encode()).hexdigest()
         key = intent.idempotency_key if intent.mode == "write" else intent.tool_call_id
         if not key or intent.mode == "write" and not intent.consent_ref:
@@ -314,6 +323,8 @@ class CampaignActions:
         status, saved = self.journal.claim(self.scope, key, fingerprint, identity)
         if status == "conflict":
             return self._receipt(intent, "conflict", reason="operation key conflicts", fingerprint=fingerprint)
+        if status == "unresolved":
+            return self._receipt(intent, "unknown", reason="prior operation for this recipient requires reconciliation", fingerprint=fingerprint)
         if status == "duplicate":
             if intent.mode == "write" and (saved is None or saved["outcome"] == "unknown"):
                 proof = await self._reconcile(tool, intent, key, fingerprint)
