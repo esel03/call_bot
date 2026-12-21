@@ -15,7 +15,7 @@ from uuid import uuid4
 
 from agrobot.collection import _advance, _ask, _FORBID, _YES, _NO, _MORE, _DONE, collection_routes
 from agrobot.funnel import _matches
-from agrobot.field_values import canonical, field_spec, needs_spoken, normalize_quote, render_readback
+from agrobot.field_values import canonical, datetime_quote, field_spec, needs_spoken, normalize_quote, render_readback
 from agrobot.schema import validate_card, _valid_scalar
 from agrobot.source_lookup import iter_lookup_inputs, knowledge_lookup, _select
 from agrobot.tools import available_tools
@@ -33,6 +33,7 @@ _ROW_NUMBER = re.compile(rf'\b{_ROW_WORD}\s*(?:номер\s*)?[1-9]\d?\b')
 _CORRECTION = re.compile(r'\b(?:исправ[ьилт]\w*|поправ\w*|уточн\w*|измен\w*|замен\w*|ошиб\w*|неверно)\b')
 _BUSY = re.compile(r'\b(?:я занят[а]?|мы заняты|сейчас (?:занят[а]?|заняты|неудобно|нет времени)|нет времени говорить|не могу сейчас говорить|руководитель занят)\b')
 _CALLBACK = re.compile(r'\b(?:перезвон\w*|позвон\w*|набер\w*|свяж\w*)\b')
+_CALLBACK_REQUEST = re.compile(r'\b(?:перезвони(?:те)?|позвони(?:те)?|наберите|свяжитесь|(?:прошу|можно|давайте)\s+(?:перезвонить|позвонить|набрать|связаться))\b')
 _NON_TARGET = re.compile(r'\b(?:не (?:наш|наша|наше) (?:профиль|сфера|деятельность)|не занимаемся этим|нецелев\w*|не производим и не продаем|не оказываем такие услуги)\b')
 _EXPLICIT_OUTSIDE_PROFILE = re.compile(r'\b(?:не занимаемся|не специализируемся|не работаем с|не оказываем|не производим и не продаем)\b')
 _PUBLISHED_KB = 'published_knowledge_search'
@@ -44,8 +45,6 @@ _WRITE_UNCERTAIN = re.compile(r'\b(?:не|нет|ни|пока|если|може
 _COMMERCIAL = re.compile(r'\b(?:цен[аыуеойн]\w*|стоимост\w*|ндс|руб(?:ль|ля|лей|л\w*)?|прайс\w*|тариф\w*)\b|₽', re.I)
 _DIRECT_ACTION = re.compile(r'\b(?:проверь\w*|узнай\w*|подскаж\w*|заброниру\w*|закаж\w*|получ\w* данные|сколько стоит|какая цена)\b')
 _UNCERTAIN = re.compile(r'\b(?:или|либо|наверное|возможно|не уверен\w*|не знаю|не помню|неизвестно)\b')
-_RELATIVE = re.compile(r'\b(?:сегодня|завтра|послезавтра) в (?:[01]?[0-9]|2[0-3])(?::[0-5][0-9])?(?: час(?:а|ов)?)?\b', re.I)
-_ISO = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})')
 _ACTIONS = ('answer', 'correct', 'revoke', 'new_item', 'more', 'finish', 'callback',
             'refusal_non_target', 'clarify', 'read', 'prepare_write', 'unknown')
 
@@ -453,6 +452,9 @@ class DialogueController:
         return effect
 
     def _callback(self, transcript, quote):
+        # Entering a new callback request invalidates any stale readback,
+        # including a previously proposed but unconfirmed callback time.
+        self._pending = None
         value = normalize_quote({'type': 'datetime'}, quote, at=self.started_at, timezone=self.timezone)
         if value is None:
             if not self._question or self._question.kind != 'callback':
@@ -685,13 +687,13 @@ class DialogueController:
             self._new_question('callback')
             self._pending = None
             return self._response(self._question_text())
-        if _CALLBACK.search(spoken) or self._question and self._question.kind == 'callback' and not self._pending:
-            quote = _RELATIVE.search(transcript.text) or _ISO.search(transcript.text)
-            if quote:
-                return self._callback(transcript, quote.group())
-            if not self.semantic_model:
-                return self._callback(transcript, '')
-            return None
+        if (_CALLBACK_REQUEST.search(spoken) or
+                self._question and self._question.kind == 'callback' and not self._pending):
+            # A request to call back always stays within the callback protocol.
+            # Unrecognised or ambiguous time wording prompts for clarification;
+            # it must not be reinterpreted as a knowledge search by the LLM.
+            negated = bool(re.search(r'\bне\s+(?:перезвон\w*|позвон\w*|набер\w*|свяж\w*)\b', spoken))
+            return self._callback(transcript, '' if negated else datetime_quote(transcript.text) or '')
         if _WRITE_WORD.search(spoken) and ('?' in transcript.text or _WRITE_UNCERTAIN.search(spoken)):
             return self._write_declined()
         if _WRITE_IMPERATIVE.search(spoken):

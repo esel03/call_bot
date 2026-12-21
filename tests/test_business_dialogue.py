@@ -105,6 +105,63 @@ class BusinessDialog(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(capture.callback_at, '2026-12-22T15:30:00+00:00')
         self.assertGreaterEqual(len(capture.callback_evidence_refs), 3)
 
+    async def test_spoken_callback_quote_reaches_postcall_without_model_or_kb(self):
+        from types import SimpleNamespace
+        from integration.postcall import _callback_proof
+        from agrobot.field_values import normalize_quote
+        class MisroutingModel:
+            calls = 0
+            async def interpret(self, context, text, allowed_effects):
+                self.calls += 1
+                return SemanticProposal(action='read', quote=text, tool_id='published_knowledge_search',
+                                        inputs={'query': text})
+        model = MisroutingModel()
+        effects = []
+        async def execute(effect):
+            effects.append(effect)
+        controller = DialogueController(self.snapshot, self.scope, model, execute,
+                                        started_at='2026-12-21T23:30:00+00:00')
+        await controller.on_delivery((await controller.start_call()).response_id)
+        utterance = 'Перезвоните завтра в восемнадцать часов тридцать минут.'
+        result = await controller.on_final(utterance)
+        self.assertIn('23 декабря', result.text)  # Tomorrow in campaign timezone, not UTC.
+        self.assertIn('18:30 UTC+03:00', result.text)
+        self.assertEqual(model.calls, 0)
+        self.assertFalse(effects)
+        await controller.on_delivery(result.response_id)
+        await controller.on_final('Да, верно.')
+        capture = await controller.finish()
+        self.assertEqual(capture.callback_at, '2026-12-23T15:30:00+00:00')
+        self.assertEqual([effect.kind for effect in effects], ['callback'])
+        literal = next(ref for ref in capture.evidence if ref.kind == 'transcript_quote'
+                       and ref.evidence_id in capture.callback_evidence_refs)
+        self.assertEqual(literal.quote, 'завтра в восемнадцать часов тридцать минут')
+        self.assertEqual(utterance[literal.start_char:literal.end_char], literal.quote)
+        proof = _callback_proof(self.snapshot, SimpleNamespace(started_at='2026-12-21T23:30:00+00:00'), capture)
+        self.assertTrue(proof and proof['confirmed'])
+        self.assertEqual(proof['timezone'], 'Europe/Moscow')
+        self.assertEqual(proof['local_time'], '18:30')
+        spec = {'type':'datetime'}
+        self.assertEqual(normalize_quote(spec, 'завтра в 18:30 часов', at='2026-12-21T10:00+03:00',
+                         timezone='Europe/Moscow'), '2026-12-22T18:30:00+03:00')
+        self.assertIsNone(normalize_quote(spec, 'завтра в двадцать пять часов', at='2026-12-21T10:00+03:00',
+                         timezone='Europe/Moscow'))
+        self.assertIsNone(normalize_quote(spec, 'завтра в два часа тридцать минут', at='2026-03-28T10:00+01:00',
+                         timezone='Europe/Berlin'))
+
+    async def test_ambiguous_callback_does_not_schedule_or_confirm_prior_field(self):
+        controller = DialogueController(self.snapshot, self.scope, initial_card=None,
+                                        started_at='2026-12-21T10:00:00+03:00')
+        await controller.on_delivery((await controller.start_call()).response_id)
+        await controller.on_delivery((await controller.on_final('трактор')).response_id)
+        await controller.on_delivery((await controller.on_final('5 часов')).response_id)
+        response = await controller.on_final('Перезвоните завтра в восемнадцать часов или двадцать часов')
+        self.assertIn('Уточните', response.text)
+        await controller.on_delivery(response.response_id)
+        response = await controller.on_final('да')
+        self.assertIsNone(controller.card['requests'][0].get('duration'))
+        self.assertIsNone((await controller.finish()).callback_at)
+
     async def test_dnc_preempts_waiting_semantic_result(self):
         started = asyncio.Event()
         finish = asyncio.Event()

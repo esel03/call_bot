@@ -9,7 +9,13 @@ from .reference_facts import _NUMBER, _VALUES
 _TOKEN = re.compile(r'\{([^{}\[\]!.:\s/]+)\}')
 _UNKNOWN = re.compile(r'(?:(?:я|мы) )?(?:пока )?(?:не знаю|не знаем|неизвестно|не помню|'
                       r'затрудняюсь ответить|не могу сказать|нет данных|не уверен[аы]?|не скажу)')
-_RELATIVE = re.compile(r'(сегодня|завтра|послезавтра) в ([01]?[0-9]|2[0-3])(:[0-5][0-9])?(?: час(?:а|ов)?)?')
+_CLOCK_NUMBER = _NUMBER.replace(' ', r'\s+')
+_RELATIVE = re.compile(
+    rf'(?<!\w)(?P<day>сегодня|завтра|послезавтра)\s+в\s+(?:'
+    rf'(?P<spoken_hour>{_CLOCK_NUMBER})\s+час(?:а|ов)?'
+    rf'(?:\s+(?P<spoken_minute>{_CLOCK_NUMBER})\s+минут(?:а|ы)?)?'
+    r'|(?P<digit_hour>[0-9]{1,2})(?::(?P<digit_minute>[0-9]{1,2}))?(?:\s+час(?:а|ов)?)?)(?!\w)', re.I)
+_ISO_DATETIME = re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})')
 _MONTHS = ('января февраля марта апреля мая июня июля августа сентября октября ноября декабря').split()
 
 
@@ -92,6 +98,31 @@ def _number(field, text):
     return None
 
 
+def datetime_quote(text):
+    """Return one complete literal time span in spoken or numeric notation.
+
+    Ambiguous alternatives, further time qualifiers and clipped minute/timezone
+    expressions require another question. The quote remains in ASR spelling.
+    """
+    matches = [*(_RELATIVE.finditer(text)), *(_ISO_DATETIME.finditer(text))]
+    if len(matches) != 1 or re.search(r'\b(?:или|либо|наверное|примерно|возможно|около|может быть|не уверен\w*|не раньше|не позже)\b', canonical(text)):
+        return None
+    match = matches[0]
+    tail = canonical(text[match.end():]).strip(' ,.!?')
+    if tail and tail not in ('пожалуйста', 'спасибо', 'будьте добры'):
+        return None
+    return match.group()
+
+
+def _clock_part(value, maximum):
+    if value is None:
+        return 0
+    if re.search(r'[.,]', value):
+        return None
+    number = _number({}, canonical(value))
+    return number if type(number) is int and 0 <= number <= maximum else None
+
+
 def _instant(original, text, at, timezone):
     # Never use the server clock. A recording replay must yield the same result.
     from .schema import _valid_scalar
@@ -100,13 +131,17 @@ def _instant(original, text, at, timezone):
     match = _RELATIVE.fullmatch(text)
     if not match or not at or not timezone:
         return None
+    hour = _clock_part(match['spoken_hour'] or match['digit_hour'], 23)
+    minute = _clock_part(match['spoken_minute'] or match['digit_minute'], 59)
+    if hour is None or minute is None:
+        return None
     try:
         zone = ZoneInfo(timezone)
         stamp = datetime.fromisoformat(at) if isinstance(at, str) else at
         if not isinstance(stamp, datetime) or stamp.utcoffset() is None:
             return None
-        day = stamp.astimezone(zone).date() + timedelta(days=('сегодня', 'завтра', 'послезавтра').index(match[1]))
-        local = datetime(day.year, day.month, day.day, int(match[2]), int(match[3][1:]) if match[3] else 0, tzinfo=zone)
+        day = stamp.astimezone(zone).date() + timedelta(days=('сегодня', 'завтра', 'послезавтра').index(match['day']))
+        local = datetime(day.year, day.month, day.day, hour, minute, tzinfo=zone)
         # Both repeated and non-existent wall times require another question.
         if (local.replace(fold=1).utcoffset() != local.utcoffset()
                 or local.astimezone(tz.utc).astimezone(zone) != local):
