@@ -75,8 +75,24 @@ class ModelDialogueController(DialogueController):
 
     async def _interpret(self, context, transcript):
         model = self.semantic_model
+        allowed = set(CAMPAIGN_ACTIONS)
+        question, pending = self._question, self._pending
+        more = question is not None and question.kind == 'more' and pending is None
+        if not more:
+            allowed.difference_update(('new_item','more','close_table'))
+        if not pending and not more:
+            allowed.difference_update(('confirm','decline'))
+        if not pending or pending.kind != 'option':
+            allowed.discard('select_option')
+        if not question or not question.address:
+            allowed.discard('skip')
+        if not any(t['mode']=='read' for t in context['supported_actions']):
+            allowed.discard('read')
+        if not any(t['mode']=='write' for t in context['supported_actions']):
+            allowed.discard('prepare_write')
         try:
-            proposal = await model.interpret_campaign(context, transcript.text, CAMPAIGN_ACTIONS)
+            proposal = await model.interpret_campaign(context, transcript.text,
+                tuple(action for action in CAMPAIGN_ACTIONS if action in allowed))
             return proposal if isinstance(proposal, SemanticProposal) else SemanticProposal.model_validate(proposal)
         except asyncio.CancelledError:
             raise

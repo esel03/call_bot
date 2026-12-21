@@ -247,7 +247,7 @@ class DialogueReply(ContractModel):
     sources: Annotated[tuple[Source, ...], Field(max_length=3)] = ()
 
 
-PromptStage = Literal["plan", "answer", "answer_stream", "campaign_plan", "campaign_reply"]
+PromptStage = Literal["plan", "answer", "answer_stream", "campaign_plan", "campaign_extract", "campaign_reply"]
 DialogueStage = Literal["planning", "searching", "answering"]
 Stage = Literal["ready", "transcribing", "planning", "searching", "answering", "synthesizing"]
 Progress = Callable[[DialogueStage], Awaitable[None]]

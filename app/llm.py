@@ -33,21 +33,24 @@ class SemanticWireProposal(ContractModel):
 
 class CampaignWireFact(ContractModel):
     address_ref: str
-    quote: str
+    quote: Annotated[str, Field(min_length=1, max_length=2048)]
     value: str | bool | int | float | None = None
 
 
-class CampaignWireProposal(SemanticWireProposal):
+class CampaignTurnPlan(ContractModel):
     action: Literal['answer', 'correct', 'revoke', 'new_item', 'more', 'finish', 'callback',
                     'refusal_non_target', 'clarify', 'read', 'prepare_write', 'unknown',
                     'confirm', 'decline', 'close_table', 'select_option', 'chat', 'busy',
                     'refusal_do_not_call', 'skip', 'collect']
-    address_ref: str = ''
-    target_quote: str = ''
-    reply: Annotated[str, Field(max_length=1000)] = ''
+    reply: Annotated[str, Field(max_length=1000)]
+    tool_id: str | None = None
+    inputs: dict[str, str | int | float | bool | None] = Field(default_factory=dict)
     option_index: Annotated[int, Field(ge=1, le=50)] | None = None
-    facts: list[CampaignWireFact] = Field(default_factory=list, max_length=12)
-    value: str | bool | int | float | None = None
+
+
+class CampaignExtraction(ContractModel):
+    facts: list[CampaignWireFact] = Field(max_length=12)
+    target_quote: str
 
 
 class CampaignReply(ContractModel):
@@ -236,32 +239,87 @@ class LlamaCpp:
 
     async def interpret_campaign(self, context: dict, text: str, allowed_effects: tuple[str, ...]):
         """Interpret the full conversational turn; only known references leave this adapter."""
+        from agrobot.field_values import datetime_quote, field_spec
         from integration.contracts import SemanticFieldProposal, SemanticProposal
 
         original, labels = _semantic_addresses(context)
         aliases = {path: f'a{index}' for index, path in enumerate(original, 1)}
         addresses = {aliases[path]: address for path, address in original.items()}
-        compact_labels = [dict(label, ref=aliases[label['ref']]) for label in labels]
-        context = dict(context, addresses=compact_labels)
-        if context.get('current_question') and context['current_question'].get('address'):
-            address = context['current_question']['address']
+        compact_labels = []
+        for label in labels:
+            address = original[label['ref']]
+            spec = field_spec(context['schema'], address.table_key, address.field_key)
+            row = (context['card'] if address.table_key is None else
+                   next(r for r in context['card'][address.table_key] if r['item_id'] == address.item_id))
+            descriptor = dict(label, ref=aliases[label['ref']], value=row.get(address.field_key),
+                              type=spec['type'], field_key=address.field_key, ask_in_call=spec.get('ask_in_call', False))
+            for key in ('unit', 'options', 'question', 'unit_aliases'):
+                if key in spec:
+                    descriptor[key] = spec[key]
+            compact_labels.append(descriptor)
+
+        def compact_address(address):
+            if address is None:
+                return ''
             path = '/'.join(k for k in (address.get('table_key'), address.get('item_id'), address['field_key']) if k)
-            context['current_question'] = dict(context['current_question'], address_ref=aliases.get(path, ''))
-        schema = CampaignWireProposal.model_json_schema()
+            return aliases.get(path, '')
+
+        compact = {key: value for key, value in context.items() if key not in ('schema', 'card', 'history')}
+        history = context.get('history', [])[-12:]
+        if history and history[-1].get('speaker') == 'contact' and history[-1].get('text') == text:
+            history = history[:-1]
+        compact.update(addresses=compact_labels, history=history)
+        if compact.get('current_question'):
+            current = dict(compact['current_question'])
+            current['address_ref'] = compact_address(current.pop('address', None))
+            compact['current_question'] = current
+        if compact.get('pending_confirmation'):
+            pending = dict(compact['pending_confirmation'])
+            if pending.get('candidate'):
+                candidate = dict(pending['candidate'])
+                candidate['address_ref'] = compact_address(candidate.pop('address', None))
+                pending['candidate'] = candidate
+            compact['pending_confirmation'] = pending
+        schema = CampaignTurnPlan.model_json_schema()
         schema['properties']['action']['enum'] = list(allowed_effects)
-        schema['properties']['address_ref']['enum'] = ['', *addresses]
-        wire = await self._structured(self._campaign_payload('campaign_plan', schema,
-            {'context': context, 'text': text}, max_tokens=440), CampaignWireProposal)
+        plan = await self._structured(self._campaign_payload('campaign_plan', schema,
+            {'context': compact, 'text': text}, max_tokens=260), CampaignTurnPlan)
         with http_boundary(Component.LLM):
-            if wire.action not in allowed_effects or (wire.address_ref and wire.address_ref not in addresses):
-                raise ValueError('Unbound campaign action or field')
-            facts = [SemanticFieldProposal(address=addresses[f.address_ref], quote=f.quote, value=f.value) for f in wire.facts]
-            return SemanticProposal(action=wire.action, quote=wire.quote, address=addresses.get(wire.address_ref),
-                tool_id=wire.tool_id, inputs=wire.inputs, target_quote=wire.target_quote,
-                reply=wire.reply, option_index=wire.option_index, facts=facts, value=wire.value)
+            if plan.action not in allowed_effects:
+                raise ValueError('Unbound campaign action')
+        if plan.action in ('answer', 'collect', 'correct', 'revoke'):
+            extraction_schema = CampaignExtraction.model_json_schema()
+            extraction_schema['$defs']['CampaignWireFact']['properties']['address_ref']['enum'] = list(addresses)
+            extraction = await self._structured(self._campaign_payload('campaign_extract', extraction_schema,
+                {'context': compact, 'text': text, 'action': plan.action}, max_tokens=340), CampaignExtraction)
+            with http_boundary(Component.LLM):
+                if not extraction.facts:
+                    return SemanticProposal(action='clarify', reply=plan.reply)
+                facts = [SemanticFieldProposal(address=addresses[f.address_ref], quote=f.quote, value=f.value)
+                         for f in extraction.facts if f.quote in text]
+                if len(facts) != len(extraction.facts):
+                    raise ValueError('Model invented a quotation')
+                if plan.action in ('answer','collect'):
+                    return SemanticProposal(action='collect', facts=facts, reply=plan.reply)
+                if len(facts) != 1:
+                    return SemanticProposal(action='clarify', reply=plan.reply)
+                fact = facts[0]
+                return SemanticProposal(action=plan.action, address=fact.address, quote=fact.quote, value=fact.value,
+                    target_quote=extraction.target_quote, reply=plan.reply)
+        quote = (datetime_quote(text) or '') if plan.action == 'callback' else text
+        return SemanticProposal(action=plan.action, quote=quote, tool_id=plan.tool_id or None,
+                                inputs=plan.inputs, reply=plan.reply, option_index=plan.option_index)
 
     async def compose_campaign_reply(self, context: dict, outcome: str, required_text: str = '') -> str:
         """Let the language model verbalize the already verified business outcome."""
+        # Wording must not turn an earlier, unconfirmed user claim into a fact.
+        # The controller supplies the actual verified outcome as the source of truth.
+        context = {'role':context.get('dialogue', {}).get('role', ''),
+                   'goal':context.get('dialogue', {}).get('goal', ''),
+                   'manager_name':context.get('manager_name', ''),
+                   'current_question':context.get('current_question'),
+                   'last_contact':next((h['text'] for h in reversed(context.get('history', []))
+                                        if h.get('speaker') == 'contact'), '')}
         payload = self._campaign_payload('campaign_reply', CampaignReply.model_json_schema(),
             {'context': context, 'authoritative_outcome': outcome, 'required_text': required_text}, max_tokens=300)
         return (await self._structured(payload, CampaignReply)).text.strip()

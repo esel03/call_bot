@@ -1,0 +1,260 @@
+{
+  "model": "gigachat4",
+  "cases": [
+    {
+      "name": "natural multirow and addressed correction",
+      "turns": [
+        {
+          "input": "А вы, простите, вообще по какому поводу звоните?",
+          "answer": "Здравствуйте! Я звоню по поводу ремонта оборудования из вашей заявки. Мне нужно уточнить, какое именно оборудование требует ремонта и на какой срок, чтобы передать данные в сервис. Подскажите, пожалуйста.",
+          "decision": {
+            "action": "chat",
+            "quote": "",
+            "field": null,
+            "facts": [],
+            "elapsed_ms": 774
+          },
+          "latency_ms": 775,
+          "terminal": false
+        },
+        {
+          "input": "Для ремонта нужен трактор на пять часов.",
+          "answer": "Я звоню по поводу ремонта оборудования из вашей заявки: нужно понять, что именно требует ремонта и на какой срок, чтобы передать данные в сервис. Уточните, пожалуйста, оборудование?",
+          "decision": {
+            "action": "answer",
+            "quote": "",
+            "field": "requests/cb78c5900c72406c98f0c0d2bfb25406/machine",
+            "facts": [],
+            "elapsed_ms": 406
+          },
+          "latency_ms": 926,
+          "terminal": false
+        },
+        {
+          "input": "Именно так, устраивает.",
+          "answer": "Понял, спасибо. Вопрос по оборудованию пока остаётся открытым — уточните, пожалуйста, длительность в часах?",
+          "decision": {
+            "action": "confirm",
+            "quote": "",
+            "field": "requests/cb78c5900c72406c98f0c0d2bfb25406/machine",
+            "facts": [],
+            "elapsed_ms": 529
+          },
+          "latency_ms": 942,
+          "terminal": false
+        },
+        {
+          "input": "Да, ещё одна заявка.",
+          "answer": "Понял, что речь о тракторе. Чтобы передать данные в сервис, уточните, пожалуйста, длительность в часах — например, пять часов это сколько именно по времени работы?",
+          "decision": {
+            "action": "new_item",
+            "quote": "Да, ещё одна заявка.",
+            "field": null,
+            "facts": [],
+            "elapsed_ms": 435
+          },
+          "latency_ms": 933,
+          "terminal": false
+        },
+        {
+          "input": "Комбайн понадобится на два часа.",
+          "answer": "Понял, спасибо. Вопрос по оборудованию пока остаётся открытым — уточните, пожалуйста, длительность в часах? Оставим этот вопрос пока открытым. Добавить ещё одну позицию? Скажите «да» или «нет».",
+          "decision": {
+            "action": "new_item",
+            "quote": "",
+            "field": null,
+            "facts": [],
+            "elapsed_ms": 469
+          },
+          "latency_ms": 1040,
+          "terminal": false
+        },
+        {
+          "input": "Всё правильно, оставим так.",
+          "answer": "Понял, спасибо. Вопрос по оборудованию пока остаётся открытым — уточните, пожалуйста, длительность в часах? Добавить ещё одну позицию? Скажите «да» или «нет».",
+          "decision": {
+            "action": "read",
+            "quote": "",
+            "field": null,
+            "facts": [],
+            "elapsed_ms": 674
+          },
+          "latency_ms": 1205,
+          "terminal": false
+        },
+        {
+          "input": "На этом с оборудованием всё.",
+          "answer": "Понял, спасибо. Тогда по первой позиции — трактор на пять часов, по второй — комбайн на два часа. Чтобы передать данные в сервис, уточните, пожалуйста, какое именно оборудование требует ремонта: трактор или комбайн?",
+          "decision": {
+            "action": "new_item",
+            "quote": "На этом с оборудованием всё.",
+            "field": null,
+            "facts": [],
+            "elapsed_ms": 436
+          },
+          "latency_ms": 1046,
+          "terminal": false
+        },
+        {
+          "input": "Ошибся насчёт длительности первой позиции: семь часов.",
+          "answer": "Понял, что по второй позиции — комбайн на два часа, а по первой вы поправили длительность на семь часов. Чтобы передать данные в сервис, уточните, пожалуйста, какое именно оборудование требует ремонта: трактор или комбайн?",
+          "decision": {
+            "action": "correct",
+            "quote": "",
+            "field": "requests/cb78c5900c72406c98f0c0d2bfb25406/duration",
+            "facts": [],
+            "elapsed_ms": 626
+          },
+          "latency_ms": 1223,
+          "terminal": false
+        },
+        {
+          "input": "Угу, семь часов, именно так.",
+          "answer": "Понял, спасибо. Тогда по первой позиции — трактор на семь часов, по второй — комбайн на два часа. Чтобы передать данные в сервис, уточните, пожалуйста, какое именно оборудование требует ремонта: трактор или комбайн? Оставим этот вопрос пока открытым. Уточните, пожалуйста, длительность (ч)?",
+          "decision": {
+            "action": "answer",
+            "quote": "",
+            "field": "requests/cb78c5900c72406c98f0c0d2bfb25406/machine",
+            "facts": [],
+            "elapsed_ms": 468
+          },
+          "latency_ms": 1214,
+          "terminal": false
+        },
+        {
+          "input": "Благодарю, можем завершить разговор.",
+          "answer": "Понял, спасибо. Тогда по первой позиции — трактор на семь часов, по второй — комбайн на два часа. Спасибо. Оставшиеся вопросы передам менеджеру.",
+          "decision": {
+            "action": "finish",
+            "quote": "Благодарю, можем завершить разговор.",
+            "field": null,
+            "facts": [],
+            "elapsed_ms": 535
+          },
+          "latency_ms": 1074,
+          "terminal": true
+        }
+      ],
+      "passed": false,
+      "greeting": {
+        "text": "Здравствуйте! Меня зовут Анна. Уточните, пожалуйста, оборудование?",
+        "latency_ms": 432
+      },
+      "status": "manager_review",
+      "card": {
+        "requests": [
+          {
+            "item_id": "cb78c5900c72406c98f0c0d2bfb25406",
+            "machine": null,
+            "duration": null
+          },
+          {
+            "item_id": "8a6876512b944925a1e7053d0a0f6c47",
+            "machine": null,
+            "duration": null
+          }
+        ]
+      },
+      "callback_at": null,
+      "refusal_reason": null,
+      "issues": [
+        "no_active_table:requests/cb78c5900c72406c98f0c0d2bfb25406/machine",
+        "no_active_table:requests/cb78c5900c72406c98f0c0d2bfb25406/duration",
+        "invalid_model_proposal:requests/8a6876512b944925a1e7053d0a0f6c47/machine",
+        "missing_required_fields"
+      ],
+      "error": "AttributeError: 'NoneType' object has no attribute 'casefold'"
+    },
+    {
+      "name": "natural callback and unlisted assent",
+      "turns": [
+        {
+          "input": "Мне неудобно говорить, давайте свяжемся завтра в 18:30.",
+          "answer": "Понимаю, давайте договоримся о перезвоне. Уточните точную дату и время перезвона, пожалуйста.",
+          "decision": {
+            "action": "callback",
+            "quote": "Мне неудобно говорить, давайте свяжемся завтра в 18:30.",
+            "field": null,
+            "facts": [],
+            "elapsed_ms": 543
+          },
+          "latency_ms": 927,
+          "terminal": false
+        },
+        {
+          "input": "Отлично, мне это время вполне подходит.",
+          "answer": "Понимаю, давайте договоримся о перезвоне. Уточните точную дату и время перезвона, пожалуйста.",
+          "decision": {
+            "action": "callback",
+            "quote": "Отлично, мне это время вполне подходит.",
+            "field": null,
+            "facts": [],
+            "elapsed_ms": 495
+          },
+          "latency_ms": 881,
+          "terminal": false
+        }
+      ],
+      "passed": false,
+      "greeting": {
+        "text": "Здравствуйте! Меня зовут Анна. Уточните, пожалуйста, оборудование?",
+        "latency_ms": 285
+      },
+      "status": "manager_review",
+      "card": {
+        "requests": [
+          {
+            "item_id": "d238847b79844308b91041a79e60e296",
+            "machine": null,
+            "duration": null
+          }
+        ]
+      },
+      "callback_at": null,
+      "refusal_reason": null,
+      "issues": [
+        "incomplete_dialogue"
+      ],
+      "error": "AssertionError: None"
+    },
+    {
+      "name": "paraphrased do-not-call",
+      "turns": [
+        {
+          "input": "Пожалуйста, исключите мой номер из всех ваших будущих обзвонов.",
+          "answer": "Понял, больше звонить не будем.",
+          "decision": {
+            "action": "refusal_do_not_call",
+            "quote": "Пожалуйста, исключите мой номер из всех ваших будущих обзвонов.",
+            "field": null,
+            "facts": [],
+            "elapsed_ms": 740
+          },
+          "latency_ms": 1072,
+          "terminal": true
+        }
+      ],
+      "passed": true,
+      "greeting": {
+        "text": "Здравствуйте! Меня зовут Анна. Что есть в продаже сейчас?",
+        "latency_ms": 498
+      },
+      "status": "refused",
+      "card": {
+        "enterprise": null,
+        "contact": null,
+        "phone": null,
+        "timezone": null,
+        "stock": null,
+        "busy_reported": null,
+        "harvest_date": null,
+        "contact_at": null,
+        "offers": []
+      },
+      "callback_at": null,
+      "refusal_reason": "do_not_call",
+      "issues": []
+    }
+  ],
+  "passed": false
+}
