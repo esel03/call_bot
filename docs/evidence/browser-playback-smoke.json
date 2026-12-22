@@ -1,0 +1,167 @@
+{
+  "method": "Actual Chromium Wiki UI, synthetic microphone MediaStream to production PCM AudioWorklet, actual WebAudio energy at playback branch, real playback acknowledgements; digital browser device only",
+  "samples": [
+    {
+      "trial": 1,
+      "latency_ms": 1331,
+      "playback_done": true
+    },
+    {
+      "trial": 2,
+      "latency_ms": 1348.2,
+      "playback_done": true
+    },
+    {
+      "trial": 3,
+      "latency_ms": 1348.4,
+      "playback_done": true
+    },
+    {
+      "trial": 4,
+      "latency_ms": 1355,
+      "playback_done": true
+    },
+    {
+      "trial": 5,
+      "latency_ms": 1312.5,
+      "playback_done": true
+    },
+    {
+      "trial": 6,
+      "latency_ms": 1333.5,
+      "playback_done": true
+    },
+    {
+      "trial": 7,
+      "latency_ms": 1320,
+      "playback_done": true
+    },
+    {
+      "trial": 8,
+      "latency_ms": 1311.9,
+      "playback_done": true
+    },
+    {
+      "trial": 9,
+      "latency_ms": 1318.6,
+      "playback_done": true
+    },
+    {
+      "trial": 10,
+      "latency_ms": 1325.3,
+      "playback_done": true
+    },
+    {
+      "trial": 11,
+      "latency_ms": 1323,
+      "playback_done": true
+    },
+    {
+      "trial": 12,
+      "latency_ms": 1311.9,
+      "playback_done": true
+    },
+    {
+      "trial": 13,
+      "latency_ms": 1298.9,
+      "playback_done": true
+    },
+    {
+      "trial": 14,
+      "latency_ms": 1322.2,
+      "playback_done": true
+    },
+    {
+      "trial": 15,
+      "latency_ms": 1328.5,
+      "playback_done": true
+    },
+    {
+      "trial": 16,
+      "latency_ms": 1336,
+      "playback_done": true
+    },
+    {
+      "trial": 17,
+      "latency_ms": 1320.6,
+      "playback_done": true
+    },
+    {
+      "trial": 18,
+      "latency_ms": 1329.8,
+      "playback_done": true
+    },
+    {
+      "trial": 19,
+      "latency_ms": 1333.1,
+      "playback_done": true
+    },
+    {
+      "trial": 20,
+      "latency_ms": 1307.3,
+      "playback_done": true
+    },
+    {
+      "trial": 21,
+      "latency_ms": 1325.9,
+      "playback_done": true
+    },
+    {
+      "trial": 22,
+      "latency_ms": 1325.3,
+      "playback_done": true
+    },
+    {
+      "trial": 23,
+      "latency_ms": 1297.3,
+      "playback_done": true
+    },
+    {
+      "trial": 24,
+      "latency_ms": 1307.2,
+      "playback_done": true
+    },
+    {
+      "trial": 25,
+      "latency_ms": 1368.8,
+      "playback_done": true
+    },
+    {
+      "trial": 26,
+      "latency_ms": 1328.4,
+      "playback_done": true
+    },
+    {
+      "trial": 27,
+      "latency_ms": 1321.7,
+      "playback_done": true
+    },
+    {
+      "trial": 28,
+      "latency_ms": 1328.2,
+      "playback_done": true
+    },
+    {
+      "trial": 29,
+      "latency_ms": 1321,
+      "playback_done": true
+    },
+    {
+      "trial": 30,
+      "latency_ms": 1328.4,
+      "playback_done": true
+    }
+  ],
+  "requested": 30,
+  "completed": 30,
+  "p90_ms": 1348.2,
+  "max_ms": 1368.8,
+  "complete": true,
+  "mode": "ordinary_turn",
+  "deployed_revision": "876090eb2dc28c4c2a7b2dbebcdcafe38238b193",
+  "fixture_sha256": "f28be2dbfb854930b9d1df0a8fe8983699df7b6bbb0d956b56b9585eed2f0c83",
+  "fixture_text": "Здравствуйте, рада познакомиться!",
+  "measurement_limit": "Digital Browser WebAudio in standalone Wiki Q&A over private SSH forwarding, synthetic MediaStream. Physical microphone and speakers were not measured.",
+  "median_ms": 1325.3,
+  "all_within_2s": true
+}

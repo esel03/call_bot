@@ -1,0 +1,30 @@
+{
+  "method": "Actual Chromium UI, synthetic microphone MediaStream to production PCM AudioWorklet, actual WebAudio energy at playback branch, real playback acknowledgements; digital browser device only; authenticated Campaign Test in cloud observation instance; actual STT, business DialogueController, SpeechKit, DeepSeek; no live queue",
+  "campaign": true,
+  "mode": "barge_in",
+  "samples": [
+    {
+      "trial": 1,
+      "latency_ms": 225.7,
+      "first_response_interrupted": true,
+      "new_playback_done": true,
+      "digital_silence_between_responses_ms": 1785
+    }
+  ],
+  "requested": 1,
+  "campaignId": "19efb59cd8f7483482fdb83662d623a2",
+  "attemptId": "1a5b13e9b0ac4dfe9886f9557ad54be9",
+  "postCall": {
+    "state": "done",
+    "providerValid": true,
+    "values": 1,
+    "transcripts": 2,
+    "observations": 1
+  },
+  "liveRuns": 0,
+  "completed": 1,
+  "p90_ms": 225.7,
+  "max_ms": 225.7,
+  "complete": true,
+  "deployed_revision": "876090eb2dc28c4c2a7b2dbebcdcafe38238b193"
+}

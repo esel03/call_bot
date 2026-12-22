@@ -1,0 +1,92 @@
+{
+  "method": "Real deployed integrated campaign browser-test WebSocket, typed synthetic inputs, real GigaChat4, SpeechKit and DeepSeek Flash; browser-test results and successor plans remain isolated from live queue.",
+  "commit": "df36e7cf79bf243954a880d3ce056c3d38c4ae6c",
+  "turns": [
+    {
+      "case": "later",
+      "input": "позже",
+      "answer": "Спасибо. Уточните точную дату и время перезвона, пожалуйста."
+    },
+    {
+      "case": "later",
+      "input": "Перезвоните 2026-12-22T18:30:00+03:00",
+      "answer": "Перезвонить 22 декабря 2026 года в 18:30 UTC+03:00, верно?"
+    },
+    {
+      "case": "later",
+      "input": "да",
+      "answer": "Спасибо, договорённость зафиксирована."
+    },
+    {
+      "case": "busy_evening",
+      "input": "Я занят, перезвоните 2026-12-21T18:30:00+03:00",
+      "answer": "Перезвонить 21 декабря 2026 года в 18:30 UTC+03:00, верно?"
+    },
+    {
+      "case": "busy_evening",
+      "input": "да",
+      "answer": "Спасибо, договорённость зафиксирована."
+    }
+  ],
+  "cases": [
+    {
+      "case": "later",
+      "attempt_id": "a92b6e57b8f744498adddd5c532cb1c2",
+      "axes": {
+        "technical_status": "answered",
+        "stage": "Б3",
+        "next_action": "schedule_date",
+        "refusal_status": "active"
+      },
+      "job": "done",
+      "last_error": null,
+      "next_plan": {
+        "job_id": "61e88c3cbda156f3a2b1c7e0e6821b5f",
+        "contact_id": null,
+        "plan_version": 1,
+        "basis": "schedule_date",
+        "due_at": "2026-12-22T15:30:00+00:00",
+        "source_decision_id": "ad590ca2559a57a1a5cd5c0868dd826f",
+        "timezone": "Europe/Moscow",
+        "agreement_ref": "099a5574cddf47179d0962d99c76d8d4"
+      },
+      "provider_valid": true,
+      "expected": {
+        "stage": "Б3",
+        "next_action": "schedule_date",
+        "refusal_status": "active"
+      },
+      "passed": true
+    },
+    {
+      "case": "busy_evening",
+      "attempt_id": "07815fe064144ca3b6d7606ef743e3d7",
+      "axes": {
+        "technical_status": "answered",
+        "stage": "Б4",
+        "next_action": "callback_evening",
+        "refusal_status": "active"
+      },
+      "job": "done",
+      "last_error": null,
+      "next_plan": {
+        "job_id": "f48da0ce7af351f3b63b3ea9d205e127",
+        "contact_id": null,
+        "plan_version": 1,
+        "basis": "callback_evening",
+        "due_at": "2026-12-21T15:30:00+00:00",
+        "source_decision_id": "a0683f79831f543a85bb5b63e61c89e3",
+        "timezone": "Europe/Moscow",
+        "agreement_ref": "5ade75570fd34acf993fcba3ac43b8c8"
+      },
+      "provider_valid": true,
+      "expected": {
+        "stage": "Б4",
+        "next_action": "callback_evening",
+        "refusal_status": "active"
+      },
+      "passed": true
+    }
+  ],
+  "all_passed": true
+}

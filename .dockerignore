@@ -1,0 +1,17 @@
+.git
+.env
+.env.speechkit
+.cache
+.venv*
+node_modules
+logs
+**/__pycache__
+*.pyc
+*.gguf
+
+.env.integrated
+.env.deepseek
+state
+**/*.sqlite
+**/*.sqlite-wal
+**/*.sqlite-shm

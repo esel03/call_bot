@@ -1,0 +1,9 @@
+{
+  "method":"Integrated browser-test voice output and DeepSeek; synthetic text replies, transport acknowledgements; no live contact changes",
+  "cases":[
+    {"case":"non_target","attempt_id":"a4619ee73ffe4ba5b5b1f6e1c2ceb917","axes":{"technical_status":"answered","stage":"Б1","next_action":"manager_review","refusal_status":"refused_non_target"},"provider_valid":true,"passed":true},
+    {"case":"no_goods","attempt_id":"2f7cd29358874d8eae29a681c7ff6022","axes":{"technical_status":"answered","stage":"Б2","next_action":"complete","refusal_status":"active"},"provider_valid":true,"passed":true},
+    {"case":"later","attempt_id":"971d1b5be8be41b385aa57cb6527aec5","axes":{"technical_status":"answered","stage":"Б3","next_action":"manager_review","refusal_status":"active"},"confirmed_callback":"2026-12-22T18:30:00+03:00","provider_valid":false,"last_error":"extraction_invalid","passed":false},
+    {"case":"busy_evening","attempt_id":"5f420a83b23649d083698535731bbcc7","axes":{"technical_status":"answered","stage":"Б4","next_action":"manager_review","refusal_status":"active"},"confirmed_callback":"2026-12-21T18:30:00+03:00","provider_valid":false,"last_error":"extraction_invalid","passed":false}
+  ]
+}

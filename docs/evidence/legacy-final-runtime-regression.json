@@ -1,0 +1,16 @@
+{
+  "method": "Full unittest discovery on latest runtime revision in the same local Python 3.11 environment with loopback access; exact failure/subcase identity comparison against prior T01 baseline",
+  "revision": "b9101cbaf93cb2c4f4f2fb4862c54276b0c9752b",
+  "executed": 1404,
+  "failures": 225,
+  "errors": 61,
+  "skipped": 5,
+  "duration_s": 347.672,
+  "baseline_revision": "633f5e9",
+  "baseline_executed": 1398,
+  "identical_failure_identities": true,
+  "new_failure_identities": [],
+  "missing_baseline_identities": [],
+  "failure_identity_count": 286,
+  "failure_identity_sha256": "af48a62e731e2e32f611b2bfa0ea252799bdffe749dc76b419789db56ad71e20"
+}

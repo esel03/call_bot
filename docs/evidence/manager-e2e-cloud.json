@@ -1,0 +1,129 @@
+{
+  "manager": "Обслуживание оборудования mxx0c6sk",
+  "campaign": "Заявки на сервис",
+  "published": 1,
+  "schema": [
+    "priority",
+    "requests"
+  ],
+  "stage": "Новая",
+  "rule": "needs_priority",
+  "document": "Регламент",
+  "collection": [
+    "machine",
+    "duration"
+  ],
+  "tools": [
+    {
+      "id": "service_read",
+      "mode": "read",
+      "consent": false,
+      "idempotency": null
+    },
+    {
+      "id": "reserve",
+      "mode": "write",
+      "consent": true,
+      "idempotency": "Idempotency-Key"
+    }
+  ],
+  "imported": 1,
+  "duplicate": 1,
+  "uiMutations": true,
+  "apiReadsOnly": true,
+  "liveExecutor": false,
+  "errors": [],
+  "campaignId": "1dd3372ef87341988a73d1048daf0e97",
+  "attemptId": "269b22161cfe4529aeb7a1eb8690f8d7",
+  "turns": [
+    {
+      "input": "плановое",
+      "answer": "Вики\n\nСпасибо. Уточните, пожалуйста, Оборудование?"
+    },
+    {
+      "input": "Подскажите регламент",
+      "answer": "Вики\n\nВ опубликованном справочнике указано: «# Регламент Проверка каждые 30 дней.». Уточните, пожалуйста, Оборудование?"
+    },
+    {
+      "input": "трактор",
+      "answer": "Вики\n\nСпасибо. Уточните, пожалуйста, Длительность (ч)?"
+    },
+    {
+      "input": "5 часов",
+      "answer": "Вики\n\nПозиция 1: Длительность 5 ч, верно?"
+    },
+    {
+      "input": "да",
+      "answer": "Вики\n\nСпасибо. Добавить ещё одну позицию? Скажите «да» или «нет»."
+    },
+    {
+      "input": "да",
+      "answer": "Вики\n\nУточните, пожалуйста, Оборудование?"
+    },
+    {
+      "input": "комбайн",
+      "answer": "Вики\n\nСпасибо. Уточните, пожалуйста, Длительность (ч)?"
+    },
+    {
+      "input": "2 часа",
+      "answer": "Вики\n\nПозиция 2: Длительность 2 ч, верно?"
+    },
+    {
+      "input": "да",
+      "answer": "Вики\n\nСпасибо. Добавить ещё одну позицию? Скажите «да» или «нет»."
+    },
+    {
+      "input": "нет",
+      "answer": "Вики\n\nСведения собраны. Есть ли изменения или можно завершить разговор?"
+    },
+    {
+      "input": "Исправьте длительность первой позиции на 7 часов",
+      "answer": "Вики\n\nПозиция 1: Длительность 7 ч, верно?"
+    },
+    {
+      "input": "да",
+      "answer": "Вики\n\nСпасибо. Сведения собраны. Есть ли изменения или можно завершить разговор?"
+    },
+    {
+      "input": "Забронируйте обслуживание",
+      "answer": "Вики\n\nВыполнить операцию reserve: priority: плановое? Подтверждаете?"
+    },
+    {
+      "input": "да",
+      "answer": "Вики\n\nСекунду, уточню информацию. Операция подтверждена. Номер: test-1ac255cff50c40aaa8e25e141de95928. Сведения собраны. Есть ли изменения или можно завершить разговор?"
+    },
+    {
+      "input": "готово",
+      "answer": "Вики\n\nСпасибо за разговор."
+    }
+  ],
+  "acks": 16,
+  "card": {
+    "priority": "плановое",
+    "requests": [
+      {
+        "duration": 7,
+        "item_id": "e98bb13028134e3693e82eaf2d8a3074",
+        "machine": "трактор"
+      },
+      {
+        "duration": 2,
+        "item_id": "7ad7cda472fb4d1b9d699d6523b9352f",
+        "machine": "комбайн"
+      }
+    ]
+  },
+  "axes": {
+    "technical_status": "answered",
+    "stage": "Принята",
+    "next_action": "complete",
+    "refusal_status": "active"
+  },
+  "testAudioControls": 1,
+  "providerValid": true,
+  "readSuccess": true,
+  "mockWriteSuccess": true,
+  "liveRuns": 0,
+  "method": "Authenticated headless Chromium on the cloud observation runtime. UI controls created manager, schema, rules, three knowledge documents, tools, publication and import. All 15 business inputs entered using the real campaign test UI, genuine browser WebAudio playback_done acknowledgments, real LLM/TTS/DeepSeek, mock write only. API reads verified persisted result.",
+  "deployed_revision": "876090eb2dc28c4c2a7b2dbebcdcafe38238b193"
+}

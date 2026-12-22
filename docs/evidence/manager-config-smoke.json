@@ -1,0 +1,21 @@
+{
+  "method": "Headless Chromium, actual manager JS on disposable localhost observation FastAPI/SQLite. All mutations via user-facing controls, HTTP API used only to read back effects. No external call or provider secrets.",
+  "manager": "Обслуживание оборудования mxwsvb6w",
+  "campaign": "Заявки на сервис",
+  "published": 1,
+  "schema": ["priority", "requests"],
+  "stage": "Принята",
+  "rule": "needs_priority",
+  "document": "Регламент",
+  "collection": ["equipment"],
+  "tools": [
+    {"id": "service_read", "mode": "read", "consent": false, "idempotency": null},
+    {"id": "service_write", "mode": "write", "consent": true, "idempotency": "Idempotency-Key"}
+  ],
+  "imported": 1,
+  "duplicate": 1,
+  "uiMutations": true,
+  "apiReadsOnly": true,
+  "liveExecutor": false,
+  "errors": []
+}

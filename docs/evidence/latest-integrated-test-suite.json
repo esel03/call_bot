@@ -1,0 +1,9 @@
+{
+  "revision": "b9101cbaf93cb2c4f4f2fb4862c54276b0c9752b",
+  "macos_python311": {"tests": 114, "failures": 0, "errors": 0, "skipped": 0},
+  "node_pcm": {"tests": 3, "passed": 3},
+  "cloud_docker_python312": {"tests": 114, "failures": 0, "errors": 0, "skipped": 1, "skip_reason": "Optional ffmpeg-dependent Qwen tempo test; ffmpeg absent in web image. Passed in macOS environment."},
+  "legacy_focused_macos": {"web_reports": 8, "evidence": 24, "failures": 0, "errors": 0},
+  "legacy_focused_cloud": {"web_reports": 8, "evidence": 24, "failures": 0, "errors": 0},
+  "cloud_deployment": {"original_wiki_health": 200, "live_health": 200, "observation_health": 200, "pbx": "active"}
+}

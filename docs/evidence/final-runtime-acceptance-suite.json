@@ -1,0 +1,9 @@
+{
+  "revision": "cb883b10054744f9691e271667268b17fa30d595",
+  "macos_python311": {"tests": 115, "failures": 0, "errors": 0, "skipped": 0},
+  "node_pcm": {"tests": 3, "passed": 3},
+  "cloud_docker_python312": {"tests": 115, "failures": 0, "errors": 0, "skipped": 1, "skip_reason": "Optional ffmpeg-dependent Qwen tempo test; ffmpeg absent in web image. Passed in macOS environment."},
+  "added_regression": "test_browser_campaign_uses_same_initial_stage_as_live_admission",
+  "cloud_deployment": {"original_wiki_health": 200, "live_health": 200, "observation_health": 200, "pbx": "active"},
+  "legacy_runtime_comparison": "legacy-final-runtime-regression.json"
+}

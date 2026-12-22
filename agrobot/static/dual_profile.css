@@ -1,0 +1,23 @@
+.ma,.ma-layers,.ma-columns article { display:grid; min-width:0; gap:12px; overflow-wrap:anywhere; }
+.ma-layers { padding:14px 0; border-top:1px solid var(--edge); border-bottom:1px solid var(--edge); }
+.ma-columns { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; align-items:start; }
+.ma-columns article,.ma-campaign,.ma-context { background:var(--soft); border:1px solid var(--edge); border-radius:9px; padding:14px; }
+.ma-columns article p,.ma-layers p { white-space:pre-line; }
+.ma .ma-columns textarea { width:100%; min-width:0; resize:vertical; }
+.ma .check { display:flex; gap:10px; align-items:start; }
+.ma .check input[type=checkbox] { flex:none; margin-top:3px; }
+.ma button.btn { max-width:100%; height:auto; min-height:36px; white-space:normal; padding-block:6px; }
+.ma .ma-warning,#ma-status:not(:empty) { padding:10px 12px; border-left:3px solid var(--amber,#cb8435); background:var(--soft); }
+.ma ins,.ma-layers ins { color:var(--green); text-decoration:none; }
+.ma del,.ma-layers del { color:var(--red); }
+.ma h3,.ma-layers h3 { margin-top:5px; }
+.ma-context summary { cursor:pointer; font-weight:550; }
+.ma-context[open]>*+*,.ma-campaign>*+* { margin-top:8px; }
+.ma #ma-answers .ma-columns { padding-top:12px; }
+@media(max-width:760px){
+  .ma-columns { grid-template-columns:1fr; }
+  .ma #ma-answers .ma-columns>b { display:none; }
+  .ma #ma-answers .ma-columns p:nth-of-type(3n+1) { font-weight:600; padding-top:10px; border-top:1px solid var(--edge); }
+  .ma #ma-answers .ma-columns p:nth-of-type(3n+2)::before { content:"Прежний профиль · "; color:var(--muted); }
+  .ma #ma-answers .ma-columns p:nth-of-type(3n)::before { content:"С изменениями · "; color:var(--muted); }
+}

@@ -1,0 +1,166 @@
+{
+  "fixture": "+12025550182",
+  "passed": false,
+  "monitor_only": true,
+  "campaign_id": "1604aa2e6ef54345ac207ccb9d71b7b9",
+  "run_id": "aa6282b7a7db4573ab1517b998f5139b",
+  "attempt_id": "5988867452664c74b35261d02efe2bc4",
+  "axes": {
+    "next_action": "manager_review",
+    "refusal_status": "active",
+    "stage": "Новая",
+    "technical_status": "answered"
+  },
+  "items": [],
+  "recording_state": "ready",
+  "transcripts": [
+    {
+      "direction": "out",
+      "end_ms": 5399,
+      "revision": 1,
+      "speaker": "agent",
+      "start_ms": 239,
+      "text": "Здравствуйте! Меня зовут Олег. Какое оборудование?",
+      "track_id": "out",
+      "turn_id": "1",
+      "utterance_id": "out:1:1:1",
+      "audio_start_ms": 0,
+      "audio_end_ms": 5160
+    }
+  ],
+  "audio_tracks": [
+    {
+      "track_id": "in",
+      "rate": 16000,
+      "frames": 210880,
+      "sha256": "7b7395c673a5235faf173ba4b2c0ab754f4946470fa30ab78f85846fb000b1c2",
+      "digest_matches": true
+    },
+    {
+      "track_id": "out",
+      "rate": 16000,
+      "frames": 82560,
+      "sha256": "0e72d75486bcea6b47f801427e52f512b5ee1160c015209e94565039e4e91148",
+      "digest_matches": true
+    }
+  ],
+  "source_checks": [],
+  "exports": [
+    {
+      "format": "json",
+      "status": 200,
+      "bytes": 2427
+    },
+    {
+      "format": "csv",
+      "status": 200,
+      "bytes": 1456
+    }
+  ],
+  "post_test_state": "running",
+  "sealed_dialogue": {
+    "status": "manager_review",
+    "card": {
+      "requests": [
+        {
+          "item_id": "df7200e4ff6d48c68064945283fda912",
+          "machine": null
+        }
+      ]
+    },
+    "transcripts": [],
+    "observations": [],
+    "speech": [
+      {
+        "playback_epoch": 1,
+        "question_id": "fbcf7007f21b4a1fa98f5402c875dae5",
+        "response_id": "fd375dfc142a44c593059902d84bccaa",
+        "scope": {
+          "admission_version": 2,
+          "attempt_id": "5988867452664c74b35261d02efe2bc4",
+          "base_card_version": 0,
+          "call_id": "39a5a8faa5a9443786f3564f32b6ee1c",
+          "campaign_id": "1604aa2e6ef54345ac207ccb9d71b7b9",
+          "claim_version": 1,
+          "config_version": 1,
+          "contact_id": 13,
+          "job_id": "8100d840263e43a7aa842381abf9e25d",
+          "line_id": "e64b16506a0f4017b70604a03251adb4",
+          "manager_id": "f86e9120fcaf41d397d30b1f4c3f00e6",
+          "manager_version": 1,
+          "missing_reasons": {},
+          "mode": "live",
+          "owner_id": "local",
+          "plan_version": 1,
+          "recipient_id": 13,
+          "reservation_id": "5c793f9b85fe4329a04b6ecf89af79a7",
+          "reservation_version": 2,
+          "run_id": "aa6282b7a7db4573ab1517b998f5139b",
+          "session_id": "db0b739540924cce9f2e7da9e741c401",
+          "snapshot_id": "f3262e2afcd3415aa5e1a21d19873635"
+        },
+        "sources": [],
+        "state_version": 1,
+        "terminal": false,
+        "text": "Здравствуйте! Меня зовут Олег. Какое оборудование?",
+        "turn_id": "opening"
+      }
+    ],
+    "playback": [
+      {
+        "delivered_at_ms": 1339611,
+        "delivered_text": "Здравствуйте! Меня зовут Олег. Какое оборудование?",
+        "evidence_ref": "ari-mark:0e264012a47d4d0cb8a941746e8849aa",
+        "playback_epoch": 1,
+        "response_id": "fd375dfc142a44c593059902d84bccaa",
+        "scope": {
+          "admission_version": 2,
+          "attempt_id": "5988867452664c74b35261d02efe2bc4",
+          "base_card_version": 0,
+          "call_id": "39a5a8faa5a9443786f3564f32b6ee1c",
+          "campaign_id": "1604aa2e6ef54345ac207ccb9d71b7b9",
+          "claim_version": 1,
+          "config_version": 1,
+          "contact_id": 13,
+          "job_id": "8100d840263e43a7aa842381abf9e25d",
+          "line_id": "e64b16506a0f4017b70604a03251adb4",
+          "manager_id": "f86e9120fcaf41d397d30b1f4c3f00e6",
+          "manager_version": 1,
+          "missing_reasons": {},
+          "mode": "live",
+          "owner_id": "local",
+          "plan_version": 1,
+          "recipient_id": 13,
+          "reservation_id": "5c793f9b85fe4329a04b6ecf89af79a7",
+          "reservation_version": 2,
+          "run_id": "aa6282b7a7db4573ab1517b998f5139b",
+          "session_id": "db0b739540924cce9f2e7da9e741c401",
+          "snapshot_id": "f3262e2afcd3415aa5e1a21d19873635"
+        },
+        "segment_index": 1,
+        "status": "delivered"
+      }
+    ],
+    "postcall_state": "done",
+    "postcall_error": "extraction_invalid",
+    "postcall_tries": 3,
+    "decision_id": "70590b92ebc241dda00981c39c0fbd21"
+  },
+  "independent_subscriber_capture": {
+    "duration_ms": 13220,
+    "receiver_peak_rms": 9170,
+    "receiver_active_intervals_ms": [
+      [
+        220,
+        2640
+      ],
+      [
+        3480,
+        4820
+      ]
+    ],
+    "transmitter_peak_rms": 0,
+    "transmitter_active_intervals_ms": []
+  },
+  "fixture_limitation": "The greeting was genuinely received, but concurrent tone-generator/noise wait did not reach the first scripted phrase. Actual transmitted subscriber PCM remained zero; no customer speech or table field is claimed."
+}

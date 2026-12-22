@@ -1,0 +1,10 @@
+**
+!containers/
+!containers/pbx/
+!containers/pbx/*.py
+!containers/pbx/etc/
+!containers/pbx/etc/*.conf
+!телефон-тест/
+!телефон-тест/bridge.py
+!телефон-тест/extensions.conf
+!containers/isolated.py

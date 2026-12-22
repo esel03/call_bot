@@ -1,0 +1,346 @@
+{
+  "observed_at_utc": "2026-12-21T04:16:23.474283+00:00",
+  "requested": 30,
+  "mode": "deployed /ws/v3 original Wiki voice runtime, fresh connection per observation",
+  "measurement": "last paced energy-trimmed synthetic input frame to first new PCM received; playback ack emulated",
+  "limitations": [
+    "no human/acoustic output measurement",
+    "standalone Wiki dialogue, not campaign or SIP",
+    "repeated synthetic recordings",
+    "no business external API or DeepSeek"
+  ],
+  "frame_ms": 20,
+  "input_rate_hz": 16000,
+  "output_rate_hz": 24000,
+  "vad": "silero",
+  "vad_end_silence_ms": 480,
+  "vad_min_speech_ms": 250,
+  "stt_model": "Qwen/Qwen3-ASR-0.6B",
+  "llm_model": "gigachat4",
+  "tts_provider": "speechkit",
+  "fixtures": [
+    {
+      "fixture": 1,
+      "duration_ms": 2260
+    },
+    {
+      "fixture": 2,
+      "duration_ms": 1240
+    },
+    {
+      "fixture": 3,
+      "duration_ms": 1860
+    }
+  ],
+  "measurements": [
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1155.16,
+      "vad_endpoint_ms": 541.1,
+      "asr_after_endpoint_ms": 123.14,
+      "llm_first_answer_ms": 398.5,
+      "tts_first_pcm_ms": 91.83,
+      "trial": 1,
+      "fixture": 1
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1098.52,
+      "vad_endpoint_ms": 520.69,
+      "asr_after_endpoint_ms": 160.07,
+      "llm_first_answer_ms": 336.05,
+      "tts_first_pcm_ms": 81.2,
+      "trial": 2,
+      "fixture": 2
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1315.4,
+      "vad_endpoint_ms": 520.86,
+      "asr_after_endpoint_ms": 357.88,
+      "llm_first_answer_ms": 352.48,
+      "tts_first_pcm_ms": 83.77,
+      "trial": 3,
+      "fixture": 3
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1097.3,
+      "vad_endpoint_ms": 540.91,
+      "asr_after_endpoint_ms": 112.8,
+      "llm_first_answer_ms": 359.51,
+      "tts_first_pcm_ms": 83.66,
+      "trial": 4,
+      "fixture": 1
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1098.72,
+      "vad_endpoint_ms": 521.22,
+      "asr_after_endpoint_ms": 160.53,
+      "llm_first_answer_ms": 339.26,
+      "tts_first_pcm_ms": 77.19,
+      "trial": 5,
+      "fixture": 2
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1286.91,
+      "vad_endpoint_ms": 521.54,
+      "asr_after_endpoint_ms": 324.99,
+      "llm_first_answer_ms": 355.39,
+      "tts_first_pcm_ms": 84.48,
+      "trial": 6,
+      "fixture": 3
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1082.73,
+      "vad_endpoint_ms": 541.68,
+      "asr_after_endpoint_ms": 106.62,
+      "llm_first_answer_ms": 337.43,
+      "tts_first_pcm_ms": 96.37,
+      "trial": 7,
+      "fixture": 1
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1086.16,
+      "vad_endpoint_ms": 521.36,
+      "asr_after_endpoint_ms": 137.14,
+      "llm_first_answer_ms": 345.88,
+      "tts_first_pcm_ms": 81.1,
+      "trial": 8,
+      "fixture": 2
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1287.04,
+      "vad_endpoint_ms": 521.33,
+      "asr_after_endpoint_ms": 328.49,
+      "llm_first_answer_ms": 363.92,
+      "tts_first_pcm_ms": 72.86,
+      "trial": 9,
+      "fixture": 3
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1090.49,
+      "vad_endpoint_ms": 540.94,
+      "asr_after_endpoint_ms": 104.83,
+      "llm_first_answer_ms": 361.08,
+      "tts_first_pcm_ms": 83.09,
+      "trial": 10,
+      "fixture": 1
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1077.31,
+      "vad_endpoint_ms": 521.37,
+      "asr_after_endpoint_ms": 138.16,
+      "llm_first_answer_ms": 341.31,
+      "tts_first_pcm_ms": 75.89,
+      "trial": 11,
+      "fixture": 2
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1291.55,
+      "vad_endpoint_ms": 520.37,
+      "asr_after_endpoint_ms": 322.34,
+      "llm_first_answer_ms": 353.87,
+      "tts_first_pcm_ms": 94.57,
+      "trial": 12,
+      "fixture": 3
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1089.65,
+      "vad_endpoint_ms": 540.79,
+      "asr_after_endpoint_ms": 107.7,
+      "llm_first_answer_ms": 343.5,
+      "tts_first_pcm_ms": 97.06,
+      "trial": 13,
+      "fixture": 1
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1095.14,
+      "vad_endpoint_ms": 521.16,
+      "asr_after_endpoint_ms": 160.3,
+      "llm_first_answer_ms": 340.82,
+      "tts_first_pcm_ms": 72.35,
+      "trial": 14,
+      "fixture": 2
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1288.03,
+      "vad_endpoint_ms": 520.4,
+      "asr_after_endpoint_ms": 329.89,
+      "llm_first_answer_ms": 357.32,
+      "tts_first_pcm_ms": 79.94,
+      "trial": 15,
+      "fixture": 3
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1099.43,
+      "vad_endpoint_ms": 540.55,
+      "asr_after_endpoint_ms": 104.46,
+      "llm_first_answer_ms": 359.65,
+      "tts_first_pcm_ms": 94.27,
+      "trial": 16,
+      "fixture": 1
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1066.22,
+      "vad_endpoint_ms": 521.51,
+      "asr_after_endpoint_ms": 132.37,
+      "llm_first_answer_ms": 337.46,
+      "tts_first_pcm_ms": 74.36,
+      "trial": 17,
+      "fixture": 2
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1279.69,
+      "vad_endpoint_ms": 520.3,
+      "asr_after_endpoint_ms": 324.14,
+      "llm_first_answer_ms": 352.76,
+      "tts_first_pcm_ms": 82.1,
+      "trial": 18,
+      "fixture": 3
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1079.33,
+      "vad_endpoint_ms": 540.64,
+      "asr_after_endpoint_ms": 107.19,
+      "llm_first_answer_ms": 341.86,
+      "tts_first_pcm_ms": 89.31,
+      "trial": 19,
+      "fixture": 1
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1070.8,
+      "vad_endpoint_ms": 520.55,
+      "asr_after_endpoint_ms": 135.44,
+      "llm_first_answer_ms": 342.41,
+      "tts_first_pcm_ms": 71.91,
+      "trial": 20,
+      "fixture": 2
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1290.15,
+      "vad_endpoint_ms": 521.37,
+      "asr_after_endpoint_ms": 317.14,
+      "llm_first_answer_ms": 357.15,
+      "tts_first_pcm_ms": 94.08,
+      "trial": 21,
+      "fixture": 3
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 999.53,
+      "vad_endpoint_ms": 540.64,
+      "asr_after_endpoint_ms": 106.35,
+      "llm_first_answer_ms": 266.35,
+      "tts_first_pcm_ms": 85.63,
+      "trial": 22,
+      "fixture": 1
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1043.12,
+      "vad_endpoint_ms": 521.2,
+      "asr_after_endpoint_ms": 134.76,
+      "llm_first_answer_ms": 309.81,
+      "tts_first_pcm_ms": 76.92,
+      "trial": 23,
+      "fixture": 2
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1279.91,
+      "vad_endpoint_ms": 520.51,
+      "asr_after_endpoint_ms": 319.11,
+      "llm_first_answer_ms": 354.04,
+      "tts_first_pcm_ms": 85.82,
+      "trial": 24,
+      "fixture": 3
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1085.25,
+      "vad_endpoint_ms": 540.65,
+      "asr_after_endpoint_ms": 113.39,
+      "llm_first_answer_ms": 343.3,
+      "tts_first_pcm_ms": 87.24,
+      "trial": 25,
+      "fixture": 1
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1065.7,
+      "vad_endpoint_ms": 520.31,
+      "asr_after_endpoint_ms": 137.53,
+      "llm_first_answer_ms": 342.58,
+      "tts_first_pcm_ms": 64.8,
+      "trial": 26,
+      "fixture": 2
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1290.92,
+      "vad_endpoint_ms": 521.15,
+      "asr_after_endpoint_ms": 326.24,
+      "llm_first_answer_ms": 357.17,
+      "tts_first_pcm_ms": 85.99,
+      "trial": 27,
+      "fixture": 3
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1111.05,
+      "vad_endpoint_ms": 540.83,
+      "asr_after_endpoint_ms": 110.71,
+      "llm_first_answer_ms": 361.72,
+      "tts_first_pcm_ms": 97.31,
+      "trial": 28,
+      "fixture": 1
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1077.22,
+      "vad_endpoint_ms": 520.43,
+      "asr_after_endpoint_ms": 138.76,
+      "llm_first_answer_ms": 339.88,
+      "tts_first_pcm_ms": 77.6,
+      "trial": 29,
+      "fixture": 2
+    },
+    {
+      "status": "ok",
+      "voice_to_first_pcm_ms": 1280.63,
+      "vad_endpoint_ms": 520.62,
+      "asr_after_endpoint_ms": 322.51,
+      "llm_first_answer_ms": 353.12,
+      "tts_first_pcm_ms": 83.93,
+      "trial": 30,
+      "fixture": 3
+    }
+  ],
+  "stop_reason": null,
+  "completed": 30,
+  "p90_first_pcm_ms": 1290.15,
+  "median_first_pcm_ms": 1097.91,
+  "min_first_pcm_ms": 999.53,
+  "max_first_pcm_ms": 1315.4,
+  "pcm_proxy_at_most_2s": 30,
+  "series_complete": true,
+  "p90_proxy_target_met": true
+}

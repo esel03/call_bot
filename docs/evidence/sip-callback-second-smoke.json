@@ -1,0 +1,127 @@
+{
+  "campaign_id": "451829e1d7724ddfa8065fad1a1ef4fd",
+  "run_id": "82b453b0b85e49f3a7925d18b0c8c68a",
+  "jobs": [
+    {
+      "job_id": "096cb0c90f454b87bd2f2f8d03096c6a",
+      "contact_id": 7,
+      "state": "finished",
+      "basis": "initial",
+      "attempt_id": "ce7740c127ea44bd80020e9c1e47aa76",
+      "line_status": "answered",
+      "next_action": "manager_review"
+    }
+  ],
+  "attempts": [
+    {
+      "attempt_id": "ce7740c127ea44bd80020e9c1e47aa76",
+      "phone_e164": "+12025550191",
+      "status": "answered",
+      "ended_at": "2026-12-21T04:54:20.308000+00:00",
+      "recording_state": "ready",
+      "has_refusal": false,
+      "tracks": [
+        {
+          "track_id": "in",
+          "sample_rate": 16000,
+          "frames": 381440,
+          "sha256": "0efa3357fe01443272960669f251513e8e9e50627c69f8fa8de9c0eabc9718d3",
+          "digest_matches": true,
+          "start_ms": 315,
+          "end_ms": 24176,
+          "within_terminal": true
+        },
+        {
+          "track_id": "out",
+          "sample_rate": 16000,
+          "frames": 347616,
+          "sha256": "c440ddebd2fe4ecb31043ffa33a1ce0a056fac40dee96030179ff80662af391c",
+          "digest_matches": true,
+          "start_ms": 301,
+          "end_ms": 27194,
+          "within_terminal": true
+        }
+      ],
+      "transcript": [
+        {
+          "speaker": "customer",
+          "text": "Перезвоните завтра в восемнадцать часов тридцать минут."
+        },
+        {
+          "speaker": "customer",
+          "text": "Да, верно."
+        }
+      ],
+      "result_axes": {
+        "next_action": "manager_review",
+        "refusal_status": "active",
+        "stage": null,
+        "technical_status": "answered"
+      },
+      "refusal": null,
+      "started_at": "2026-12-21T04:53:53.114000+00:00",
+      "answered_at": "2026-12-21T04:53:53.116000+00:00",
+      "terminal_duration_ms": 27194,
+      "tail_trimmed": true
+    }
+  ],
+  "successors_before_pause": [],
+  "fixture": "+12025550191",
+  "post_test_state": "paused",
+  "pause_levels": [
+    "campaign"
+  ],
+  "successors_after_pause": [],
+  "recording_verified": true,
+  "callback_verified": false,
+  "dialogue_capture": {
+    "status": "manager_review",
+    "callback_at": null,
+    "callback_evidence_refs": [],
+    "speech": [
+      {
+        "text": "Здравствуйте! Меня зовут Локальный оператор ARI 2026-12-21 04:53:52. Что есть в продаже сейчас?",
+        "response_id": "cf155961bd51459296f2107f03653db3",
+        "turn_id": "opening",
+        "question_id": "61ec0e08313a44fb8f1b3c87f82827b0",
+        "playback_epoch": 1
+      },
+      {
+        "text": "Перезвонить 22 декабря 2026 года в 18:30 UTC+00:00, верно?",
+        "response_id": "f94e9e6d5ae0469382c539171c601b26",
+        "turn_id": "2",
+        "question_id": "7313884b4fb842d1a5ad2172229ddbb9",
+        "playback_epoch": 2
+      },
+      {
+        "text": "Перезвонить 22 декабря 2026 года в 18:30 UTC+00:00, верно?",
+        "response_id": "37c2a80055c34f018db66d1ef05de541",
+        "turn_id": "3",
+        "question_id": "7313884b4fb842d1a5ad2172229ddbb9",
+        "playback_epoch": 3
+      }
+    ],
+    "playback": [
+      {
+        "status": "interrupted",
+        "response_id": "cf155961bd51459296f2107f03653db3",
+        "turn_id": null,
+        "playback_epoch": 1
+      },
+      {
+        "status": "interrupted",
+        "response_id": "f94e9e6d5ae0469382c539171c601b26",
+        "turn_id": null,
+        "playback_epoch": 2
+      },
+      {
+        "status": "interrupted",
+        "response_id": "37c2a80055c34f018db66d1ef05de541",
+        "turn_id": null,
+        "playback_epoch": 3
+      }
+    ],
+    "postcall_state": "done",
+    "postcall_error": null
+  }
+}

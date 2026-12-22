@@ -1,0 +1,24 @@
+{
+  "method": "Authenticated Chromium Agro configuration, commercial CSV tool and versioned knowledge publication during an active campaign test. Real provider output.",
+  "revision": "509611c6253e6b25a906b30bf6d0338ded345e25",
+  "turns": [
+    {
+      "input": "есть",
+      "answer": "Вики\n\nСпасибо. Уточните, пожалуйста, культуру?"
+    },
+    {
+      "input": "пшеница",
+      "answer": "Вики\n\nСпасибо. Уточните, пожалуйста, объём партии?"
+    },
+    {
+      "input": "Подскажите регламент",
+      "answer": "Вики\n\nВ опубликованном справочнике указано: «Регламент: отгрузка только по предварительной записи.». Уточните, пожалуйста, объём партии?"
+    },
+    {
+      "input": "Какая справочная цена пшеницы?",
+      "answer": "Вики\n\nДля этого вопроса нужна проверяемая запись справочника. Уточните, пожалуйста, объём партии?"
+    }
+  ],
+  "passed": false,
+  "failure": "A commercial request with a named confirmed product was routed by the semantic model to the noncommercial lookup, which correctly rejected pricing; deterministic declared lookup selection required."
+}

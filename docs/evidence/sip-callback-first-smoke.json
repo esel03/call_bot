@@ -1,0 +1,81 @@
+{
+  "campaign_id": "c6c8991622684d1d942f54f2e399d655",
+  "run_id": "1affdc660e014f9e87cf9be8587e6abb",
+  "jobs": [
+    {
+      "job_id": "6b8e835319b946d5b2ac7a90d256fed4",
+      "contact_id": 6,
+      "state": "finished",
+      "basis": "initial",
+      "attempt_id": "56f44b46c5ef4fe9b19b0ed9cce5c13d",
+      "line_status": "answered",
+      "next_action": "manager_review"
+    }
+  ],
+  "attempts": [
+    {
+      "attempt_id": "56f44b46c5ef4fe9b19b0ed9cce5c13d",
+      "phone_e164": "+12025550193",
+      "status": "answered",
+      "ended_at": "2026-12-21T04:48:53.416000+00:00",
+      "recording_state": "ready",
+      "has_refusal": false,
+      "tracks": [
+        {
+          "track_id": "in",
+          "sample_rate": 16000,
+          "frames": 381440,
+          "sha256": "0efa3357fe01443272960669f251513e8e9e50627c69f8fa8de9c0eabc9718d3",
+          "digest_matches": true,
+          "start_ms": 311,
+          "end_ms": 24174,
+          "within_terminal": true
+        },
+        {
+          "track_id": "out",
+          "sample_rate": 16000,
+          "frames": 322064,
+          "sha256": "ff4413fd6d48444c5b02be489f61a92ac97e079d51f6e3a592663de0472f8063",
+          "digest_matches": true,
+          "start_ms": 291,
+          "end_ms": 27191,
+          "within_terminal": true
+        }
+      ],
+      "transcript": [
+        {
+          "speaker": "customer",
+          "text": "Перезвоните завтра в восемнадцать часов тридцать минут."
+        },
+        {
+          "speaker": "agent",
+          "text": "В опубликованном справочнике подходящей записи не найдено. Что есть в продаже сейчас?"
+        },
+        {
+          "speaker": "customer",
+          "text": "Да, верно."
+        }
+      ],
+      "result_axes": {
+        "next_action": "manager_review",
+        "refusal_status": "active",
+        "stage": null,
+        "technical_status": "answered"
+      },
+      "refusal": null,
+      "started_at": "2026-12-21T04:48:26.225000+00:00",
+      "answered_at": "2026-12-21T04:48:26.226000+00:00",
+      "terminal_duration_ms": 27191,
+      "tail_trimmed": true
+    }
+  ],
+  "successors_before_pause": [],
+  "fixture": "+12025550193",
+  "post_test_state": "paused",
+  "pause_levels": [
+    "campaign"
+  ],
+  "successors_after_pause": [],
+  "recording_verified": true,
+  "callback_verified": false
+}

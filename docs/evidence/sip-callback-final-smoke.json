@@ -1,0 +1,441 @@
+{
+  "campaign_id": "b155bea9b4004bc1a6604c8f43c2bd35",
+  "run_id": "72d8c91592d840a985187e142f80fdc9",
+  "jobs": [
+    {
+      "job_id": "31ef60d492a54935a1b98bada56a464f",
+      "contact_id": 9,
+      "state": "finished",
+      "basis": "initial",
+      "attempt_id": "65bc591dcc2a4bd99384e548ee1c1bb1",
+      "line_status": "answered",
+      "next_action": "schedule_date"
+    },
+    {
+      "job_id": "c5992ad59bfd44698d30fce36d94747d",
+      "contact_id": 9,
+      "state": "waiting",
+      "basis": "schedule_date",
+      "attempt_id": null,
+      "line_status": null,
+      "next_action": "schedule_date"
+    }
+  ],
+  "attempts": [
+    {
+      "attempt_id": "65bc591dcc2a4bd99384e548ee1c1bb1",
+      "phone_e164": "+12025550190",
+      "status": "answered",
+      "ended_at": "2026-12-21T05:01:54.694000+00:00",
+      "recording_state": "ready",
+      "has_refusal": false,
+      "started_at": "2026-12-21T05:01:21.946000+00:00",
+      "ringing_at": null,
+      "answered_at": "2026-12-21T05:01:21.948000+00:00",
+      "tracks": [
+        {
+          "track_id": "in",
+          "sample_rate": 16000,
+          "frames": 520000,
+          "sha256": "81f3c4cd1a8db55fa6bd62fc4bfcf4837d2d4866897ede41f185ce281b60ae11",
+          "digest_matches": true,
+          "start_ms": 219,
+          "end_ms": 32744,
+          "within_terminal": true
+        },
+        {
+          "track_id": "out",
+          "sample_rate": 16000,
+          "frames": 313920,
+          "sha256": "0020aca9b3d9361fa2123f4fdfe23aab79e00e8ed0cb6fd9db4852e8445faa05",
+          "digest_matches": true,
+          "start_ms": 206,
+          "end_ms": 32713,
+          "within_terminal": true
+        }
+      ],
+      "transcript": [
+        {
+          "speaker": "agent",
+          "text": "Здравствуйте! Меня зовут Анна. Что есть в продаже сейчас?"
+        },
+        {
+          "speaker": "customer",
+          "text": "Перезвоните завтра в восемнадцать часов тридцать минут."
+        },
+        {
+          "speaker": "agent",
+          "text": "Перезвонить 22 декабря 2026 года в 18:30 UTC+00:00, верно?"
+        },
+        {
+          "speaker": "customer",
+          "text": "Верно."
+        },
+        {
+          "speaker": "agent",
+          "text": "Спасибо, договорённость зафиксирована."
+        }
+      ],
+      "result_axes": {
+        "next_action": "schedule_date",
+        "refusal_status": "active",
+        "stage": null,
+        "technical_status": "answered"
+      },
+      "refusal": null,
+      "terminal_duration_ms": 32748,
+      "tail_trimmed": false
+    }
+  ],
+  "successors_before_pause": [
+    {
+      "job_id": "c5992ad59bfd44698d30fce36d94747d",
+      "contact_id": 9,
+      "state": "waiting",
+      "basis": "schedule_date",
+      "due_at": "2026-12-22T18:30:00+00:00",
+      "plan_version": 2,
+      "attempt_id": null,
+      "dial_not_before": "2026-12-22T18:30:00+00:00",
+      "checked_at": null,
+      "next_check_at": null,
+      "decision": "wait",
+      "reason": "promised_at",
+      "limiter": "promised_at",
+      "scheduled_at": null,
+      "spent_after": 1,
+      "settings_version": 0,
+      "deadline": "2026-12-22T18:35:00+00:00",
+      "next_action": "schedule_date",
+      "line_status": null,
+      "admissions": [
+        {
+          "job_id": "c5992ad59bfd44698d30fce36d94747d",
+          "event_id": "0b2bc1a58baf41a0a789a66a4ce7d586",
+          "plan_version": 2,
+          "settings_version": 0,
+          "occurred_at": "2026-12-21T05:01:55.978425+00:00",
+          "conflict_at": null,
+          "scheduled_at": null,
+          "checked_at": null,
+          "next_check_at": null,
+          "dial_not_before": "2026-12-22T18:30:00+00:00",
+          "limiter": "promised_at",
+          "decision": "wait",
+          "reason": "promised_at",
+          "spent_before": 1,
+          "spent_after": 1
+        }
+      ]
+    }
+  ],
+  "fixture": "+12025550190",
+  "post_test_state": "paused",
+  "pause_levels": [
+    "campaign"
+  ],
+  "successors_after_pause": [
+    {
+      "job_id": "c5992ad59bfd44698d30fce36d94747d",
+      "contact_id": 9,
+      "state": "waiting",
+      "basis": "schedule_date",
+      "due_at": "2026-12-22T18:30:00+00:00",
+      "plan_version": 2,
+      "attempt_id": null,
+      "dial_not_before": "2026-12-22T18:30:00+00:00",
+      "checked_at": null,
+      "next_check_at": null,
+      "decision": "hold",
+      "reason": "inactive",
+      "limiter": "inactive",
+      "scheduled_at": null,
+      "spent_after": 1,
+      "settings_version": 0,
+      "deadline": "2026-12-22T18:35:00+00:00",
+      "next_action": "schedule_date",
+      "line_status": null,
+      "admissions": [
+        {
+          "job_id": "c5992ad59bfd44698d30fce36d94747d",
+          "event_id": "0b2bc1a58baf41a0a789a66a4ce7d586",
+          "plan_version": 2,
+          "settings_version": 0,
+          "occurred_at": "2026-12-21T05:01:55.978425+00:00",
+          "conflict_at": null,
+          "scheduled_at": null,
+          "checked_at": null,
+          "next_check_at": null,
+          "dial_not_before": "2026-12-22T18:30:00+00:00",
+          "limiter": "promised_at",
+          "decision": "wait",
+          "reason": "promised_at",
+          "spent_before": 1,
+          "spent_after": 1
+        },
+        {
+          "job_id": "c5992ad59bfd44698d30fce36d94747d",
+          "event_id": "e6d8cc3c111d4cdab02ca5abab8a90e6",
+          "plan_version": 2,
+          "settings_version": 0,
+          "occurred_at": "2026-12-21T05:01:56.078877+00:00",
+          "conflict_at": null,
+          "scheduled_at": null,
+          "checked_at": null,
+          "next_check_at": null,
+          "dial_not_before": "2026-12-22T18:30:00+00:00",
+          "limiter": "inactive",
+          "decision": "hold",
+          "reason": "inactive",
+          "spent_before": 1,
+          "spent_after": 1
+        },
+        {
+          "job_id": "c5992ad59bfd44698d30fce36d94747d",
+          "event_id": "16fae56520c546a6a8098f70640d631b",
+          "plan_version": 2,
+          "settings_version": 0,
+          "occurred_at": "2026-12-21T05:01:56.078877+00:00",
+          "conflict_at": null,
+          "scheduled_at": null,
+          "checked_at": null,
+          "next_check_at": null,
+          "dial_not_before": "2026-12-22T18:30:00+00:00",
+          "limiter": "inactive",
+          "decision": "hold",
+          "reason": "inactive",
+          "spent_before": 1,
+          "spent_after": 1
+        }
+      ]
+    }
+  ],
+  "recording_verified": true,
+  "dialogue_capture": {
+    "status": "complete",
+    "callback_at": "2026-12-22T18:30:00+00:00",
+    "callback_evidence_refs": [
+      "bfc3035b631842edabf3f2ea11fa6a1f",
+      "5ab5ede0e3224c239adf163e75770d28",
+      "436bbdafc5564f42af8713a2c0d3f02c"
+    ],
+    "evidence": [
+      {
+        "card_version": null,
+        "content_ref": null,
+        "document_id": null,
+        "end_char": 54,
+        "evidence_id": "bfc3035b631842edabf3f2ea11fa6a1f",
+        "evidence_ref": null,
+        "excerpt_ref": null,
+        "external_id": null,
+        "fact_id": null,
+        "field_key": null,
+        "import_id": null,
+        "kind": "transcript_quote",
+        "locator": null,
+        "page_id": null,
+        "playback_epoch": null,
+        "quote": "завтра в восемнадцать часов тридцать минут",
+        "receipt_id": null,
+        "response_id": null,
+        "result_ref": null,
+        "scope": {
+          "admission_version": 2,
+          "attempt_id": "65bc591dcc2a4bd99384e548ee1c1bb1",
+          "base_card_version": 0,
+          "call_id": "9d420f98d6034b99ab972472dda9732e",
+          "campaign_id": "b155bea9b4004bc1a6604c8f43c2bd35",
+          "claim_version": 1,
+          "config_version": 1,
+          "contact_id": 9,
+          "job_id": "31ef60d492a54935a1b98bada56a464f",
+          "line_id": "9806986a6e844869a013d4cbb144e68e",
+          "manager_id": "a23d5edebcb54f8d875a6d5b0b8b683a",
+          "manager_version": 1,
+          "missing_reasons": {},
+          "mode": "live",
+          "owner_id": "local",
+          "plan_version": 1,
+          "recipient_id": 9,
+          "reservation_id": "579690496f794c95a2eb01b47a841076",
+          "reservation_version": 2,
+          "run_id": "72d8c91592d840a985187e142f80fdc9",
+          "session_id": "b4c2dd07d6bc46208ca7eb74aaa5816e",
+          "snapshot_id": "15465d1d85084c299cfbb1198c4a7a95"
+        },
+        "segment_index": null,
+        "source_id": null,
+        "source_ref": null,
+        "source_row_ref": null,
+        "start_char": 12,
+        "title": null,
+        "tool_call_id": null,
+        "transcript_ref": "de979edf6595430fbdfee16f3cf6cbdb",
+        "turn_id": "2",
+        "url": null,
+        "version": null
+      },
+      {
+        "card_version": null,
+        "content_ref": null,
+        "document_id": null,
+        "end_char": null,
+        "evidence_id": "5ab5ede0e3224c239adf163e75770d28",
+        "evidence_ref": "ari-mark:b992a13b0360420b87f22696d69e6225",
+        "excerpt_ref": null,
+        "external_id": null,
+        "fact_id": null,
+        "field_key": null,
+        "import_id": null,
+        "kind": "speech_delivery",
+        "locator": null,
+        "page_id": null,
+        "playback_epoch": 2,
+        "quote": null,
+        "receipt_id": null,
+        "response_id": "7a47dd187e57464aa9e8f76b973825cb",
+        "result_ref": null,
+        "scope": {
+          "admission_version": 2,
+          "attempt_id": "65bc591dcc2a4bd99384e548ee1c1bb1",
+          "base_card_version": 0,
+          "call_id": "9d420f98d6034b99ab972472dda9732e",
+          "campaign_id": "b155bea9b4004bc1a6604c8f43c2bd35",
+          "claim_version": 1,
+          "config_version": 1,
+          "contact_id": 9,
+          "job_id": "31ef60d492a54935a1b98bada56a464f",
+          "line_id": "9806986a6e844869a013d4cbb144e68e",
+          "manager_id": "a23d5edebcb54f8d875a6d5b0b8b683a",
+          "manager_version": 1,
+          "missing_reasons": {},
+          "mode": "live",
+          "owner_id": "local",
+          "plan_version": 1,
+          "recipient_id": 9,
+          "reservation_id": "579690496f794c95a2eb01b47a841076",
+          "reservation_version": 2,
+          "run_id": "72d8c91592d840a985187e142f80fdc9",
+          "session_id": "b4c2dd07d6bc46208ca7eb74aaa5816e",
+          "snapshot_id": "15465d1d85084c299cfbb1198c4a7a95"
+        },
+        "segment_index": 1,
+        "source_id": null,
+        "source_ref": null,
+        "source_row_ref": null,
+        "start_char": null,
+        "title": null,
+        "tool_call_id": null,
+        "transcript_ref": null,
+        "turn_id": null,
+        "url": null,
+        "version": null
+      },
+      {
+        "card_version": null,
+        "content_ref": null,
+        "document_id": null,
+        "end_char": 6,
+        "evidence_id": "436bbdafc5564f42af8713a2c0d3f02c",
+        "evidence_ref": null,
+        "excerpt_ref": null,
+        "external_id": null,
+        "fact_id": null,
+        "field_key": null,
+        "import_id": null,
+        "kind": "transcript_quote",
+        "locator": null,
+        "page_id": null,
+        "playback_epoch": null,
+        "quote": "Верно.",
+        "receipt_id": null,
+        "response_id": null,
+        "result_ref": null,
+        "scope": {
+          "admission_version": 2,
+          "attempt_id": "65bc591dcc2a4bd99384e548ee1c1bb1",
+          "base_card_version": 0,
+          "call_id": "9d420f98d6034b99ab972472dda9732e",
+          "campaign_id": "b155bea9b4004bc1a6604c8f43c2bd35",
+          "claim_version": 1,
+          "config_version": 1,
+          "contact_id": 9,
+          "job_id": "31ef60d492a54935a1b98bada56a464f",
+          "line_id": "9806986a6e844869a013d4cbb144e68e",
+          "manager_id": "a23d5edebcb54f8d875a6d5b0b8b683a",
+          "manager_version": 1,
+          "missing_reasons": {},
+          "mode": "live",
+          "owner_id": "local",
+          "plan_version": 1,
+          "recipient_id": 9,
+          "reservation_id": "579690496f794c95a2eb01b47a841076",
+          "reservation_version": 2,
+          "run_id": "72d8c91592d840a985187e142f80fdc9",
+          "session_id": "b4c2dd07d6bc46208ca7eb74aaa5816e",
+          "snapshot_id": "15465d1d85084c299cfbb1198c4a7a95"
+        },
+        "segment_index": null,
+        "source_id": null,
+        "source_ref": null,
+        "source_row_ref": null,
+        "start_char": 0,
+        "title": null,
+        "tool_call_id": null,
+        "transcript_ref": "5e32698a7b654175aee68a3a7c3bbc3f",
+        "turn_id": "3",
+        "url": null,
+        "version": null
+      }
+    ],
+    "speech": [
+      {
+        "text": "Здравствуйте! Меня зовут Анна. Что есть в продаже сейчас?",
+        "response_id": "bf8812e647114f5ca2910fcdb17de25a",
+        "turn_id": "opening",
+        "question_id": "67660136b43e4602920579a3ea0c3048",
+        "playback_epoch": 1
+      },
+      {
+        "text": "Перезвонить 22 декабря 2026 года в 18:30 UTC+00:00, верно?",
+        "response_id": "7a47dd187e57464aa9e8f76b973825cb",
+        "turn_id": "2",
+        "question_id": "297c242e0dec4bd49f9913183dbe40a6",
+        "playback_epoch": 2
+      },
+      {
+        "text": "Спасибо, договорённость зафиксирована.",
+        "response_id": "3cceb81068974934a075ad6542c99945",
+        "turn_id": "3",
+        "question_id": "297c242e0dec4bd49f9913183dbe40a6",
+        "playback_epoch": 3
+      }
+    ],
+    "playback": [
+      {
+        "status": "delivered",
+        "response_id": "bf8812e647114f5ca2910fcdb17de25a",
+        "playback_epoch": 1,
+        "evidence_ref": "ari-mark:9dd20d072295470dbd9fb0395eac48ff"
+      },
+      {
+        "status": "delivered",
+        "response_id": "7a47dd187e57464aa9e8f76b973825cb",
+        "playback_epoch": 2,
+        "evidence_ref": "ari-mark:b992a13b0360420b87f22696d69e6225"
+      },
+      {
+        "status": "delivered",
+        "response_id": "3cceb81068974934a075ad6542c99945",
+        "playback_epoch": 3,
+        "evidence_ref": "ari-mark:b4cc8c40769e4e73ab6e90e07752d7d2"
+      }
+    ],
+    "postcall_state": "done",
+    "postcall_error": null,
+    "postcall_tries": 1,
+    "decision_id": "cba9859fb79f476e934dc9423400530c"
+  },
+  "callback_verified": true
+}

@@ -1,0 +1,917 @@
+{
+  "campaign_id": "8212ff8fbc9344a3813d78daa9c05e8c",
+  "run_id": "0ecfe0f37b374fe6ae7d06209dcc8382",
+  "attempt_id": "1412282283fe4e0abd2013f62e9b553c",
+  "fixture": "+12025550192",
+  "status": "answered",
+  "ended_at": "2026-12-21T04:58:55.039000+00:00",
+  "recording_state": "ready",
+  "transcripts": 30,
+  "field_value_count": 30,
+  "confirmed_field_count": 30,
+  "pending_evidence_field_count": 0,
+  "app_tracks": [
+    {
+      "track_id": "in",
+      "sample_rate": 16000,
+      "frames": 3252480,
+      "start_ms": 199,
+      "end_ms": 203536,
+      "sha256": "2d16cf6b1b2963f053aea4949d2b5e78a830ff517f9848c8fd4153b6b8755eab",
+      "digest_matches": true,
+      "within_terminal": true
+    },
+    {
+      "track_id": "out",
+      "sample_rate": 16000,
+      "frames": 1702352,
+      "start_ms": 185,
+      "end_ms": 203547,
+      "sha256": "021aff51475deb061927e88a3924ae310c34c05e72228739042d386c22e464f8",
+      "digest_matches": true,
+      "within_terminal": true
+    }
+  ],
+  "measurement": "Actual synchronized MixMonitor digital SIP receiver/transmitter. 20 ms frames; primary RMS threshold 200, additional thresholds sensitivity. Overlaps/missing audio excluded.",
+  "receiver": {
+    "rate": 8000,
+    "frames": 1624000,
+    "sha256": "da940543403b10e8b0d87ca1739743af2e5cbaeced346885c0f8ef278aca2ed1"
+  },
+  "transmitter": {
+    "rate": 8000,
+    "frames": 1624000,
+    "sha256": "3c675485dc8ee7b78d51dab13a426763700c3c40340c980ffc0909b6910509da"
+  },
+  "primary": {
+    "threshold_rms_pcm16": 200,
+    "detected_utterances": 30,
+    "eligible": 30,
+    "excluded": [],
+    "samples": [
+      {
+        "utterance": 1,
+        "speech_end_ms": 6140,
+        "reply_onset_ms": 7360,
+        "latency_ms": 1220
+      },
+      {
+        "utterance": 2,
+        "speech_end_ms": 12740,
+        "reply_onset_ms": 13860,
+        "latency_ms": 1120
+      },
+      {
+        "utterance": 3,
+        "speech_end_ms": 19340,
+        "reply_onset_ms": 20560,
+        "latency_ms": 1220
+      },
+      {
+        "utterance": 4,
+        "speech_end_ms": 25940,
+        "reply_onset_ms": 27100,
+        "latency_ms": 1160
+      },
+      {
+        "utterance": 5,
+        "speech_end_ms": 32540,
+        "reply_onset_ms": 33760,
+        "latency_ms": 1220
+      },
+      {
+        "utterance": 6,
+        "speech_end_ms": 39140,
+        "reply_onset_ms": 40320,
+        "latency_ms": 1180
+      },
+      {
+        "utterance": 7,
+        "speech_end_ms": 45740,
+        "reply_onset_ms": 46880,
+        "latency_ms": 1140
+      },
+      {
+        "utterance": 8,
+        "speech_end_ms": 52340,
+        "reply_onset_ms": 53540,
+        "latency_ms": 1200
+      },
+      {
+        "utterance": 9,
+        "speech_end_ms": 58940,
+        "reply_onset_ms": 60040,
+        "latency_ms": 1100
+      },
+      {
+        "utterance": 10,
+        "speech_end_ms": 65540,
+        "reply_onset_ms": 66720,
+        "latency_ms": 1180
+      },
+      {
+        "utterance": 11,
+        "speech_end_ms": 72140,
+        "reply_onset_ms": 73180,
+        "latency_ms": 1040
+      },
+      {
+        "utterance": 12,
+        "speech_end_ms": 78740,
+        "reply_onset_ms": 79900,
+        "latency_ms": 1160
+      },
+      {
+        "utterance": 13,
+        "speech_end_ms": 85340,
+        "reply_onset_ms": 86500,
+        "latency_ms": 1160
+      },
+      {
+        "utterance": 14,
+        "speech_end_ms": 91940,
+        "reply_onset_ms": 93180,
+        "latency_ms": 1240
+      },
+      {
+        "utterance": 15,
+        "speech_end_ms": 98540,
+        "reply_onset_ms": 99700,
+        "latency_ms": 1160
+      },
+      {
+        "utterance": 16,
+        "speech_end_ms": 105140,
+        "reply_onset_ms": 106360,
+        "latency_ms": 1220
+      },
+      {
+        "utterance": 17,
+        "speech_end_ms": 111740,
+        "reply_onset_ms": 112920,
+        "latency_ms": 1180
+      },
+      {
+        "utterance": 18,
+        "speech_end_ms": 118340,
+        "reply_onset_ms": 119560,
+        "latency_ms": 1220
+      },
+      {
+        "utterance": 19,
+        "speech_end_ms": 124940,
+        "reply_onset_ms": 126140,
+        "latency_ms": 1200
+      },
+      {
+        "utterance": 20,
+        "speech_end_ms": 131540,
+        "reply_onset_ms": 132640,
+        "latency_ms": 1100
+      },
+      {
+        "utterance": 21,
+        "speech_end_ms": 138140,
+        "reply_onset_ms": 139360,
+        "latency_ms": 1220
+      },
+      {
+        "utterance": 22,
+        "speech_end_ms": 144740,
+        "reply_onset_ms": 145800,
+        "latency_ms": 1060
+      },
+      {
+        "utterance": 23,
+        "speech_end_ms": 151340,
+        "reply_onset_ms": 152540,
+        "latency_ms": 1200
+      },
+      {
+        "utterance": 24,
+        "speech_end_ms": 157940,
+        "reply_onset_ms": 159020,
+        "latency_ms": 1080
+      },
+      {
+        "utterance": 25,
+        "speech_end_ms": 164540,
+        "reply_onset_ms": 165760,
+        "latency_ms": 1220
+      },
+      {
+        "utterance": 26,
+        "speech_end_ms": 171140,
+        "reply_onset_ms": 172220,
+        "latency_ms": 1080
+      },
+      {
+        "utterance": 27,
+        "speech_end_ms": 177740,
+        "reply_onset_ms": 178900,
+        "latency_ms": 1160
+      },
+      {
+        "utterance": 28,
+        "speech_end_ms": 184340,
+        "reply_onset_ms": 185500,
+        "latency_ms": 1160
+      },
+      {
+        "utterance": 29,
+        "speech_end_ms": 190940,
+        "reply_onset_ms": 192160,
+        "latency_ms": 1220
+      },
+      {
+        "utterance": 30,
+        "speech_end_ms": 197540,
+        "reply_onset_ms": 198760,
+        "latency_ms": 1220
+      }
+    ],
+    "p90_ms": 1220,
+    "all_30_measured": true,
+    "target_2s_met": true
+  },
+  "sensitivity": [
+    {
+      "threshold_rms_pcm16": 100,
+      "detected_utterances": 30,
+      "eligible": 30,
+      "excluded": [],
+      "samples": [
+        {
+          "utterance": 1,
+          "speech_end_ms": 6260,
+          "reply_onset_ms": 7240,
+          "latency_ms": 980
+        },
+        {
+          "utterance": 2,
+          "speech_end_ms": 12860,
+          "reply_onset_ms": 13820,
+          "latency_ms": 960
+        },
+        {
+          "utterance": 3,
+          "speech_end_ms": 19460,
+          "reply_onset_ms": 20440,
+          "latency_ms": 980
+        },
+        {
+          "utterance": 4,
+          "speech_end_ms": 26060,
+          "reply_onset_ms": 26980,
+          "latency_ms": 920
+        },
+        {
+          "utterance": 5,
+          "speech_end_ms": 32660,
+          "reply_onset_ms": 33640,
+          "latency_ms": 980
+        },
+        {
+          "utterance": 6,
+          "speech_end_ms": 39260,
+          "reply_onset_ms": 40200,
+          "latency_ms": 940
+        },
+        {
+          "utterance": 7,
+          "speech_end_ms": 45860,
+          "reply_onset_ms": 46840,
+          "latency_ms": 980
+        },
+        {
+          "utterance": 8,
+          "speech_end_ms": 52460,
+          "reply_onset_ms": 53420,
+          "latency_ms": 960
+        },
+        {
+          "utterance": 9,
+          "speech_end_ms": 59060,
+          "reply_onset_ms": 60000,
+          "latency_ms": 940
+        },
+        {
+          "utterance": 10,
+          "speech_end_ms": 65660,
+          "reply_onset_ms": 66600,
+          "latency_ms": 940
+        },
+        {
+          "utterance": 11,
+          "speech_end_ms": 72260,
+          "reply_onset_ms": 73140,
+          "latency_ms": 880
+        },
+        {
+          "utterance": 12,
+          "speech_end_ms": 78860,
+          "reply_onset_ms": 79860,
+          "latency_ms": 1000
+        },
+        {
+          "utterance": 13,
+          "speech_end_ms": 85460,
+          "reply_onset_ms": 86380,
+          "latency_ms": 920
+        },
+        {
+          "utterance": 14,
+          "speech_end_ms": 92060,
+          "reply_onset_ms": 93060,
+          "latency_ms": 1000
+        },
+        {
+          "utterance": 15,
+          "speech_end_ms": 98660,
+          "reply_onset_ms": 99580,
+          "latency_ms": 920
+        },
+        {
+          "utterance": 16,
+          "speech_end_ms": 105260,
+          "reply_onset_ms": 106240,
+          "latency_ms": 980
+        },
+        {
+          "utterance": 17,
+          "speech_end_ms": 111860,
+          "reply_onset_ms": 112800,
+          "latency_ms": 940
+        },
+        {
+          "utterance": 18,
+          "speech_end_ms": 118460,
+          "reply_onset_ms": 119440,
+          "latency_ms": 980
+        },
+        {
+          "utterance": 19,
+          "speech_end_ms": 125060,
+          "reply_onset_ms": 126020,
+          "latency_ms": 960
+        },
+        {
+          "utterance": 20,
+          "speech_end_ms": 131660,
+          "reply_onset_ms": 132600,
+          "latency_ms": 940
+        },
+        {
+          "utterance": 21,
+          "speech_end_ms": 138260,
+          "reply_onset_ms": 139220,
+          "latency_ms": 960
+        },
+        {
+          "utterance": 22,
+          "speech_end_ms": 144860,
+          "reply_onset_ms": 145760,
+          "latency_ms": 900
+        },
+        {
+          "utterance": 23,
+          "speech_end_ms": 151460,
+          "reply_onset_ms": 152420,
+          "latency_ms": 960
+        },
+        {
+          "utterance": 24,
+          "speech_end_ms": 158060,
+          "reply_onset_ms": 158980,
+          "latency_ms": 920
+        },
+        {
+          "utterance": 25,
+          "speech_end_ms": 164660,
+          "reply_onset_ms": 165640,
+          "latency_ms": 980
+        },
+        {
+          "utterance": 26,
+          "speech_end_ms": 171260,
+          "reply_onset_ms": 172180,
+          "latency_ms": 920
+        },
+        {
+          "utterance": 27,
+          "speech_end_ms": 177860,
+          "reply_onset_ms": 178860,
+          "latency_ms": 1000
+        },
+        {
+          "utterance": 28,
+          "speech_end_ms": 184460,
+          "reply_onset_ms": 185380,
+          "latency_ms": 920
+        },
+        {
+          "utterance": 29,
+          "speech_end_ms": 191060,
+          "reply_onset_ms": 192040,
+          "latency_ms": 980
+        },
+        {
+          "utterance": 30,
+          "speech_end_ms": 197660,
+          "reply_onset_ms": 198660,
+          "latency_ms": 1000
+        }
+      ],
+      "p90_ms": 1000,
+      "all_30_measured": true,
+      "target_2s_met": true
+    },
+    {
+      "threshold_rms_pcm16": 300,
+      "detected_utterances": 30,
+      "eligible": 30,
+      "excluded": [],
+      "samples": [
+        {
+          "utterance": 1,
+          "speech_end_ms": 6140,
+          "reply_onset_ms": 7360,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 2,
+          "speech_end_ms": 12740,
+          "reply_onset_ms": 13960,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 3,
+          "speech_end_ms": 19340,
+          "reply_onset_ms": 20560,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 4,
+          "speech_end_ms": 25940,
+          "reply_onset_ms": 27100,
+          "latency_ms": 1160
+        },
+        {
+          "utterance": 5,
+          "speech_end_ms": 32540,
+          "reply_onset_ms": 33760,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 6,
+          "speech_end_ms": 39140,
+          "reply_onset_ms": 40320,
+          "latency_ms": 1180
+        },
+        {
+          "utterance": 7,
+          "speech_end_ms": 45740,
+          "reply_onset_ms": 46980,
+          "latency_ms": 1240
+        },
+        {
+          "utterance": 8,
+          "speech_end_ms": 52340,
+          "reply_onset_ms": 53540,
+          "latency_ms": 1200
+        },
+        {
+          "utterance": 9,
+          "speech_end_ms": 58940,
+          "reply_onset_ms": 60140,
+          "latency_ms": 1200
+        },
+        {
+          "utterance": 10,
+          "speech_end_ms": 65540,
+          "reply_onset_ms": 66720,
+          "latency_ms": 1180
+        },
+        {
+          "utterance": 11,
+          "speech_end_ms": 72140,
+          "reply_onset_ms": 73280,
+          "latency_ms": 1140
+        },
+        {
+          "utterance": 12,
+          "speech_end_ms": 78740,
+          "reply_onset_ms": 80000,
+          "latency_ms": 1260
+        },
+        {
+          "utterance": 13,
+          "speech_end_ms": 85340,
+          "reply_onset_ms": 86500,
+          "latency_ms": 1160
+        },
+        {
+          "utterance": 14,
+          "speech_end_ms": 91940,
+          "reply_onset_ms": 93180,
+          "latency_ms": 1240
+        },
+        {
+          "utterance": 15,
+          "speech_end_ms": 98540,
+          "reply_onset_ms": 99700,
+          "latency_ms": 1160
+        },
+        {
+          "utterance": 16,
+          "speech_end_ms": 105140,
+          "reply_onset_ms": 106360,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 17,
+          "speech_end_ms": 111740,
+          "reply_onset_ms": 112920,
+          "latency_ms": 1180
+        },
+        {
+          "utterance": 18,
+          "speech_end_ms": 118340,
+          "reply_onset_ms": 119560,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 19,
+          "speech_end_ms": 124940,
+          "reply_onset_ms": 126140,
+          "latency_ms": 1200
+        },
+        {
+          "utterance": 20,
+          "speech_end_ms": 131540,
+          "reply_onset_ms": 132740,
+          "latency_ms": 1200
+        },
+        {
+          "utterance": 21,
+          "speech_end_ms": 138140,
+          "reply_onset_ms": 139360,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 22,
+          "speech_end_ms": 144740,
+          "reply_onset_ms": 145900,
+          "latency_ms": 1160
+        },
+        {
+          "utterance": 23,
+          "speech_end_ms": 151340,
+          "reply_onset_ms": 152540,
+          "latency_ms": 1200
+        },
+        {
+          "utterance": 24,
+          "speech_end_ms": 157940,
+          "reply_onset_ms": 159120,
+          "latency_ms": 1180
+        },
+        {
+          "utterance": 25,
+          "speech_end_ms": 164540,
+          "reply_onset_ms": 165760,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 26,
+          "speech_end_ms": 171140,
+          "reply_onset_ms": 172320,
+          "latency_ms": 1180
+        },
+        {
+          "utterance": 27,
+          "speech_end_ms": 177740,
+          "reply_onset_ms": 179000,
+          "latency_ms": 1260
+        },
+        {
+          "utterance": 28,
+          "speech_end_ms": 184340,
+          "reply_onset_ms": 185500,
+          "latency_ms": 1160
+        },
+        {
+          "utterance": 29,
+          "speech_end_ms": 190940,
+          "reply_onset_ms": 192160,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 30,
+          "speech_end_ms": 197540,
+          "reply_onset_ms": 198760,
+          "latency_ms": 1220
+        }
+      ],
+      "p90_ms": 1240,
+      "all_30_measured": true,
+      "target_2s_met": true
+    }
+  ],
+  "started_at": "2026-12-21T04:55:31.492000+00:00",
+  "answered_at": "2026-12-21T04:55:31.494000+00:00",
+  "terminal_duration_ms": 203547,
+  "tail_trimmed": true,
+  "source_checks": [
+    {
+      "field": "value_01",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:2",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 5740,
+      "audio_end_ms": 6780
+    },
+    {
+      "field": "value_02",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:3",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 12380,
+      "audio_end_ms": 13360
+    },
+    {
+      "field": "value_03",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:4",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 18960,
+      "audio_end_ms": 19980
+    },
+    {
+      "field": "value_04",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:5",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 25620,
+      "audio_end_ms": 26540
+    },
+    {
+      "field": "value_05",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:6",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 32180,
+      "audio_end_ms": 33200
+    },
+    {
+      "field": "value_06",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:7",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 38840,
+      "audio_end_ms": 39760
+    },
+    {
+      "field": "value_07",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:8",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 45420,
+      "audio_end_ms": 46420
+    },
+    {
+      "field": "value_08",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:9",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 52060,
+      "audio_end_ms": 53020
+    },
+    {
+      "field": "value_09",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:10",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 58700,
+      "audio_end_ms": 59600
+    },
+    {
+      "field": "value_10",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:11",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 65260,
+      "audio_end_ms": 66220
+    },
+    {
+      "field": "value_11",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:12",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 71920,
+      "audio_end_ms": 72780
+    },
+    {
+      "field": "value_12",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:13",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 78460,
+      "audio_end_ms": 79480
+    },
+    {
+      "field": "value_13",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:14",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 85140,
+      "audio_end_ms": 86040
+    },
+    {
+      "field": "value_14",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:15",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 91660,
+      "audio_end_ms": 92700
+    },
+    {
+      "field": "value_15",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:16",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 98360,
+      "audio_end_ms": 99260
+    },
+    {
+      "field": "value_16",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:17",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 104920,
+      "audio_end_ms": 105900
+    },
+    {
+      "field": "value_17",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:18",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 111540,
+      "audio_end_ms": 112460
+    },
+    {
+      "field": "value_18",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:19",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 118140,
+      "audio_end_ms": 119120
+    },
+    {
+      "field": "value_19",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:20",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 124760,
+      "audio_end_ms": 125720
+    },
+    {
+      "field": "value_20",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:21",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 131340,
+      "audio_end_ms": 132300
+    },
+    {
+      "field": "value_21",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:22",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 137980,
+      "audio_end_ms": 138940
+    },
+    {
+      "field": "value_22",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:23",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 144620,
+      "audio_end_ms": 145500
+    },
+    {
+      "field": "value_23",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:24",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 151160,
+      "audio_end_ms": 152140
+    },
+    {
+      "field": "value_24",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:25",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 157840,
+      "audio_end_ms": 158740
+    },
+    {
+      "field": "value_25",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:26",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 164380,
+      "audio_end_ms": 165400
+    },
+    {
+      "field": "value_26",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:27",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 171060,
+      "audio_end_ms": 171960
+    },
+    {
+      "field": "value_27",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:28",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 177620,
+      "audio_end_ms": 178620
+    },
+    {
+      "field": "value_28",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:29",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 184240,
+      "audio_end_ms": 185180
+    },
+    {
+      "field": "value_29",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:30",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 190800,
+      "audio_end_ms": 191820
+    },
+    {
+      "field": "value_30",
+      "source_id": "transcript:1412282283fe4e0abd2013f62e9b553c:31",
+      "http_status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "audio_start_ms": 197460,
+      "audio_end_ms": 198420
+    }
+  ],
+  "decision_axes": {
+    "next_action": "complete",
+    "refusal_status": "active",
+    "stage": "Новая",
+    "technical_status": "answered"
+  },
+  "export_checks": [
+    {
+      "format": "csv",
+      "http_status": 200,
+      "bytes": 2822
+    },
+    {
+      "format": "json",
+      "http_status": 200,
+      "bytes": 16751
+    }
+  ],
+  "source_checks_passed": 30,
+  "recording_verified": true
+}

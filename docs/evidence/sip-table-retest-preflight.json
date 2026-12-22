@@ -1,0 +1,61 @@
+{
+  "fixture": "+12025550183",
+  "checks": [
+    {
+      "path": "table-retest-1.sln16",
+      "text": "Трактор для ремонта.",
+      "bytes": 58928,
+      "sha256": "158d2f48cf00ac9d02d0273fc6a16cf36d4fc81464f262b670ed5ee2db53be26",
+      "vad_utterances": 1,
+      "recognized_pcm_ms": 2048,
+      "asr": "Трактор для ремонта."
+    },
+    {
+      "path": "table-retest-2.sln16",
+      "text": "Да, верно.",
+      "bytes": 52984,
+      "sha256": "2ac00498985047d1069ca6967bfb6bcee8072567e57ba5baaa8f6d3cd44f8ea5",
+      "vad_utterances": 1,
+      "recognized_pcm_ms": 1824,
+      "asr": "Да, верно."
+    },
+    {
+      "path": "table-retest-3.sln16",
+      "text": "Фрезерный станок.",
+      "bytes": 55214,
+      "sha256": "7bdd5e6c9354718065ba7c5cf462eef2030f05b5005f56a56e86067b6da7cce0",
+      "vad_utterances": 1,
+      "recognized_pcm_ms": 1792,
+      "asr": "Фрезерный станок."
+    },
+    {
+      "path": "table-retest-4.sln16",
+      "text": "На этом всё.",
+      "bytes": 45926,
+      "sha256": "089008c4c4c202ddf5743ff114e17639de08cb60bf555ef2e4c8f8e37783eb6a",
+      "vad_utterances": 1,
+      "recognized_pcm_ms": 1568,
+      "asr": "На этом все."
+    },
+    {
+      "path": "table-retest-5.sln16",
+      "text": "Исправьте оборудование первой позиции на токарный станок.",
+      "bytes": 141034,
+      "sha256": "1c7ee548f5d9db24bef0f9ec19cbe201ec75aba9d784c0e1337d94150132cbef",
+      "vad_utterances": 1,
+      "recognized_pcm_ms": 4032,
+      "asr": "Исправьте оборудование первой позиции на токарный станок."
+    },
+    {
+      "path": "table-retest-6.sln16",
+      "text": "На этом всё.",
+      "bytes": 45554,
+      "sha256": "004d24406dd007295ea1db4f9d49546ee98a56fccfcb43bdab11be3aba024c5a",
+      "vad_utterances": 1,
+      "recognized_pcm_ms": 1600,
+      "asr": "На этом все."
+    }
+  ],
+  "codec": "G.711 μ-law 8 kHz roundtrip",
+  "checked_turns": true
+}

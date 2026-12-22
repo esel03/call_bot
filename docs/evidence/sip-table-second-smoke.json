@@ -1,0 +1,464 @@
+{
+  "fixture": "+12025550183",
+  "passed": false,
+  "monitor_only": true,
+  "campaign_id": "8b60e5685c7148d5824309109508976c",
+  "run_id": "47fb14c296eb4ec897c443e8483938b7",
+  "attempt_id": "ac9aa1ec0dd24cddbc6f6a1db076296c",
+  "axes": {
+    "next_action": "manager_review",
+    "refusal_status": "active",
+    "stage": "Новая",
+    "technical_status": "answered"
+  },
+  "items": [
+    {
+      "fields": {
+        "machine": {
+          "clarifications": 0,
+          "reason": null,
+          "source": {
+            "attempt_id": "ac9aa1ec0dd24cddbc6f6a1db076296c",
+            "source_id": "transcript:ac9aa1ec0dd24cddbc6f6a1db076296c:2",
+            "turn_id": "2",
+            "revision": 0,
+            "quote": "Трактор для ремонта.",
+            "start_char": 0,
+            "end_char": 20,
+            "role": "statement"
+          },
+          "status": "confirmed",
+          "unit": null,
+          "value": "Трактор для ремонта",
+          "wiki_observation": {
+            "attempt_id": "ac9aa1ec0dd24cddbc6f6a1db076296c",
+            "observation_id": "25858ec6c89d4ab380e389f271eb5299"
+          }
+        }
+      },
+      "item_id": "d0d7f40a96cb42ff98b937f3afb2ff5b"
+    }
+  ],
+  "recording_state": "ready",
+  "transcripts": [
+    {
+      "direction": "out",
+      "end_ms": 5346,
+      "revision": 1,
+      "speaker": "agent",
+      "start_ms": 226,
+      "text": "Здравствуйте! Меня зовут Олег. Какое оборудование?",
+      "track_id": "out",
+      "turn_id": "1",
+      "utterance_id": "out:1:1:1",
+      "audio_start_ms": 0,
+      "audio_end_ms": 5120
+    },
+    {
+      "direction": "in",
+      "end_ms": 9046,
+      "revision": 0,
+      "speaker": "customer",
+      "start_ms": 7446,
+      "text": "Трактор для ремонта.",
+      "track_id": "in",
+      "turn_id": "2",
+      "utterance_id": "2",
+      "audio_start_ms": 500,
+      "audio_end_ms": 2100
+    },
+    {
+      "direction": "out",
+      "end_ms": 15129,
+      "revision": 1,
+      "speaker": "agent",
+      "start_ms": 9309,
+      "text": "Спасибо. Добавить ещё одну позицию? Скажите «да» или «нет».",
+      "track_id": "out",
+      "turn_id": "2",
+      "utterance_id": "out:2:1:2",
+      "audio_start_ms": 5120,
+      "audio_end_ms": 10940
+    },
+    {
+      "direction": "in",
+      "end_ms": 18720,
+      "revision": 0,
+      "speaker": "customer",
+      "start_ms": 17843,
+      "text": "Да, верно.",
+      "track_id": "in",
+      "turn_id": "3",
+      "utterance_id": "3",
+      "audio_start_ms": 5840,
+      "audio_end_ms": 6700
+    },
+    {
+      "direction": "out",
+      "end_ms": 20849,
+      "revision": 1,
+      "speaker": "agent",
+      "start_ms": 18949,
+      "text": "Какое оборудование?",
+      "track_id": "out",
+      "turn_id": "3",
+      "utterance_id": "out:3:1:3",
+      "audio_start_ms": 10940,
+      "audio_end_ms": 12840
+    }
+  ],
+  "audio_tracks": [
+    {
+      "track_id": "in",
+      "rate": 16000,
+      "frames": 151680,
+      "sha256": "1abfeb00b830ff7881050328ae3d7ca488a7af3950d869af46133bab2f82e098",
+      "digest_matches": true
+    },
+    {
+      "track_id": "out",
+      "rate": 16000,
+      "frames": 205440,
+      "sha256": "a2033d05805a61e083c1b2468d86bfb2a231a6765f5b1841b105e63c7a9dd2fd",
+      "digest_matches": true
+    }
+  ],
+  "source_checks": [
+    {
+      "item_id": "d0d7f40a96cb42ff98b937f3afb2ff5b",
+      "source_id": "transcript:ac9aa1ec0dd24cddbc6f6a1db076296c:2",
+      "status": 200,
+      "quote_matches": true,
+      "track_id": "in",
+      "clip_start_ms": 500,
+      "clip_end_ms": 2100
+    }
+  ],
+  "exports": [
+    {
+      "format": "json",
+      "status": 200,
+      "bytes": 2972
+    },
+    {
+      "format": "csv",
+      "status": 200,
+      "bytes": 1734
+    }
+  ],
+  "post_test_state": "running",
+  "sealed_dialogue": {
+    "status": "manager_review",
+    "card": {
+      "requests": [
+        {
+          "item_id": "d0d7f40a96cb42ff98b937f3afb2ff5b",
+          "machine": "Трактор для ремонта"
+        },
+        {
+          "item_id": "0e6bc67c63754da1a2584109bfc0b8ef",
+          "machine": null
+        }
+      ]
+    },
+    "transcripts": [
+      {
+        "capture_epoch": 2,
+        "ended_ms": null,
+        "revision": 0,
+        "scope": {
+          "admission_version": 2,
+          "attempt_id": "ac9aa1ec0dd24cddbc6f6a1db076296c",
+          "base_card_version": 0,
+          "call_id": "4a9f871b8ba44e6eb599793c14246482",
+          "campaign_id": "8b60e5685c7148d5824309109508976c",
+          "claim_version": 1,
+          "config_version": 1,
+          "contact_id": 12,
+          "job_id": "73fe3d59c14e45888e0e38e70e92ed81",
+          "line_id": "04533f8c3b3e430eb538fd008524618d",
+          "manager_id": "9115de2b3ee741d1ac9af8e0bba73e54",
+          "manager_version": 1,
+          "missing_reasons": {},
+          "mode": "live",
+          "owner_id": "local",
+          "plan_version": 1,
+          "recipient_id": 12,
+          "reservation_id": "dffea5a0b5d246bbb25c102081cbb515",
+          "reservation_version": 2,
+          "run_id": "47fb14c296eb4ec897c443e8483938b7",
+          "session_id": "5c5dd943b2cd4393b686bcba9900e1eb",
+          "snapshot_id": "f0772ce386494fa1899314b9bbaf63d2"
+        },
+        "speaker": "contact",
+        "started_ms": null,
+        "text": "Трактор для ремонта.",
+        "transcript_ref": "61a63e934e964d53b89548238a3a3dfd",
+        "turn_id": "2"
+      },
+      {
+        "capture_epoch": 3,
+        "ended_ms": null,
+        "revision": 0,
+        "scope": {
+          "admission_version": 2,
+          "attempt_id": "ac9aa1ec0dd24cddbc6f6a1db076296c",
+          "base_card_version": 0,
+          "call_id": "4a9f871b8ba44e6eb599793c14246482",
+          "campaign_id": "8b60e5685c7148d5824309109508976c",
+          "claim_version": 1,
+          "config_version": 1,
+          "contact_id": 12,
+          "job_id": "73fe3d59c14e45888e0e38e70e92ed81",
+          "line_id": "04533f8c3b3e430eb538fd008524618d",
+          "manager_id": "9115de2b3ee741d1ac9af8e0bba73e54",
+          "manager_version": 1,
+          "missing_reasons": {},
+          "mode": "live",
+          "owner_id": "local",
+          "plan_version": 1,
+          "recipient_id": 12,
+          "reservation_id": "dffea5a0b5d246bbb25c102081cbb515",
+          "reservation_version": 2,
+          "run_id": "47fb14c296eb4ec897c443e8483938b7",
+          "session_id": "5c5dd943b2cd4393b686bcba9900e1eb",
+          "snapshot_id": "f0772ce386494fa1899314b9bbaf63d2"
+        },
+        "speaker": "contact",
+        "started_ms": null,
+        "text": "Да, верно.",
+        "transcript_ref": "48a66a149a7e49f9b19c6b8cc90e1605",
+        "turn_id": "3"
+      }
+    ],
+    "observations": [
+      {
+        "address": {
+          "field_key": "machine",
+          "item_id": "d0d7f40a96cb42ff98b937f3afb2ff5b",
+          "table_key": "requests"
+        },
+        "base_card_version": 0,
+        "evidence_refs": [
+          "a4a6705be5ae4101af14b7f277b89096",
+          "5e52850086474eebae734329cf1a8671"
+        ],
+        "observation_id": "25858ec6c89d4ab380e389f271eb5299",
+        "question_id": "18e16b8c0601490293cdf0e4e48d11af",
+        "status": "confirmed",
+        "supersedes": null,
+        "turn_id": "2",
+        "value": "Трактор для ремонта"
+      }
+    ],
+    "speech": [
+      {
+        "playback_epoch": 1,
+        "question_id": "18e16b8c0601490293cdf0e4e48d11af",
+        "response_id": "e4529f0843e7488d9826d5ccf9445f39",
+        "scope": {
+          "admission_version": 2,
+          "attempt_id": "ac9aa1ec0dd24cddbc6f6a1db076296c",
+          "base_card_version": 0,
+          "call_id": "4a9f871b8ba44e6eb599793c14246482",
+          "campaign_id": "8b60e5685c7148d5824309109508976c",
+          "claim_version": 1,
+          "config_version": 1,
+          "contact_id": 12,
+          "job_id": "73fe3d59c14e45888e0e38e70e92ed81",
+          "line_id": "04533f8c3b3e430eb538fd008524618d",
+          "manager_id": "9115de2b3ee741d1ac9af8e0bba73e54",
+          "manager_version": 1,
+          "missing_reasons": {},
+          "mode": "live",
+          "owner_id": "local",
+          "plan_version": 1,
+          "recipient_id": 12,
+          "reservation_id": "dffea5a0b5d246bbb25c102081cbb515",
+          "reservation_version": 2,
+          "run_id": "47fb14c296eb4ec897c443e8483938b7",
+          "session_id": "5c5dd943b2cd4393b686bcba9900e1eb",
+          "snapshot_id": "f0772ce386494fa1899314b9bbaf63d2"
+        },
+        "sources": [],
+        "state_version": 1,
+        "terminal": false,
+        "text": "Здравствуйте! Меня зовут Олег. Какое оборудование?",
+        "turn_id": "opening"
+      },
+      {
+        "playback_epoch": 2,
+        "question_id": "3cb7cd6366e84826be6d8dd837b85a7b",
+        "response_id": "3443ad37c5e7414ca3e222f3a37b5854",
+        "scope": {
+          "admission_version": 2,
+          "attempt_id": "ac9aa1ec0dd24cddbc6f6a1db076296c",
+          "base_card_version": 0,
+          "call_id": "4a9f871b8ba44e6eb599793c14246482",
+          "campaign_id": "8b60e5685c7148d5824309109508976c",
+          "claim_version": 1,
+          "config_version": 1,
+          "contact_id": 12,
+          "job_id": "73fe3d59c14e45888e0e38e70e92ed81",
+          "line_id": "04533f8c3b3e430eb538fd008524618d",
+          "manager_id": "9115de2b3ee741d1ac9af8e0bba73e54",
+          "manager_version": 1,
+          "missing_reasons": {},
+          "mode": "live",
+          "owner_id": "local",
+          "plan_version": 1,
+          "recipient_id": 12,
+          "reservation_id": "dffea5a0b5d246bbb25c102081cbb515",
+          "reservation_version": 2,
+          "run_id": "47fb14c296eb4ec897c443e8483938b7",
+          "session_id": "5c5dd943b2cd4393b686bcba9900e1eb",
+          "snapshot_id": "f0772ce386494fa1899314b9bbaf63d2"
+        },
+        "sources": [],
+        "state_version": 2,
+        "terminal": false,
+        "text": "Спасибо. Добавить ещё одну позицию? Скажите «да» или «нет».",
+        "turn_id": "2"
+      },
+      {
+        "playback_epoch": 3,
+        "question_id": "ee197dafaa96437eb441bf27de6b6cd9",
+        "response_id": "e0c6523c18c048169f94d7358bfc9314",
+        "scope": {
+          "admission_version": 2,
+          "attempt_id": "ac9aa1ec0dd24cddbc6f6a1db076296c",
+          "base_card_version": 0,
+          "call_id": "4a9f871b8ba44e6eb599793c14246482",
+          "campaign_id": "8b60e5685c7148d5824309109508976c",
+          "claim_version": 1,
+          "config_version": 1,
+          "contact_id": 12,
+          "job_id": "73fe3d59c14e45888e0e38e70e92ed81",
+          "line_id": "04533f8c3b3e430eb538fd008524618d",
+          "manager_id": "9115de2b3ee741d1ac9af8e0bba73e54",
+          "manager_version": 1,
+          "missing_reasons": {},
+          "mode": "live",
+          "owner_id": "local",
+          "plan_version": 1,
+          "recipient_id": 12,
+          "reservation_id": "dffea5a0b5d246bbb25c102081cbb515",
+          "reservation_version": 2,
+          "run_id": "47fb14c296eb4ec897c443e8483938b7",
+          "session_id": "5c5dd943b2cd4393b686bcba9900e1eb",
+          "snapshot_id": "f0772ce386494fa1899314b9bbaf63d2"
+        },
+        "sources": [],
+        "state_version": 3,
+        "terminal": false,
+        "text": "Какое оборудование?",
+        "turn_id": "3"
+      }
+    ],
+    "playback": [
+      {
+        "delivered_at_ms": 909584,
+        "delivered_text": "Здравствуйте! Меня зовут Олег. Какое оборудование?",
+        "evidence_ref": "ari-mark:7798ecdab12a4068a7ba19d6a1c38b24",
+        "playback_epoch": 1,
+        "response_id": "e4529f0843e7488d9826d5ccf9445f39",
+        "scope": {
+          "admission_version": 2,
+          "attempt_id": "ac9aa1ec0dd24cddbc6f6a1db076296c",
+          "base_card_version": 0,
+          "call_id": "4a9f871b8ba44e6eb599793c14246482",
+          "campaign_id": "8b60e5685c7148d5824309109508976c",
+          "claim_version": 1,
+          "config_version": 1,
+          "contact_id": 12,
+          "job_id": "73fe3d59c14e45888e0e38e70e92ed81",
+          "line_id": "04533f8c3b3e430eb538fd008524618d",
+          "manager_id": "9115de2b3ee741d1ac9af8e0bba73e54",
+          "manager_version": 1,
+          "missing_reasons": {},
+          "mode": "live",
+          "owner_id": "local",
+          "plan_version": 1,
+          "recipient_id": 12,
+          "reservation_id": "dffea5a0b5d246bbb25c102081cbb515",
+          "reservation_version": 2,
+          "run_id": "47fb14c296eb4ec897c443e8483938b7",
+          "session_id": "5c5dd943b2cd4393b686bcba9900e1eb",
+          "snapshot_id": "f0772ce386494fa1899314b9bbaf63d2"
+        },
+        "segment_index": 1,
+        "status": "delivered"
+      },
+      {
+        "delivered_at_ms": 919365,
+        "delivered_text": "Спасибо. Добавить ещё одну позицию? Скажите «да» или «нет».",
+        "evidence_ref": "ari-mark:0b00890d52c249128368887e34d1a24a",
+        "playback_epoch": 2,
+        "response_id": "3443ad37c5e7414ca3e222f3a37b5854",
+        "scope": {
+          "admission_version": 2,
+          "attempt_id": "ac9aa1ec0dd24cddbc6f6a1db076296c",
+          "base_card_version": 0,
+          "call_id": "4a9f871b8ba44e6eb599793c14246482",
+          "campaign_id": "8b60e5685c7148d5824309109508976c",
+          "claim_version": 1,
+          "config_version": 1,
+          "contact_id": 12,
+          "job_id": "73fe3d59c14e45888e0e38e70e92ed81",
+          "line_id": "04533f8c3b3e430eb538fd008524618d",
+          "manager_id": "9115de2b3ee741d1ac9af8e0bba73e54",
+          "manager_version": 1,
+          "missing_reasons": {},
+          "mode": "live",
+          "owner_id": "local",
+          "plan_version": 1,
+          "recipient_id": 12,
+          "reservation_id": "dffea5a0b5d246bbb25c102081cbb515",
+          "reservation_version": 2,
+          "run_id": "47fb14c296eb4ec897c443e8483938b7",
+          "session_id": "5c5dd943b2cd4393b686bcba9900e1eb",
+          "snapshot_id": "f0772ce386494fa1899314b9bbaf63d2"
+        },
+        "segment_index": 1,
+        "status": "delivered"
+      },
+      {
+        "delivered_at_ms": 925084,
+        "delivered_text": "Какое оборудование?",
+        "evidence_ref": "ari-mark:0c8a68f7c3a94f9ca7c8595512c9c2f6",
+        "playback_epoch": 3,
+        "response_id": "e0c6523c18c048169f94d7358bfc9314",
+        "scope": {
+          "admission_version": 2,
+          "attempt_id": "ac9aa1ec0dd24cddbc6f6a1db076296c",
+          "base_card_version": 0,
+          "call_id": "4a9f871b8ba44e6eb599793c14246482",
+          "campaign_id": "8b60e5685c7148d5824309109508976c",
+          "claim_version": 1,
+          "config_version": 1,
+          "contact_id": 12,
+          "job_id": "73fe3d59c14e45888e0e38e70e92ed81",
+          "line_id": "04533f8c3b3e430eb538fd008524618d",
+          "manager_id": "9115de2b3ee741d1ac9af8e0bba73e54",
+          "manager_version": 1,
+          "missing_reasons": {},
+          "mode": "live",
+          "owner_id": "local",
+          "plan_version": 1,
+          "recipient_id": 12,
+          "reservation_id": "dffea5a0b5d246bbb25c102081cbb515",
+          "reservation_version": 2,
+          "run_id": "47fb14c296eb4ec897c443e8483938b7",
+          "session_id": "5c5dd943b2cd4393b686bcba9900e1eb",
+          "snapshot_id": "f0772ce386494fa1899314b9bbaf63d2"
+        },
+        "segment_index": 1,
+        "status": "delivered"
+      }
+    ],
+    "postcall_state": "done",
+    "postcall_error": null,
+    "postcall_tries": 1,
+    "decision_id": "fa9381972e6b4e5b8e4c46d084ea3179"
+  }
+}

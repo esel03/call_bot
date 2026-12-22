@@ -1,0 +1,25 @@
+services:
+  pbx:
+    build:
+      context: .
+      dockerfile: containers/pbx/Dockerfile
+    network_mode: none
+    read_only: true
+    init: true
+    pids_limit: 192
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+    volumes:
+      - handsets:/run/agrobot-handsets
+    stop_grace_period: 12s
+  app:
+    depends_on:
+      pbx:
+        condition: service_healthy
+    volumes:
+      - handsets:/handsets:ro
+
+volumes:
+  handsets:

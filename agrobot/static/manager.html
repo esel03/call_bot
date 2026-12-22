@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090909">
+  <meta name="referrer" content="no-referrer">
+  <title>Call Bot · Менеджеры и кампании</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a6.5 6 0 0 1 13 0v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 3.5 5v1"/></symbol>
+      <symbol id="phone" viewBox="0 0 24 24"><path d="m6 3 3 5-2 3q2 4 6 6l3-2 5 3-1 3C12 23 1 12 3 4Z"/><path d="M14 3a7 7 0 0 1 7 7m-7-3a3 3 0 0 1 3 3"/></symbol>
+      <symbol id="board" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9v6m4-6v3m4-3v7"/></symbol>
+      <symbol id="time" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7m8-10v5l3 2"/></symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+      <symbol id="save" viewBox="0 0 24 24"><path d="M4 3h12l5 5v13H3V3Zm3 0v6h9V3M7 21v-7h10v7"/></symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+      <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5m11-4A8.3 8.3 0 0 0 5 7m-1 7a8.3 8.3 0 0 0 15 3"/></symbol>
+      <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+      <symbol id="file" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5Zm8 0v6h6M9 13h6m-6 4h6"/></symbol>
+      <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+      <symbol id="wave" viewBox="0 0 24 24"><path d="M3 11v2m4-7v12m5-15v18m5-14v10m4-7v4"/></symbol>
+    </defs>
+  </svg>
+  <a class="skip" href="#content">Перейти к содержимому</a>
+  <header></header>
+  <div id="shell">
+    <dialog id="sidebar" aria-label="Менеджеры и кампании"></dialog>
+    <main id="content" class="wrap" tabindex="-1">
+      <div id="notice" role="alert" hidden></div>
+      <div id="workspace"><p class="loading">Загружаем кампании…</p></div>
+    </main>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <noscript>Для работы с кампаниями включите JavaScript в браузере.</noscript>
+</body>
+</html>

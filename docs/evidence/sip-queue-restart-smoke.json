@@ -1,0 +1,843 @@
+{
+  "runs": [
+    {
+      "campaign_id": "1dc3b47d7d8641648653ec1e78eec9c3",
+      "manager_id": "de77378523114d0e9ac0ed4834febe76",
+      "voice": "masha",
+      "field": "seed_alpha",
+      "marker": "ALPHA",
+      "kb_marker": "Регламент Альфа",
+      "knowledge": [
+        {
+          "scope": "campaign",
+          "owner_id": "1dc3b47d7d8641648653ec1e78eec9c3",
+          "version": 2,
+          "document_id": "recovery-reference",
+          "locator": "block:1",
+          "fragment": "Регламент Альфа",
+          "commercial": false
+        }
+      ],
+      "contacts": {
+        "+12025550188": 16
+      },
+      "run_id": "fe648f608c564164b09a6993dc5bb56a",
+      "initial_job": {
+        "job_id": "e8cc26fc84fd4017be764d7f6efafbf5",
+        "due_at": "2026-12-21T13:23:29.182000+00:00",
+        "plan_version": 1,
+        "contact_id": 16
+      },
+      "pinned_before": {
+        "snapshot_id": "23283af1d6da447a98889147dc44559c",
+        "manager_id": "de77378523114d0e9ac0ed4834febe76",
+        "voice": "masha",
+        "schema": [
+          "seed_alpha",
+          "answer_seed_alpha"
+        ],
+        "kb_versions": {
+          "de77378523114d0e9ac0ed4834febe76": 1,
+          "1dc3b47d7d8641648653ec1e78eec9c3": 2
+        }
+      },
+      "pinned_after": {
+        "snapshot_id": "23283af1d6da447a98889147dc44559c",
+        "manager_id": "de77378523114d0e9ac0ed4834febe76",
+        "voice": "masha",
+        "schema": [
+          "seed_alpha",
+          "answer_seed_alpha"
+        ],
+        "kb_versions": {
+          "de77378523114d0e9ac0ed4834febe76": 1,
+          "1dc3b47d7d8641648653ec1e78eec9c3": 2
+        }
+      },
+      "job_survived_restart": true,
+      "attempts": [
+        {
+          "attempt_id": "e7808e1daf9a452ca77b852ca7d82c2a",
+          "status": "no_answer",
+          "started_at": "2026-12-21T13:23:29.842000+00:00",
+          "ringing_at": "2026-12-21T13:23:29.844000+00:00",
+          "answered_at": null,
+          "ended_at": "2026-12-21T13:23:49.848000+00:00",
+          "recording_state": "no_answer"
+        }
+      ],
+      "fields": {
+        "answer_seed_alpha": {
+          "source": null,
+          "status": "missing",
+          "unit": null,
+          "value": null
+        },
+        "seed_alpha": {
+          "clarifications": 0,
+          "reason": null,
+          "source": {
+            "import_id": "c671f591d2b94aeda77830fb3aa2c79f",
+            "kind": "import",
+            "origin": "csv",
+            "row_number": 2
+          },
+          "status": "imported",
+          "unit": null,
+          "value": "ALPHA"
+        }
+      },
+      "axes": {
+        "next_action": "retry",
+        "refusal_status": "active",
+        "stage": "Новая",
+        "technical_status": "no_answer"
+      },
+      "recovery_checks": [
+        {
+          "check_id": "febfa506b34945cbb0bb3caa6411f13b",
+          "occurred_at": "2026-12-21T13:22:17.896432+00:00",
+          "jobs": [
+            {
+              "job_id": "e8cc26fc84fd4017be764d7f6efafbf5",
+              "attempt_id": null,
+              "state": "waiting",
+              "held": false,
+              "line_check": null,
+              "holder": null,
+              "hold_until": null
+            }
+          ]
+        }
+      ],
+      "recovery_after_hold_restart": [
+        {
+          "check_id": "37d2187705b0484a8476725615bfd0c3",
+          "occurred_at": "2026-12-21T13:24:13.599073+00:00",
+          "jobs": [
+            {
+              "job_id": "e8cc26fc84fd4017be764d7f6efafbf5",
+              "attempt_id": "e7808e1daf9a452ca77b852ca7d82c2a",
+              "state": "finished",
+              "held": true,
+              "line_check": null,
+              "holder": null,
+              "hold_until": null
+            },
+            {
+              "job_id": "f497f11ad476416191634392e7ddea75",
+              "attempt_id": null,
+              "state": "waiting",
+              "held": true,
+              "line_check": null,
+              "holder": null,
+              "hold_until": null
+            }
+          ]
+        }
+      ],
+      "paused": true,
+      "jobs_after_pause": [
+        {
+          "job_id": "e8cc26fc84fd4017be764d7f6efafbf5",
+          "state": "finished",
+          "basis": "initial",
+          "attempt_id": "e7808e1daf9a452ca77b852ca7d82c2a",
+          "due_at": "2026-12-21T13:23:29.182000+00:00",
+          "dial_not_before": "2026-12-21T13:23:29.834240+00:00",
+          "decision": "ready",
+          "reason": "eligible"
+        },
+        {
+          "job_id": "f497f11ad476416191634392e7ddea75",
+          "state": "waiting",
+          "basis": "retry",
+          "attempt_id": null,
+          "due_at": "2026-12-21T13:24:49.848000+00:00",
+          "dial_not_before": "2026-12-21T13:26:49.848000+00:00",
+          "decision": "hold",
+          "reason": "inactive"
+        }
+      ]
+    },
+    {
+      "campaign_id": "ba051e1c66db423b924a3b16ac668022",
+      "manager_id": "c57e4766ffeb4c3fb4b8a97dea276fae",
+      "voice": "filipp",
+      "field": "seed_beta",
+      "marker": "BETA",
+      "kb_marker": "Регламент Бета",
+      "knowledge": [
+        {
+          "scope": "campaign",
+          "owner_id": "ba051e1c66db423b924a3b16ac668022",
+          "version": 2,
+          "document_id": "recovery-reference",
+          "locator": "block:1",
+          "fragment": "Регламент Бета",
+          "commercial": false
+        }
+      ],
+      "contacts": {
+        "+12025550187": 17
+      },
+      "run_id": "0612a08784474d17b59003db89cf976a",
+      "initial_job": {
+        "job_id": "a23dbd887cdf4c25bfb749de9cfbbeac",
+        "due_at": "2026-12-21T13:23:34.182000+00:00",
+        "plan_version": 1,
+        "contact_id": 17
+      },
+      "pinned_before": {
+        "snapshot_id": "d60f3df5bf4d4a04b888e60ca85b5ee5",
+        "manager_id": "c57e4766ffeb4c3fb4b8a97dea276fae",
+        "voice": "filipp",
+        "schema": [
+          "seed_beta",
+          "answer_seed_beta"
+        ],
+        "kb_versions": {
+          "c57e4766ffeb4c3fb4b8a97dea276fae": 1,
+          "ba051e1c66db423b924a3b16ac668022": 2
+        }
+      },
+      "pinned_after": {
+        "snapshot_id": "d60f3df5bf4d4a04b888e60ca85b5ee5",
+        "manager_id": "c57e4766ffeb4c3fb4b8a97dea276fae",
+        "voice": "filipp",
+        "schema": [
+          "seed_beta",
+          "answer_seed_beta"
+        ],
+        "kb_versions": {
+          "c57e4766ffeb4c3fb4b8a97dea276fae": 1,
+          "ba051e1c66db423b924a3b16ac668022": 2
+        }
+      },
+      "job_survived_restart": true,
+      "attempts": [
+        {
+          "attempt_id": "78b7901ce80e4918b4fd17aec2835a79",
+          "status": "no_answer",
+          "started_at": "2026-12-21T13:23:50.858000+00:00",
+          "ringing_at": "2026-12-21T13:23:50.859000+00:00",
+          "answered_at": null,
+          "ended_at": "2026-12-21T13:24:10.880000+00:00",
+          "recording_state": "no_answer"
+        }
+      ],
+      "fields": {
+        "answer_seed_beta": {
+          "source": null,
+          "status": "missing",
+          "unit": null,
+          "value": null
+        },
+        "seed_beta": {
+          "clarifications": 0,
+          "reason": null,
+          "source": {
+            "import_id": "6423dbe8cd474c02a884989f37a18108",
+            "kind": "import",
+            "origin": "csv",
+            "row_number": 2
+          },
+          "status": "imported",
+          "unit": null,
+          "value": "BETA"
+        }
+      },
+      "axes": {
+        "next_action": "retry",
+        "refusal_status": "active",
+        "stage": "Новая",
+        "technical_status": "no_answer"
+      },
+      "recovery_checks": [
+        {
+          "check_id": "92c4e30d834345689158a9f58f9a151c",
+          "occurred_at": "2026-12-21T13:22:17.900210+00:00",
+          "jobs": [
+            {
+              "job_id": "a23dbd887cdf4c25bfb749de9cfbbeac",
+              "attempt_id": null,
+              "state": "waiting",
+              "held": false,
+              "line_check": null,
+              "holder": null,
+              "hold_until": null
+            }
+          ]
+        }
+      ],
+      "recovery_after_hold_restart": [
+        {
+          "check_id": "20849f871e7a4560be49ad9ce4d8eefc",
+          "occurred_at": "2026-12-21T13:24:13.609912+00:00",
+          "jobs": [
+            {
+              "job_id": "5bb755e5d68a409f88522417f2fe6748",
+              "attempt_id": null,
+              "state": "waiting",
+              "held": true,
+              "line_check": null,
+              "holder": null,
+              "hold_until": null
+            },
+            {
+              "job_id": "a23dbd887cdf4c25bfb749de9cfbbeac",
+              "attempt_id": "78b7901ce80e4918b4fd17aec2835a79",
+              "state": "finished",
+              "held": true,
+              "line_check": null,
+              "holder": null,
+              "hold_until": null
+            }
+          ]
+        }
+      ],
+      "paused": true,
+      "jobs_after_pause": [
+        {
+          "job_id": "a23dbd887cdf4c25bfb749de9cfbbeac",
+          "state": "finished",
+          "basis": "initial",
+          "attempt_id": "78b7901ce80e4918b4fd17aec2835a79",
+          "due_at": "2026-12-21T13:23:34.182000+00:00",
+          "dial_not_before": "2026-12-21T13:23:50.848939+00:00",
+          "decision": "ready",
+          "reason": "eligible"
+        },
+        {
+          "job_id": "5bb755e5d68a409f88522417f2fe6748",
+          "state": "waiting",
+          "basis": "retry",
+          "attempt_id": null,
+          "due_at": "2026-12-21T13:25:10.880000+00:00",
+          "dial_not_before": "2026-12-21T13:27:10.880000+00:00",
+          "decision": "hold",
+          "reason": "inactive"
+        }
+      ]
+    },
+    {
+      "campaign_id": "b574fa8e13744acfaaecf63e5e765a55",
+      "manager_id": "8b45630a797245e6befff8c75993e1bb",
+      "voice": "masha",
+      "field": "seed_hold",
+      "marker": "HOLD",
+      "kb_marker": "Регламент Холд",
+      "knowledge": [
+        {
+          "scope": "campaign",
+          "owner_id": "b574fa8e13744acfaaecf63e5e765a55",
+          "version": 2,
+          "document_id": "recovery-reference",
+          "locator": "block:1",
+          "fragment": "Регламент Холд",
+          "commercial": false
+        }
+      ],
+      "contacts": {
+        "+12025550188": 18,
+        "+12025550197": 19
+      },
+      "run_id": "295f7d77b8fd46bfaceb37473bda7882",
+      "initial_job": {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "due_at": "2026-12-21T13:23:35.182000+00:00",
+        "plan_version": 1,
+        "contact_id": 18
+      },
+      "pinned_before": {
+        "snapshot_id": "b7d1a8c8a5974b6c8230b86fa9d3c171",
+        "manager_id": "8b45630a797245e6befff8c75993e1bb",
+        "voice": "masha",
+        "schema": [
+          "seed_hold",
+          "answer_seed_hold"
+        ],
+        "kb_versions": {
+          "8b45630a797245e6befff8c75993e1bb": 1,
+          "b574fa8e13744acfaaecf63e5e765a55": 2
+        }
+      },
+      "pinned_after": {
+        "snapshot_id": "b7d1a8c8a5974b6c8230b86fa9d3c171",
+        "manager_id": "8b45630a797245e6befff8c75993e1bb",
+        "voice": "masha",
+        "schema": [
+          "seed_hold",
+          "answer_seed_hold"
+        ],
+        "kb_versions": {
+          "8b45630a797245e6befff8c75993e1bb": 1,
+          "b574fa8e13744acfaaecf63e5e765a55": 2
+        }
+      },
+      "job_survived_restart": true,
+      "recovery_checks": [
+        {
+          "check_id": "499962cdc0154a3492385a048602f18f",
+          "occurred_at": "2026-12-21T13:22:17.903829+00:00",
+          "jobs": [
+            {
+              "job_id": "2da6598fbf164789868aeb260059489a",
+              "attempt_id": null,
+              "state": "waiting",
+              "held": false,
+              "line_check": null,
+              "holder": null,
+              "hold_until": null
+            }
+          ]
+        }
+      ],
+      "recovery_after_hold_restart": [
+        {
+          "check_id": "bae016e497f84008ae56f122f39259df",
+          "occurred_at": "2026-12-21T13:24:13.614697+00:00",
+          "jobs": [
+            {
+              "job_id": "2da6598fbf164789868aeb260059489a",
+              "attempt_id": null,
+              "state": "waiting",
+              "held": true,
+              "line_check": null,
+              "holder": null,
+              "hold_until": null
+            }
+          ]
+        }
+      ],
+      "paused": true,
+      "jobs_after_pause": [
+        {
+          "job_id": "2da6598fbf164789868aeb260059489a",
+          "state": "waiting",
+          "basis": "initial",
+          "attempt_id": null,
+          "due_at": "2026-12-21T13:23:35.182000+00:00",
+          "dial_not_before": "2026-12-21T13:26:49.848000+00:00",
+          "decision": "hold",
+          "reason": "inactive"
+        }
+      ]
+    }
+  ],
+  "capacity": 1,
+  "result": "passed",
+  "recipient_dedup": {
+    "same_recipient": true,
+    "distinct_contacts": true,
+    "prior_dnc": true
+  },
+  "dnc_start_http": 409,
+  "restart_before": "2026-12-21T13:20:28.870645+00:00",
+  "restart_after": "2026-12-21T13:22:17.769933+00:00",
+  "cloned_attempt_id": "e7808e1daf9a452ca77b852ca7d82c2a",
+  "inflight_hold": {
+    "recipient_id": 16,
+    "holder": 16,
+    "hold_until": null,
+    "last_ended_at": null,
+    "claim_version": 1,
+    "banned": 0,
+    "contact_id": 18
+  },
+  "postterminal_hold": {
+    "recipient_id": 16,
+    "holder": 16,
+    "hold_until": null,
+    "last_ended_at": "2026-12-21T13:23:49.848000+00:00",
+    "claim_version": 1,
+    "banned": 0,
+    "contact_id": 18
+  },
+  "hold_job_before_pause": {
+    "job_id": "2da6598fbf164789868aeb260059489a",
+    "contact_id": 18,
+    "state": "waiting",
+    "basis": "initial",
+    "due_at": "2026-12-21T13:23:35.182000+00:00",
+    "plan_version": 1,
+    "attempt_id": null,
+    "dial_not_before": "2026-12-21T13:26:49.848000+00:00",
+    "checked_at": null,
+    "next_check_at": null,
+    "decision": "wait",
+    "reason": "pause_minutes",
+    "limiter": "pause_minutes",
+    "scheduled_at": null,
+    "spent_after": 0,
+    "settings_version": 0,
+    "deadline": null,
+    "next_action": null,
+    "line_status": null,
+    "admissions": [
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "540b9ee9e5c048078cda2d5905d40381",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:22:14.245296+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:23:35.182000+00:00",
+        "limiter": "run_start",
+        "decision": "wait",
+        "reason": "run_start",
+        "spent_before": 0,
+        "spent_after": 0
+      },
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "b0de4a32f3c94a9f9a22ce59ffde3b97",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:23:35.885663+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:23:35.885663+00:00",
+        "limiter": "[\"did\", \"local\", \"+12025550101\"]",
+        "decision": "hold",
+        "reason": "capacity",
+        "spent_before": 0,
+        "spent_after": 0
+      },
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "f75f7b6c783d477ea4053fe78b7aa97e",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:23:36.129305+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:23:36.129305+00:00",
+        "limiter": "[\"did\", \"local\", \"+12025550101\"]",
+        "decision": "hold",
+        "reason": "capacity",
+        "spent_before": 0,
+        "spent_after": 0
+      },
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "38f1fcd1184b4588b2f2e2f5c6b8ec5b",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:23:37.175220+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:23:37.175220+00:00",
+        "limiter": "[\"did\", \"local\", \"+12025550101\"]",
+        "decision": "hold",
+        "reason": "capacity",
+        "spent_before": 0,
+        "spent_after": 0
+      },
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "0975f3dd756041ed89b917fa4a46373b",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:23:38.220252+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:23:38.220252+00:00",
+        "limiter": "[\"did\", \"local\", \"+12025550101\"]",
+        "decision": "hold",
+        "reason": "capacity",
+        "spent_before": 0,
+        "spent_after": 0
+      },
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "a94d5cb1660f40fcaea0437b07f70247",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:23:39.269222+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:23:39.269222+00:00",
+        "limiter": "[\"did\", \"local\", \"+12025550101\"]",
+        "decision": "hold",
+        "reason": "capacity",
+        "spent_before": 0,
+        "spent_after": 0
+      },
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "e2339f83c9a649c09b1e7434d46de10d",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:23:40.315909+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:23:40.315909+00:00",
+        "limiter": "[\"did\", \"local\", \"+12025550101\"]",
+        "decision": "hold",
+        "reason": "capacity",
+        "spent_before": 0,
+        "spent_after": 0
+      },
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "c525e240fb014e72a3bfbe51ecd0f629",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:23:41.367644+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:23:41.367644+00:00",
+        "limiter": "[\"did\", \"local\", \"+12025550101\"]",
+        "decision": "hold",
+        "reason": "capacity",
+        "spent_before": 0,
+        "spent_after": 0
+      },
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "906ed67edec14e69a0731522c7dafe85",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:23:42.413111+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:23:42.413111+00:00",
+        "limiter": "[\"did\", \"local\", \"+12025550101\"]",
+        "decision": "hold",
+        "reason": "capacity",
+        "spent_before": 0,
+        "spent_after": 0
+      },
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "bdd3410d873142fbb81084a563b261cf",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:23:43.459788+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:23:43.459788+00:00",
+        "limiter": "[\"did\", \"local\", \"+12025550101\"]",
+        "decision": "hold",
+        "reason": "capacity",
+        "spent_before": 0,
+        "spent_after": 0
+      },
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "fab1050a4baf4b3eab8f3d39b30e89b3",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:23:44.508969+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:23:44.508969+00:00",
+        "limiter": "[\"did\", \"local\", \"+12025550101\"]",
+        "decision": "hold",
+        "reason": "capacity",
+        "spent_before": 0,
+        "spent_after": 0
+      },
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "19d26d9d9e53453e8be269a27f35bb2f",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:23:45.556040+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:23:45.556040+00:00",
+        "limiter": "[\"did\", \"local\", \"+12025550101\"]",
+        "decision": "hold",
+        "reason": "capacity",
+        "spent_before": 0,
+        "spent_after": 0
+      },
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "e2f591b560ac404e96a4d1f930eba2c5",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:23:46.603313+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:23:46.603313+00:00",
+        "limiter": "[\"did\", \"local\", \"+12025550101\"]",
+        "decision": "hold",
+        "reason": "capacity",
+        "spent_before": 0,
+        "spent_after": 0
+      },
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "d7c5022c17bc43aa811e778bd25de8cd",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:23:47.648116+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:23:47.648116+00:00",
+        "limiter": "[\"did\", \"local\", \"+12025550101\"]",
+        "decision": "hold",
+        "reason": "capacity",
+        "spent_before": 0,
+        "spent_after": 0
+      },
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "fd38d380337446ff8d66ba0c25650504",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:23:48.694930+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:23:48.694930+00:00",
+        "limiter": "[\"did\", \"local\", \"+12025550101\"]",
+        "decision": "hold",
+        "reason": "capacity",
+        "spent_before": 0,
+        "spent_after": 0
+      },
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "d22a2ee2f7ae43abaae3f93b319d89c2",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:23:49.743019+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:23:49.743019+00:00",
+        "limiter": "[\"did\", \"local\", \"+12025550101\"]",
+        "decision": "hold",
+        "reason": "capacity",
+        "spent_before": 0,
+        "spent_after": 0
+      },
+      {
+        "job_id": "2da6598fbf164789868aeb260059489a",
+        "event_id": "65a2f1e9bfba45e884afd74c2f380e5b",
+        "plan_version": 1,
+        "settings_version": 0,
+        "occurred_at": "2026-12-21T13:23:50.824311+00:00",
+        "conflict_at": null,
+        "scheduled_at": null,
+        "checked_at": null,
+        "next_check_at": null,
+        "dial_not_before": "2026-12-21T13:26:49.848000+00:00",
+        "limiter": "pause_minutes",
+        "decision": "wait",
+        "reason": "pause_minutes",
+        "spent_before": 0,
+        "spent_after": 0
+      }
+    ]
+  },
+  "expected_hold_end": "2026-12-21T13:26:49.848000+00:00",
+  "hold_before_second_restart": {
+    "recipient_id": 16,
+    "holder": 16,
+    "hold_until": null,
+    "last_ended_at": "2026-12-21T13:23:49.848000+00:00",
+    "claim_version": 1,
+    "banned": 0,
+    "contact_id": 18
+  },
+  "hold_restart_after": "2026-12-21T13:24:13.469326+00:00",
+  "hold_after_second_restart": {
+    "recipient_id": 16,
+    "holder": 16,
+    "hold_until": null,
+    "last_ended_at": "2026-12-21T13:23:49.848000+00:00",
+    "claim_version": 1,
+    "banned": 0,
+    "contact_id": 18
+  },
+  "hold_restart_verified": true,
+  "terminal_and_lease_replay": {
+    "actual_events": [
+      {
+        "event_id": "ari:8ac4991d71f5ba2a15776911de0b9b7594d19608d83b744f81ad5bbd74238d20",
+        "occurred_at": "2026-12-21T13:23:49.848+0000",
+        "status": "no_answer"
+      },
+      {
+        "event_id": "ari:b9fe919ceb750f5a150014f61155617c475f0575415f1ca7785f8bce1f1ec357",
+        "occurred_at": "2026-12-21T13:23:49.848+0000",
+        "status": "line_ended"
+      }
+    ],
+    "attempt_id": "e7808e1daf9a452ca77b852ca7d82c2a",
+    "authoritative_database_changed": false,
+    "business_state_unchanged": true,
+    "conflicting_replay": {
+      "event_id": "94cd5fde7bfc4dce9f418aa0451e8dd3",
+      "outcome": "reconcile",
+      "version": 8
+    },
+    "decision_count": 1,
+    "decision_id": "367038716d1e47048a7243ed7769190a",
+    "exact_replay": {
+      "event_id": "105dc498088e42aab27d789fe10a1f0e",
+      "outcome": "applied",
+      "version": 7
+    },
+    "expired_generation": 1,
+    "packet_digest": "7e2a89d0d892a8936c157ad39a51d952c9fdd23a4d940cd253e3929defceec33",
+    "preterminal_status": "ringing",
+    "reclaimed_generation": 2,
+    "replay_receipts": [
+      {
+        "event_id": "ea65750016d14f47af8b604afdbb7299",
+        "outcome": "applied",
+        "version": 6
+      },
+      {
+        "event_id": "105dc498088e42aab27d789fe10a1f0e",
+        "outcome": "applied",
+        "version": 7
+      }
+    ],
+    "result": "passed",
+    "second_id_replay": {
+      "event_id": "4fbf50599e4948cb86f369cd09e96ec8",
+      "outcome": "duplicate",
+      "version": 8
+    },
+    "stale_finalize_blocked": true,
+    "successor_count": 1
+  }
+}

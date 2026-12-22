@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#090909">
+  <title>Телефон абонента · Agrobot</title>
+  <link rel="stylesheet" href="/phone-test/phone.css">
+  <script defer src="/phone-test/phone.js"></script>
+</head>
+<body>
+  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M7.1 3H4.4A1.5 1.5 0 0 0 3 4.7c.8 8.5 7.8 15.5 16.3 16.3a1.5 1.5 0 0 0 1.7-1.4v-2.7a1.5 1.5 0 0 0-1.1-1.5l-3.3-.9a1.5 1.5 0 0 0-1.5.4l-1.2 1.2a15 15 0 0 1-6-6l1.2-1.2a1.5 1.5 0 0 0 .4-1.5l-.9-3.3A1.5 1.5 0 0 0 7.1 3Z"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/></symbol>
+    <symbol id="i-off" viewBox="0 0 24 24"><path d="M9 5a3 3 0 0 1 6 0v5M9 9v3a3 3 0 0 0 5 2M5 10v2a7 7 0 0 0 12 5M19 10v2l-.2 1.5M12 19v3M3 3l18 18"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M5.5 8a6.5 6.5 0 0 1 13 0c0 6 2 6 2 9h-17c0-3 2-3 2-9ZM10 21h4"/></symbol>
+    <symbol id="i-quiet" viewBox="0 0 24 24"><path d="M6 6a7 7 0 0 0-.5 3c0 5-2 5-2 8H17M10 21h4M10 2.4A6.5 6.5 0 0 1 18.5 8c0 2.5.5 4 1 5M3 3l18 18"/></symbol>
+    <symbol id="i-listen" viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 0 1 18 0v4"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+  </defs></svg>
+  <header>
+    <div class="mast">
+      <span class="brand"><svg><use href="#i-wave"/></svg><b>AI</b> / Management</span>
+      <span class="crumb">Телефон</span><div class="grow"></div>
+      <button id="ringer" class="icon-btn" type="button" aria-label="Выключить звонок" aria-pressed="true"><svg><use href="#i-bell"/></svg></button>
+      <button id="theme" class="icon-btn" type="button" aria-label="Светлая тема"><svg><use href="#i-sun"/></svg></button>
+    </div>
+    <nav aria-label="Режим телефона">
+      <button id="single" type="button" aria-pressed="true"><svg><use href="#i-phone"/></svg>Одна трубка</button>
+      <button id="stand" type="button" aria-pressed="false"><svg><use href="#i-grid"/></svg>Стенд<span id="count" hidden></span></button>
+    </nav>
+  </header>
+  <main>
+    <div class="title">
+      <h1 id="page-title">Телефон абонента</h1>
+      <div id="summary" class="status" role="status" hidden></div>
+    </div>
+    <p id="subtitle">Введите номер телефона из CSV.</p>
+    <div id="alert" class="notice" role="alert" hidden></div>
+    <div id="audio-warning" class="notice" role="status" hidden></div>
+    <section id="signup">
+      <div class="crest" aria-hidden="true"><svg><use href="#i-phone"/></svg></div>
+      <form id="signup-form">
+        <label for="phone-number">Номер телефона</label>
+        <div class="controls">
+          <input type="tel" id="phone-number" autocomplete="off" inputmode="tel" placeholder="+7 (___) ___-__-__" required maxlength="35" aria-describedby="hint">
+          <button type="submit" id="register" class="primary"><svg><use href="#i-phone"/></svg><span>Войти</span></button>
+        </div>
+        <p id="hint">Используйте номер из CSV с кодом страны и знаком «+».</p>
+      </form>
+    </section>
+    <section id="lines" aria-label="Подключённые номера"></section>
+    <p id="tip"><svg><use href="#i-listen"/></svg><span>Оставьте страницу открытой. Микрофон понадобится, когда вы примете звонок.</span></p>
+  </main>
+  <template id="handset">
+    <article class="card">
+      <div class="head"><div class="status" aria-live="polite"><i></i><span></span></div>
+        <time class="timer" hidden>00:00</time>
+        <button data-act="remove" class="icon-btn" title="Отключить номер" aria-label="Отключить номер"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <div class="contact">
+        <div class="crest"><svg aria-hidden="true"><use href="#i-phone"/></svg></div>
+        <h2 class="number"></h2>
+        <div class="manager"></div><div class="campaign"></div>
+      </div>
+      <div class="levels" hidden>
+        <label><span>Менеджер</span><meter class="incoming-level" min="0" max="100" value="0"></meter></label>
+        <label><span>Ваш голос</span><meter class="outgoing-level" min="0" max="100" value="0"></meter></label>
+      </div>
+      <p class="message" aria-live="polite"></p>
+      <div class="buttons">
+        <button data-act="reject" class="red" hidden><svg class="end"><use href="#i-phone"/></svg>Отклонить</button>
+        <button data-act="answer" class="green" hidden><svg><use href="#i-phone"/></svg>Принять</button>
+        <button data-act="listen" class="listen" hidden><svg><use href="#i-listen"/></svg>Только слушать</button>
+        <button data-act="focus" class="primary" hidden><svg><use href="#i-listen"/></svg>Переключиться</button>
+        <button data-act="mute" class="secondary" hidden><svg><use href="#i-mic"/></svg><span>Микрофон</span></button>
+        <button data-act="hangup" class="red" hidden><svg class="end"><use href="#i-phone"/></svg>Завершить</button>
+        <button data-act="retry" class="secondary" hidden>Подключить снова</button>
+      </div>
+    </article>
+  </template>
+</body>
+</html>

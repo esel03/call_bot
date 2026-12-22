@@ -1,0 +1,610 @@
+{
+  "campaign_id": "dba7362fa9584954943d15cbfc98af91",
+  "run_id": "0786cbc24a73452582a0e388d3c4e49e",
+  "attempt_id": "0925d33cb29748e38c7598c1cbe9d7bd",
+  "fixture": "+12025550194",
+  "status": "answered",
+  "started_at": "2026-12-21T04:34:04.568000+00:00",
+  "ended_at": "2026-12-21T04:37:28.125000+00:00",
+  "recording_state": "pending",
+  "transcripts": 0,
+  "sealed_dialogue_transcripts": 30,
+  "sealed_dialogue_observations": 30,
+  "field_value_count": 30,
+  "confirmed_field_count": 0,
+  "pending_evidence_field_count": 30,
+  "recording_limitation": "The application media evidence batch was absent when the terminal attempt was inspected. The sealed typed DialogueCapture and post-call decision are retained. The independent MixMonitor latency capture is not imported as app recording or source clips.",
+  "measurement": "Actual synchronized MixMonitor digital SIP receiver/transmitter. 20 ms RMS frames; primary threshold 200, additional threshold sensitivity. Overlaps/missing audio excluded. Previous partial series preserved separately. SSH long polling connection closed; this report was generated using completed PBX WAVs and live management API without another call.",
+  "receiver": {
+    "rate": 8000,
+    "frames": 1624000,
+    "sha256": "bb815fc3d7dbb84c56682c2d34ef2738ead46dfbfbde33f432f3e6da9b997b64"
+  },
+  "transmitter": {
+    "rate": 8000,
+    "frames": 1624000,
+    "sha256": "3c675485dc8ee7b78d51dab13a426763700c3c40340c980ffc0909b6910509da"
+  },
+  "primary": {
+    "threshold_rms_pcm16": 200,
+    "detected_utterances": 30,
+    "eligible": 30,
+    "excluded": [],
+    "samples": [
+      {
+        "utterance": 1,
+        "speech_end_ms": 6140,
+        "reply_onset_ms": 7400,
+        "latency_ms": 1260
+      },
+      {
+        "utterance": 2,
+        "speech_end_ms": 12740,
+        "reply_onset_ms": 13860,
+        "latency_ms": 1120
+      },
+      {
+        "utterance": 3,
+        "speech_end_ms": 19340,
+        "reply_onset_ms": 20500,
+        "latency_ms": 1160
+      },
+      {
+        "utterance": 4,
+        "speech_end_ms": 25940,
+        "reply_onset_ms": 27020,
+        "latency_ms": 1080
+      },
+      {
+        "utterance": 5,
+        "speech_end_ms": 32540,
+        "reply_onset_ms": 33780,
+        "latency_ms": 1240
+      },
+      {
+        "utterance": 6,
+        "speech_end_ms": 39140,
+        "reply_onset_ms": 40340,
+        "latency_ms": 1200
+      },
+      {
+        "utterance": 7,
+        "speech_end_ms": 45740,
+        "reply_onset_ms": 46980,
+        "latency_ms": 1240
+      },
+      {
+        "utterance": 8,
+        "speech_end_ms": 52340,
+        "reply_onset_ms": 53480,
+        "latency_ms": 1140
+      },
+      {
+        "utterance": 9,
+        "speech_end_ms": 58940,
+        "reply_onset_ms": 60140,
+        "latency_ms": 1200
+      },
+      {
+        "utterance": 10,
+        "speech_end_ms": 65540,
+        "reply_onset_ms": 66740,
+        "latency_ms": 1200
+      },
+      {
+        "utterance": 11,
+        "speech_end_ms": 72140,
+        "reply_onset_ms": 73280,
+        "latency_ms": 1140
+      },
+      {
+        "utterance": 12,
+        "speech_end_ms": 78740,
+        "reply_onset_ms": 79960,
+        "latency_ms": 1220
+      },
+      {
+        "utterance": 13,
+        "speech_end_ms": 85340,
+        "reply_onset_ms": 86520,
+        "latency_ms": 1180
+      },
+      {
+        "utterance": 14,
+        "speech_end_ms": 91940,
+        "reply_onset_ms": 93200,
+        "latency_ms": 1260
+      },
+      {
+        "utterance": 15,
+        "speech_end_ms": 98540,
+        "reply_onset_ms": 99620,
+        "latency_ms": 1080
+      },
+      {
+        "utterance": 16,
+        "speech_end_ms": 105140,
+        "reply_onset_ms": 106260,
+        "latency_ms": 1120
+      },
+      {
+        "utterance": 17,
+        "speech_end_ms": 111740,
+        "reply_onset_ms": 112860,
+        "latency_ms": 1120
+      },
+      {
+        "utterance": 18,
+        "speech_end_ms": 118340,
+        "reply_onset_ms": 119560,
+        "latency_ms": 1220
+      },
+      {
+        "utterance": 19,
+        "speech_end_ms": 124940,
+        "reply_onset_ms": 126060,
+        "latency_ms": 1120
+      },
+      {
+        "utterance": 20,
+        "speech_end_ms": 131540,
+        "reply_onset_ms": 132640,
+        "latency_ms": 1100
+      },
+      {
+        "utterance": 21,
+        "speech_end_ms": 138140,
+        "reply_onset_ms": 139380,
+        "latency_ms": 1240
+      },
+      {
+        "utterance": 22,
+        "speech_end_ms": 144740,
+        "reply_onset_ms": 145920,
+        "latency_ms": 1180
+      },
+      {
+        "utterance": 23,
+        "speech_end_ms": 151340,
+        "reply_onset_ms": 152460,
+        "latency_ms": 1120
+      },
+      {
+        "utterance": 24,
+        "speech_end_ms": 157940,
+        "reply_onset_ms": 159140,
+        "latency_ms": 1200
+      },
+      {
+        "utterance": 25,
+        "speech_end_ms": 164540,
+        "reply_onset_ms": 165760,
+        "latency_ms": 1220
+      },
+      {
+        "utterance": 26,
+        "speech_end_ms": 171140,
+        "reply_onset_ms": 172340,
+        "latency_ms": 1200
+      },
+      {
+        "utterance": 27,
+        "speech_end_ms": 177740,
+        "reply_onset_ms": 179000,
+        "latency_ms": 1260
+      },
+      {
+        "utterance": 28,
+        "speech_end_ms": 184340,
+        "reply_onset_ms": 185500,
+        "latency_ms": 1160
+      },
+      {
+        "utterance": 29,
+        "speech_end_ms": 190940,
+        "reply_onset_ms": 192180,
+        "latency_ms": 1240
+      },
+      {
+        "utterance": 30,
+        "speech_end_ms": 197540,
+        "reply_onset_ms": 198760,
+        "latency_ms": 1220
+      }
+    ],
+    "p90_ms": 1240,
+    "all_30_measured": true,
+    "target_2s_met": true
+  },
+  "sensitivity": [
+    {
+      "threshold_rms_pcm16": 100,
+      "detected_utterances": 30,
+      "eligible": 30,
+      "excluded": [],
+      "samples": [
+        {
+          "utterance": 1,
+          "speech_end_ms": 6260,
+          "reply_onset_ms": 7280,
+          "latency_ms": 1020
+        },
+        {
+          "utterance": 2,
+          "speech_end_ms": 12860,
+          "reply_onset_ms": 13820,
+          "latency_ms": 960
+        },
+        {
+          "utterance": 3,
+          "speech_end_ms": 19460,
+          "reply_onset_ms": 20460,
+          "latency_ms": 1000
+        },
+        {
+          "utterance": 4,
+          "speech_end_ms": 26060,
+          "reply_onset_ms": 26980,
+          "latency_ms": 920
+        },
+        {
+          "utterance": 5,
+          "speech_end_ms": 32660,
+          "reply_onset_ms": 33660,
+          "latency_ms": 1000
+        },
+        {
+          "utterance": 6,
+          "speech_end_ms": 39260,
+          "reply_onset_ms": 40220,
+          "latency_ms": 960
+        },
+        {
+          "utterance": 7,
+          "speech_end_ms": 45860,
+          "reply_onset_ms": 46860,
+          "latency_ms": 1000
+        },
+        {
+          "utterance": 8,
+          "speech_end_ms": 52460,
+          "reply_onset_ms": 53440,
+          "latency_ms": 980
+        },
+        {
+          "utterance": 9,
+          "speech_end_ms": 59060,
+          "reply_onset_ms": 60020,
+          "latency_ms": 960
+        },
+        {
+          "utterance": 10,
+          "speech_end_ms": 65660,
+          "reply_onset_ms": 66620,
+          "latency_ms": 960
+        },
+        {
+          "utterance": 11,
+          "speech_end_ms": 72260,
+          "reply_onset_ms": 73160,
+          "latency_ms": 900
+        },
+        {
+          "utterance": 12,
+          "speech_end_ms": 78860,
+          "reply_onset_ms": 79840,
+          "latency_ms": 980
+        },
+        {
+          "utterance": 13,
+          "speech_end_ms": 85460,
+          "reply_onset_ms": 86400,
+          "latency_ms": 940
+        },
+        {
+          "utterance": 14,
+          "speech_end_ms": 92060,
+          "reply_onset_ms": 93080,
+          "latency_ms": 1020
+        },
+        {
+          "utterance": 15,
+          "speech_end_ms": 98660,
+          "reply_onset_ms": 99580,
+          "latency_ms": 920
+        },
+        {
+          "utterance": 16,
+          "speech_end_ms": 105260,
+          "reply_onset_ms": 106220,
+          "latency_ms": 960
+        },
+        {
+          "utterance": 17,
+          "speech_end_ms": 111860,
+          "reply_onset_ms": 112800,
+          "latency_ms": 940
+        },
+        {
+          "utterance": 18,
+          "speech_end_ms": 118460,
+          "reply_onset_ms": 119440,
+          "latency_ms": 980
+        },
+        {
+          "utterance": 19,
+          "speech_end_ms": 125060,
+          "reply_onset_ms": 126020,
+          "latency_ms": 960
+        },
+        {
+          "utterance": 20,
+          "speech_end_ms": 131660,
+          "reply_onset_ms": 132600,
+          "latency_ms": 940
+        },
+        {
+          "utterance": 21,
+          "speech_end_ms": 138260,
+          "reply_onset_ms": 139260,
+          "latency_ms": 1000
+        },
+        {
+          "utterance": 22,
+          "speech_end_ms": 144860,
+          "reply_onset_ms": 145800,
+          "latency_ms": 940
+        },
+        {
+          "utterance": 23,
+          "speech_end_ms": 151460,
+          "reply_onset_ms": 152400,
+          "latency_ms": 940
+        },
+        {
+          "utterance": 24,
+          "speech_end_ms": 158060,
+          "reply_onset_ms": 159020,
+          "latency_ms": 960
+        },
+        {
+          "utterance": 25,
+          "speech_end_ms": 164660,
+          "reply_onset_ms": 165640,
+          "latency_ms": 980
+        },
+        {
+          "utterance": 26,
+          "speech_end_ms": 171260,
+          "reply_onset_ms": 172220,
+          "latency_ms": 960
+        },
+        {
+          "utterance": 27,
+          "speech_end_ms": 177860,
+          "reply_onset_ms": 178880,
+          "latency_ms": 1020
+        },
+        {
+          "utterance": 28,
+          "speech_end_ms": 184460,
+          "reply_onset_ms": 185380,
+          "latency_ms": 920
+        },
+        {
+          "utterance": 29,
+          "speech_end_ms": 191060,
+          "reply_onset_ms": 192060,
+          "latency_ms": 1000
+        },
+        {
+          "utterance": 30,
+          "speech_end_ms": 197660,
+          "reply_onset_ms": 198660,
+          "latency_ms": 1000
+        }
+      ],
+      "p90_ms": 1000,
+      "all_30_measured": true,
+      "target_2s_met": true
+    },
+    {
+      "threshold_rms_pcm16": 300,
+      "detected_utterances": 30,
+      "eligible": 30,
+      "excluded": [],
+      "samples": [
+        {
+          "utterance": 1,
+          "speech_end_ms": 6140,
+          "reply_onset_ms": 7400,
+          "latency_ms": 1260
+        },
+        {
+          "utterance": 2,
+          "speech_end_ms": 12740,
+          "reply_onset_ms": 13960,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 3,
+          "speech_end_ms": 19340,
+          "reply_onset_ms": 20600,
+          "latency_ms": 1260
+        },
+        {
+          "utterance": 4,
+          "speech_end_ms": 25940,
+          "reply_onset_ms": 27120,
+          "latency_ms": 1180
+        },
+        {
+          "utterance": 5,
+          "speech_end_ms": 32540,
+          "reply_onset_ms": 33780,
+          "latency_ms": 1240
+        },
+        {
+          "utterance": 6,
+          "speech_end_ms": 39140,
+          "reply_onset_ms": 40340,
+          "latency_ms": 1200
+        },
+        {
+          "utterance": 7,
+          "speech_end_ms": 45740,
+          "reply_onset_ms": 46980,
+          "latency_ms": 1240
+        },
+        {
+          "utterance": 8,
+          "speech_end_ms": 52340,
+          "reply_onset_ms": 53580,
+          "latency_ms": 1240
+        },
+        {
+          "utterance": 9,
+          "speech_end_ms": 58940,
+          "reply_onset_ms": 60140,
+          "latency_ms": 1200
+        },
+        {
+          "utterance": 10,
+          "speech_end_ms": 65540,
+          "reply_onset_ms": 66740,
+          "latency_ms": 1200
+        },
+        {
+          "utterance": 11,
+          "speech_end_ms": 72140,
+          "reply_onset_ms": 73280,
+          "latency_ms": 1140
+        },
+        {
+          "utterance": 12,
+          "speech_end_ms": 78740,
+          "reply_onset_ms": 79960,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 13,
+          "speech_end_ms": 85340,
+          "reply_onset_ms": 86520,
+          "latency_ms": 1180
+        },
+        {
+          "utterance": 14,
+          "speech_end_ms": 91940,
+          "reply_onset_ms": 93200,
+          "latency_ms": 1260
+        },
+        {
+          "utterance": 15,
+          "speech_end_ms": 98540,
+          "reply_onset_ms": 99720,
+          "latency_ms": 1180
+        },
+        {
+          "utterance": 16,
+          "speech_end_ms": 105140,
+          "reply_onset_ms": 106360,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 17,
+          "speech_end_ms": 111740,
+          "reply_onset_ms": 112960,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 18,
+          "speech_end_ms": 118340,
+          "reply_onset_ms": 119560,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 19,
+          "speech_end_ms": 124940,
+          "reply_onset_ms": 126160,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 20,
+          "speech_end_ms": 131540,
+          "reply_onset_ms": 132740,
+          "latency_ms": 1200
+        },
+        {
+          "utterance": 21,
+          "speech_end_ms": 138140,
+          "reply_onset_ms": 139380,
+          "latency_ms": 1240
+        },
+        {
+          "utterance": 22,
+          "speech_end_ms": 144740,
+          "reply_onset_ms": 145920,
+          "latency_ms": 1180
+        },
+        {
+          "utterance": 23,
+          "speech_end_ms": 151340,
+          "reply_onset_ms": 152560,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 24,
+          "speech_end_ms": 157940,
+          "reply_onset_ms": 159140,
+          "latency_ms": 1200
+        },
+        {
+          "utterance": 25,
+          "speech_end_ms": 164540,
+          "reply_onset_ms": 165760,
+          "latency_ms": 1220
+        },
+        {
+          "utterance": 26,
+          "speech_end_ms": 171140,
+          "reply_onset_ms": 172340,
+          "latency_ms": 1200
+        },
+        {
+          "utterance": 27,
+          "speech_end_ms": 177740,
+          "reply_onset_ms": 179000,
+          "latency_ms": 1260
+        },
+        {
+          "utterance": 28,
+          "speech_end_ms": 184340,
+          "reply_onset_ms": 185500,
+          "latency_ms": 1160
+        },
+        {
+          "utterance": 29,
+          "speech_end_ms": 190940,
+          "reply_onset_ms": 192180,
+          "latency_ms": 1240
+        },
+        {
+          "utterance": 30,
+          "speech_end_ms": 197540,
+          "reply_onset_ms": 198760,
+          "latency_ms": 1220
+        }
+      ],
+      "p90_ms": 1260,
+      "all_30_measured": true,
+      "target_2s_met": true
+    }
+  ],
+  "decision_axes": {
+    "next_action": "complete",
+    "refusal_status": "active",
+    "stage": "Новая",
+    "technical_status": "answered"
+  },
+  "decision_id": "5e6f72bf1500446392e139caddb4016b"
+}
